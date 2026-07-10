@@ -36,6 +36,17 @@
         </field>
     </record>
 
+    <record id="project_task_graph_it_solution_sla_report" model="ir.ui.view">
+        <field name="name">project.task.graph.it.solution.sla.report</field>
+        <field name="model">project.task</field>
+        <field name="arch" type="xml">
+            <graph string="Báo cáo SLA công việc tư vấn IT" type="bar" sample="1">
+                <field name="sla_status" type="row"/>
+                <field name="id" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
     <record id="project_task_pivot_it_solution_report" model="ir.ui.view">
         <field name="name">project.task.pivot.it.solution.report</field>
         <field name="model">project.task</field>
@@ -43,6 +54,18 @@
             <pivot string="Phân tích công việc tư vấn IT" sample="1">
                 <field name="it_status" type="row"/>
                 <field name="it_task_kind" type="col"/>
+                <field name="id" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="project_task_pivot_it_solution_sla_report" model="ir.ui.view">
+        <field name="name">project.task.pivot.it.solution.sla.report</field>
+        <field name="model">project.task</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân tích SLA công việc tư vấn IT" sample="1">
+                <field name="sla_status" type="row"/>
+                <field name="user_ids" type="col"/>
                 <field name="id" type="measure"/>
             </pivot>
         </field>
@@ -110,6 +133,22 @@
         ]"/>
     </record>
 
+    <record id="action_it_solution_sla_report" model="ir.actions.act_window">
+        <field name="name">Báo cáo SLA công việc</field>
+        <field name="res_model">project.task</field>
+        <field name="view_mode">graph,pivot,tree,form</field>
+        <field name="domain">[('it_task_kind', '!=', False)]</field>
+        <field name="context">{'search_default_it_tasks': 1, 'search_default_group_sla': 1}</field>
+        <field name="search_view_id" ref="project_task_search_it_solution_report"/>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('project_task_graph_it_solution_sla_report')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('project_task_pivot_it_solution_sla_report')}),
+            (0, 0, {'view_mode': 'tree', 'view_id': ref('project.view_task_tree2')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('project.view_task_form2')})
+        ]"/>
+    </record>
+
     <record id="action_it_solution_crm_report" model="ir.actions.act_window">
         <field name="name">Báo cáo QLKH tư vấn IT</field>
         <field name="res_model">crm.lead</field>
@@ -129,31 +168,47 @@
     <menuitem id="menu_it_solution_reports_root"
               name="Báo cáo"
               parent="menu_qlcv_root"
-              sequence="40"/>
+              sequence="40"
+              groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_it_solution_task_report"
               name="Báo cáo QLCV"
               parent="menu_it_solution_reports_root"
               action="action_it_solution_task_report"
-              sequence="10"/>
+              sequence="10"
+              groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_it_solution_sla_report"
+              name="Báo cáo SLA"
+              parent="menu_it_solution_reports_root"
+              action="action_it_solution_sla_report"
+              sequence="15"
+              groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_it_solution_crm_report"
               name="Báo cáo QLKH"
               parent="menu_qlkh_root"
               action="action_it_solution_crm_report"
-              sequence="70"/>
+              sequence="70"
+              groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
 
     <menuitem id="menu_it_consultation_report"
               name="Hiệu quả nhân viên tư vấn"
               parent="menu_qlkh_root"
               action="action_it_consultation_performance"
-              sequence="60"/>
+              sequence="60"
+              groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
 
     <record id="menu_it_solution_reports_root" model="ir.ui.menu">
-        <field name="groups_id" eval="[(5, 0, 0)]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
     </record>
     <record id="menu_it_solution_task_report" model="ir.ui.menu">
-        <field name="groups_id" eval="[(5, 0, 0)]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
+    </record>
+    <record id="menu_it_solution_sla_report" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
     </record>
     <record id="menu_it_solution_crm_report" model="ir.ui.menu">
-        <field name="groups_id" eval="[(5, 0, 0)]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
+    </record>
+    <record id="menu_it_consultation_report" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
     </record>
 </odoo>

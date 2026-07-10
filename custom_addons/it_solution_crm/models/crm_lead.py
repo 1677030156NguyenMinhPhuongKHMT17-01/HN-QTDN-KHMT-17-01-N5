@@ -4,6 +4,7 @@ from datetime import timedelta
 import requests
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import html2plaintext
 
 
 class CrmLead(models.Model):
@@ -372,6 +373,23 @@ class CrmLead(models.Model):
                 )
         return result
 
+    def message_post(self, **kwargs):
+        message = super().message_post(**kwargs)
+        if not self.env.context.get("skip_operation_log"):
+            body = html2plaintext(kwargs.get("body") or "").strip()
+            if body:
+                for lead in self.filtered(lambda item: item.solution_type):
+                    self.env["it.operation.log"].log(
+                        lead,
+                        "message",
+                        {
+                            "message": body[:500],
+                            "message_type": kwargs.get("message_type"),
+                            "subtype_xmlid": kwargs.get("subtype_xmlid"),
+                        },
+                    )
+        return message
+
     def action_view_it_tasks(self):
         self.ensure_one()
         action = self.env.ref("project.action_view_task").read()[0]
@@ -422,10 +440,13 @@ class CrmLead(models.Model):
             )
         if not project:
             project = self.env["project.project"].create(
-                {"name": "Demo - Tư vấn giải pháp CNTT"}
+                {"name": "Demo - Tư vấn giải pháp CNTT", "privacy_visibility": "followers"}
             )
         else:
-            project.write({"name": "Demo - Tư vấn giải pháp CNTT"})
+            project.write({"name": "Demo - Tư vấn giải pháp CNTT", "privacy_visibility": "followers"})
+        self.env["project.task"].search([("it_task_kind", "!=", False)]).mapped("project_id").write(
+            {"privacy_visibility": "followers"}
+        )
 
         def user(login, name, groups):
             record = self.env["res.users"].search([("login", "=", login)], limit=1)
@@ -481,6 +502,20 @@ class CrmLead(models.Model):
             "demo.coordinator@itsolution.local", "Bùi Ngọc Linh - Điều phối",
             ["it_solution_crm.group_it_solution_presales"],
         )
+        native_project_groups = [
+            "project.group_project_user",
+            "project.group_project_manager",
+            "project.group_project_recurring_tasks",
+            "project.group_subtask_project",
+            "project.group_project_task_dependencies",
+        ]
+        native_project_group_ids = [
+            self.env.ref(xmlid).id
+            for xmlid in native_project_groups
+            if self.env.ref(xmlid, raise_if_not_found=False)
+        ]
+        for demo_user in sales | presales | manager | sales_2 | sales_3 | presales_2 | coordinator:
+            demo_user.write({"groups_id": [(3, group_id) for group_id in native_project_group_ids]})
 
         employee_specs = [
             (sales, "NV-SALES-01", "Nguyễn Minh", "Anh", "1994-04-12", "Hà Nội", "0901123456"),
@@ -840,6 +875,7 @@ class CrmLead(models.Model):
                 "partner_id": lead_record.partner_id.id,
                 "crm_lead_id": lead_record.id,
                 "is_it_consulting_project": True,
+                "privacy_visibility": "followers",
                 "team_member_ids": [(6, 0, members.ids)],
             }
             if record:
@@ -855,6 +891,20 @@ class CrmLead(models.Model):
         consulting_project(lead_greenlake, sales_2 | presales_2 | coordinator)
         consulting_project(lead_dainam, sales_3 | presales | coordinator)
         consulting_project(lead_startup, sales | coordinator)
+
+        demo_partner_ids = (sales | presales | manager | sales_2 | sales_3 | presales_2 | coordinator).mapped("partner_id").ids
+        self.env["project.task"].search([("it_task_kind", "!=", False)]).mapped("project_id").write(
+            {"privacy_visibility": "followers"}
+        )
+        for task_record in self.env["project.task"].search([("it_task_kind", "!=", False)]):
+            assigned_partner_ids = set(task_record.user_ids.mapped("partner_id").ids)
+            remove_partner_ids = [
+                partner_id
+                for partner_id in demo_partner_ids
+                if partner_id not in assigned_partner_ids and partner_id in task_record.message_partner_ids.ids
+            ]
+            if remove_partner_ids:
+                task_record.message_unsubscribe(partner_ids=remove_partner_ids)
 
         return True
 

@@ -1,6 +1,7 @@
 import requests
 
 from odoo import _, api, fields, models
+from odoo.tools import html2plaintext
 
 
 class ProjectTask(models.Model):
@@ -129,6 +130,23 @@ class ProjectTask(models.Model):
             for task in self.filtered(lambda item: item.it_task_kind):
                 self.env["it.operation.log"].log(task, "state" if "it_status" in values else "update", values)
         return result
+
+    def message_post(self, **kwargs):
+        message = super().message_post(**kwargs)
+        if not self.env.context.get("skip_operation_log"):
+            body = html2plaintext(kwargs.get("body") or "").strip()
+            if body:
+                for task in self.filtered(lambda item: item.it_task_kind):
+                    self.env["it.operation.log"].log(
+                        task,
+                        "message",
+                        {
+                            "message": body[:500],
+                            "message_type": kwargs.get("message_type"),
+                            "subtype_xmlid": kwargs.get("subtype_xmlid"),
+                        },
+                    )
+        return message
 
     @api.depends("date_deadline", "it_status", "it_completed_at")
     def _compute_sla_status(self):

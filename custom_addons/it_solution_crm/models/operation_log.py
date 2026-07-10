@@ -12,7 +12,13 @@ class ItOperationLog(models.Model):
     user_id = fields.Many2one("res.users", "Người thao tác", required=True, readonly=True)
     employee_id = fields.Many2one("nhan_vien", "Nhân viên HRM", readonly=True)
     action = fields.Selection(
-        [("create", "Tạo mới"), ("update", "Cập nhật"), ("state", "Chuyển trạng thái"), ("complete", "Hoàn thành")],
+        [
+            ("create", "Tạo mới"),
+            ("update", "Cập nhật"),
+            ("state", "Chuyển trạng thái"),
+            ("complete", "Hoàn thành"),
+            ("message", "Ghi chú/trao đổi"),
+        ],
         string="Thao tác", required=True, readonly=True,
     )
     model_name = fields.Char("Mô hình", required=True, readonly=True, index=True)

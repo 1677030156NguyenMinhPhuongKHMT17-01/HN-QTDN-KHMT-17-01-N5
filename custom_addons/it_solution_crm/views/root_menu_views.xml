@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_qlkh_root" name="QLKH" sequence="2"/>
-    <menuitem id="menu_qlcv_root" name="QLCV" sequence="3"/>
+    <menuitem id="menu_qlkh_root"
+              name="QLKH"
+              sequence="2"
+              groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_root"
+              name="QLCV"
+              sequence="3"
+              groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <record id="menu_qlkh_root" model="ir.ui.menu">
-        <field name="groups_id" eval="[(5, 0, 0)]"/>
+        <field name="groups_id" eval="[(6, 0, [
+            ref('it_solution_crm.group_it_solution_user'),
+            ref('it_solution_crm.group_it_solution_presales'),
+            ref('it_solution_crm.group_it_solution_manager'),
+            ref('base.group_system')
+        ])]"/>
     </record>
     <record id="menu_qlcv_root" model="ir.ui.menu">
-        <field name="groups_id" eval="[(5, 0, 0)]"/>
+        <field name="groups_id" eval="[(6, 0, [
+            ref('it_solution_crm.group_it_solution_presales'),
+            ref('it_solution_crm.group_it_solution_manager'),
+            ref('base.group_system')
+        ])]"/>
     </record>
 </odoo>
