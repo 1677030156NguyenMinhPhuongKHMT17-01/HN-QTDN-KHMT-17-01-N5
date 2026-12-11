@@ -1,149 +1,93 @@
-###################################################################################
-#
-#    Copyright (c) 2017-today MuK IT GmbH.
-#
-#    This file is part of MuK Theme
-#    (see https://mukit.at).
-#
-#    This program is free software: you can redistribute it and/or modify
-#    it under the terms of the GNU Lesser General Public License as published by
-#    the Free Software Foundation, either version 3 of the License, or
-#    (at your option) any later version.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU Lesser General Public License for more details.
-#
-#    You should have received a copy of the GNU Lesser General Public License
-#    along with this program. If not, see <http://www.gnu.org/licenses/>.
-#
-###################################################################################
+from __future__ import annotations
 
-import re
-import uuid
-import base64
-
-from odoo import api, fields, models
+from odoo import fields, models
 
 
 class ResConfigSettings(models.TransientModel):
+    """Manage the backend theme favicon, background image, and colors."""
 
     _inherit = 'res.config.settings'
 
-    #----------------------------------------------------------
-    # Database
-    #----------------------------------------------------------
-    
+    # ----------------------------------------------------------
+    # Properties
+    # ----------------------------------------------------------
+
+    @property
+    def COLOR_ASSETS(self) -> dict[str, tuple[str, str, tuple[str, ...]]]:
+        """Add the backend theme palette to the customizable color assets."""
+        return {
+            **super().COLOR_ASSETS,
+            'theme': (
+                '/muk_web_theme/static/src/colors/theme/theme.scss',
+                'web._assets_primary_variables',
+                (
+                    'color_appsmenu_text',
+                    'color_appbar_text',
+                    'color_appbar_active',
+                    'color_appbar_background',
+                ),
+            ),
+        }
+
+    # ----------------------------------------------------------
+    # Fields
+    # ----------------------------------------------------------
+
     theme_favicon = fields.Binary(
         related='company_id.favicon',
-        readonly=False
+        readonly=False,
     )
-    
+
     theme_background_image = fields.Binary(
         related='company_id.background_image',
-        readonly=False
-    )
-    
-    theme_background_blend_mode = fields.Selection(
-        related='company_id.background_blend_mode',
-        readonly=False
-    )
-    
-    theme_default_sidebar_preference = fields.Selection(
-        related='company_id.default_sidebar_preference',
-        readonly=False
+        readonly=False,
     )
 
-    theme_default_chatter_preference = fields.Selection(
-        related='company_id.default_chatter_preference',
-        readonly=False
+    color_appsmenu_text_theme = fields.Char(
+        string='Apps Menu Text Color',
     )
-    
-    theme_color_brand = fields.Char(
-        string='Theme Brand Color'
-    )
-    
-    theme_color_primary = fields.Char(
-        string='Theme Primary Color'
-    )
-    
-    theme_color_required = fields.Char(
-        string='Theme Required Color'
-    )
-    
-    theme_color_menu = fields.Char(
-        string='Theme Menu Color'
-    )
-    
-    theme_color_appbar_color = fields.Char(
-        string='Theme AppBar Color'
-    )
-    
-    theme_color_appbar_background = fields.Char(
-        string='Theme AppBar Background'
-    )
-    
-    #----------------------------------------------------------
-    # Functions
-    #----------------------------------------------------------
 
-    def set_values(self):
-        res = super(ResConfigSettings, self).set_values()
-        param = self.env['ir.config_parameter'].sudo()
-        variables = [
-            'o-brand-odoo',
-            'o-brand-primary',
-            'mk-required-color',
-            'mk-apps-color',
-            'mk-appbar-color',
-            'mk-appbar-background',
-        ]
-        colors = self.env['web_editor.assets'].get_variables_values(
-            '/muk_web_theme/static/src/colors.scss', 'web._assets_primary_variables', variables
-        )
-        colors_changed = []
-        colors_changed.append(self.theme_color_brand != colors['o-brand-odoo'])
-        colors_changed.append(self.theme_color_primary != colors['o-brand-primary'])
-        colors_changed.append(self.theme_color_required != colors['mk-required-color'])
-        colors_changed.append(self.theme_color_menu != colors['mk-apps-color'])
-        colors_changed.append(self.theme_color_appbar_color != colors['mk-appbar-color'])
-        colors_changed.append(self.theme_color_appbar_background != colors['mk-appbar-background'])
-        if(any(colors_changed)):
-            variables = [
-                {'name': 'o-brand-odoo', 'value': self.theme_color_brand or "#243742"},
-                {'name': 'o-brand-primary', 'value': self.theme_color_primary or "#5D8DA8"},
-                {'name': 'mk-required-color', 'value': self.theme_color_required or "#d1dfe6"},
-                {'name': 'mk-apps-color', 'value': self.theme_color_menu or "#f8f9fa"},
-                {'name': 'mk-appbar-color', 'value': self.theme_color_appbar_color or "#dee2e6"},
-                {'name': 'mk-appbar-background', 'value': self.theme_color_appbar_background or "#000000"},
-            ]
-            self.env['web_editor.assets'].replace_variables_values(
-                '/muk_web_theme/static/src/colors.scss', 'web._assets_primary_variables', variables
-            )
-        return res
+    color_appbar_text_theme = fields.Char(
+        string='AppsBar Text Color',
+    )
 
-    @api.model
-    def get_values(self):
-        res = super(ResConfigSettings, self).get_values()
-        params = self.env['ir.config_parameter'].sudo()
-        variables = [
-            'o-brand-odoo',
-            'o-brand-primary',
-            'mk-required-color',
-            'mk-apps-color',
-            'mk-appbar-color',
-            'mk-appbar-background',
-        ]
-        colors = self.env['web_editor.assets'].get_variables_values(
-            '/muk_web_theme/static/src/colors.scss', 'web._assets_primary_variables', variables
-        )
-        res.update({
-            'theme_color_brand': colors['o-brand-odoo'],
-            'theme_color_primary': colors['o-brand-primary'],
-            'theme_color_required': colors['mk-required-color'],
-            'theme_color_menu': colors['mk-apps-color'],
-            'theme_color_appbar_color': colors['mk-appbar-color'],
-            'theme_color_appbar_background': colors['mk-appbar-background'],
-        })
-        return res
+    color_appbar_active_theme = fields.Char(
+        string='AppsBar Active Color',
+    )
+
+    color_appbar_background_theme = fields.Char(
+        string='AppsBar Background Color',
+    )
+
+    module_muk_web_list_search = fields.Boolean(
+        string='MuK List Search',
+        help='Filter list views right below the column headers.',
+    )
+
+    module_muk_web_list_custom = fields.Boolean(
+        string='MuK List Custom',
+        help='Customize list views, store and share favorites.',
+    )
+
+    module_muk_mail_search = fields.Boolean(
+        string='MuK Mail Search',
+        help='Global search across all models plus a full text search in messages.',
+    )
+
+    module_muk_web_list_split = fields.Boolean(
+        string='MuK View Split',
+        help='Show the list and the form side by side.',
+    )
+
+    # ----------------------------------------------------------
+    # Actions
+    # ----------------------------------------------------------
+
+    def action_reset_theme_color_assets(self) -> dict:
+        """Reset every color palette and reload the client."""
+        for palette in self.COLOR_ASSETS:
+            self._reset_color_assets(palette)
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'reload',
+        }

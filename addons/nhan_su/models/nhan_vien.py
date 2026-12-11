@@ -29,31 +29,26 @@ class NhanVien(models.Model):
         "danh_sach_chung_chi_bang_cap", 
         inverse_name="nhan_vien_id", 
         string = "Danh sách chứng chỉ bằng cấp")
-    so_nguoi_bang_tuoi = fields.Integer("Số người bằng tuổi", 
-                                        compute="so_nguoi_bang_tuoi",
-                                        store=True
-                                        )
-    
-    @api.depends("tuoi")
+    so_nguoi_bang_tuoi = fields.Integer(
+        "Số người bằng tuổi", compute="_compute_so_nguoi_bang_tuoi"
+    )
+
+    _ma_dinh_danh_unique = models.Constraint(
+        'UNIQUE(ma_dinh_danh)', 'Mã định danh phải là duy nhất'
+    )
+
+    @api.depends('tuoi', 'ma_dinh_danh')
     def _compute_so_nguoi_bang_tuoi(self):
         for record in self:
-            if record.tuoi:
-                records = self.env['nhan_vien'].search(
-                    [
-                        ('tuoi', '=', record.tuoi),
-                        ('ma_dinh_danh', '!=', record.ma_dinh_danh)
-                    ]
-                )
-                record.so_nguoi_bang_tuoi = len(records)
-    _sql_constrains = [
-        ('ma_dinh_danh_unique', 'unique(ma_dinh_danh)', 'Mã định danh phải là duy nhất')
-    ]
+            record.so_nguoi_bang_tuoi = self.search_count([
+                ('tuoi', '=', record.tuoi),
+                ('ma_dinh_danh', '!=', record.ma_dinh_danh),
+            ]) if record.tuoi else 0
 
     @api.depends("ho_ten_dem", "ten")
     def _compute_ho_va_ten(self):
         for record in self:
-            if record.ho_ten_dem and record.ten:
-                record.ho_va_ten = record.ho_ten_dem + ' ' + record.ten
+            record.ho_va_ten = ' '.join(filter(None, (record.ho_ten_dem, record.ten)))
     
     
     
@@ -68,9 +63,7 @@ class NhanVien(models.Model):
     @api.depends("ngay_sinh")
     def _compute_tuoi(self):
         for record in self:
-            if record.ngay_sinh:
-                year_now = date.today().year
-                record.tuoi = year_now - record.ngay_sinh.year
+            record.tuoi = date.today().year - record.ngay_sinh.year if record.ngay_sinh else 0
 
     @api.constrains('tuoi')
     def _check_tuoi(self):

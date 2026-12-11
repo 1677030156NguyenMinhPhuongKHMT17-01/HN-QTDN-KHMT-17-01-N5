@@ -19,17 +19,18 @@
     'author': "Yenthe Van Ginneken",
     'website': "http://www.odoo.yenthevg.com",
     'category': 'Administration',
-    'version': '15.0.0.1',
+    'version': '20.0.1.0.0',
     'installable': True,
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
     'depends': ['base'],
+    'external_dependencies': {'python': ['paramiko']},
 
     # always loaded
     'data': [
         'security/user_groups.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/backup_view.xml',
         'data/backup_data.xml',
     ],

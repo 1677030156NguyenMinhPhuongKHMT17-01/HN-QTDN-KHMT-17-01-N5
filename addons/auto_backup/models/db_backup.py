@@ -1,24 +1,20 @@
 
-import os
 import datetime
-import time
+import logging
+import os
 import shutil
-import json
+import subprocess
 import tempfile
+import time
+
+import paramiko
 
 from odoo import models, fields, api, tools, _
-from odoo.exceptions import Warning, AccessDenied
-import odoo
+from odoo.exceptions import AccessDenied, UserError
+from odoo.modules import db
+from odoo.tools.misc import exec_pg_environ, find_pg_tool
 
-import logging
 _logger = logging.getLogger(__name__)
-
-try:
-    import paramiko
-except ImportError:
-    raise ImportError(
-        'This module needs paramiko to automatically write backups to the FTP through SFTP. '
-        'Please install paramiko on your system. (sudo pip3 install paramiko)')
 
 
 class DbBackup(models.Model):
@@ -26,15 +22,14 @@ class DbBackup(models.Model):
     _description = 'Backup configuration record'
 
     def _get_db_name(self):
-        dbName = self._cr.dbname
-        return dbName
+        return self.env.cr.dbname
 
     # Columns for local server configuration
     host = fields.Char('Host', required=True, default='localhost')
-    port = fields.Char('Port', required=True, default=8069)
+    port = fields.Char('Port', required=True, default='8069')
     name = fields.Char('Database', required=True, help='Database you want to schedule backups for',
                        default=_get_db_name)
-    folder = fields.Char('Backup Directory', help='Absolute path for storing the backups', required='True',
+    folder = fields.Char('Backup Directory', help='Absolute path for storing the backups', required=True,
                          default='/odoo/backups')
     backup_type = fields.Selection([('zip', 'Zip'), ('dump', 'Dump')], 'Backup Type', required=True, default='zip')
     autoremove = fields.Boolean('Auto. Remove Backups',
@@ -43,7 +38,7 @@ class DbBackup(models.Model):
     days_to_keep = fields.Integer('Remove after x days',
                                   help="Choose after how many days the backup should be deleted. For example:\n"
                                        "If you fill in 5 the backups will be removed after 5 days.",
-                                  required=True)
+                                  required=True, default=5)
 
     # Columns for external server (SFTP)
     sftp_write = fields.Boolean('Write to external server with sftp',
@@ -89,6 +84,7 @@ class DbBackup(models.Model):
             password_login = rec.sftp_password
 
             # Connect with external server over SFTP, so we know sure that everything works.
+            s = None
             try:
                 s = paramiko.SSHClient()
                 s.set_missing_host_key_policy(paramiko.AutoAddPolicy())
@@ -101,7 +97,7 @@ class DbBackup(models.Model):
                 error += str(e)
                 has_failed = True
                 message_title = _("Connection Test Failed!")
-                if len(rec.sftp_host) < 8:
+                if len(rec.sftp_host or '') < 8:
                     message_content += "\nYour IP address seems to be too short.\n"
                 message_content += _("Here is what we got instead:\n")
             finally:
@@ -109,33 +105,29 @@ class DbBackup(models.Model):
                     s.close()
 
         if has_failed:
-            raise Warning(message_title + '\n\n' + message_content + "%s" % str(error))
+            raise UserError(message_title + '\n\n' + message_content + "%s" % str(error))
         else:
-            raise Warning(message_title + '\n\n' + message_content)
+            raise UserError(message_title + '\n\n' + message_content)
 
     @api.model
     def schedule_backup(self):
         conf_ids = self.search([])
         for rec in conf_ids:
 
-            try:
-                if not os.path.isdir(rec.folder):
-                    os.makedirs(rec.folder)
-            except:
-                raise
             # Create name for dumpfile.
             bkp_file = '%s_%s.%s' % (time.strftime('%Y_%m_%d_%H_%M_%S'), rec.name, rec.backup_type)
             file_path = os.path.join(rec.folder, bkp_file)
+            temp_path = None
             try:
-                # try to backup database and write it away
-                fp = open(file_path, 'wb')
-                self._take_dump(rec.name, fp, 'db.backup', rec.backup_type)
-                fp.close()
-            except Exception as error:
-                _logger.debug(
-                    "Couldn't backup database %s. Bad database administrator password for server running at "
-                    "http://%s:%s" % (rec.name, rec.host, rec.port))
-                _logger.debug("Exact error from the exception: %s", str(error))
+                os.makedirs(rec.folder, exist_ok=True)
+                with tempfile.NamedTemporaryFile(mode='wb', dir=rec.folder, suffix='.tmp', delete=False) as stream:
+                    temp_path = stream.name
+                    self._take_dump(rec.name, stream, rec.backup_type)
+                os.replace(temp_path, file_path)
+            except Exception:
+                if temp_path and os.path.isfile(temp_path):
+                    os.remove(temp_path)
+                _logger.exception("Couldn't back up database %s", rec.name)
                 continue
 
             # Check if user wants to write to SFTP or not.
@@ -238,7 +230,7 @@ class DbBackup(models.Model):
                                       "\n\nWith kind regards"
                             catch_all_domain = self.env["ir.config_parameter"].sudo().get_param("mail.catchall.domain")
                             response_mail = "auto_backup@%s" % catch_all_domain if catch_all_domain else self.env.user.partner_id.email
-                            msg = ir_mail_server.build_email(response_mail, [rec.email_to_notify],
+                            msg = ir_mail_server._build_email__(response_mail, [rec.email_to_notify],
                                                              "Backup from " + rec.host + "(" + rec.sftp_host +
                                                              ") failed",
                                                              message)
@@ -265,64 +257,15 @@ class DbBackup(models.Model):
                                 _logger.info("Delete local out-of-date file: %s", fullpath)
                                 os.remove(fullpath)
 
-    # This is more or less the same as the default Odoo function at
-    # https://github.com/odoo/odoo/blob/e649200ab44718b8faefc11c2f8a9d11f2db7753/odoo/service/db.py#L209
-    # The main difference is that we do not do have a wrapper for the function check_db_management_enabled here and
-    # that we authenticate based on the cron its user id and by checking if we have 'db.backup' defined in the function
-    # call. Since this function is called from the cron and since we have these security checks on model and on user_id
-    # its pretty impossible to hack any way to take a backup. This allows us to disable the Odoo database manager
-    # which is a MUCH safer way
-    def _take_dump(self, db_name, stream, model, backup_format='zip'):
-        """Dump database `db` into file-like object `stream` if stream is None
-        return a file object with the dump """
-
-        cron_user_id = self.env.ref('auto_backup.backup_scheduler').user_id.id
-        if self._name != 'db.backup' or cron_user_id != self.env.user.id:
-            _logger.error('Unauthorized database operation. Backups should only be available from the cron job.')
+    def _take_dump(self, db_name, stream, backup_format='zip'):
+        """Write an Odoo-compatible archive under the backup scheduler's identity."""
+        scheduler = self.env.ref('auto_backup.backup_scheduler')
+        if scheduler.sudo().user_id != self.env.user:
             raise AccessDenied()
-
-        _logger.info('DUMP DB: %s format %s', db_name, backup_format)
-
-        cmd = ['pg_dump', '--no-owner']
-        cmd.append(db_name)
-
-        if backup_format == 'zip':
-            with tempfile.TemporaryDirectory() as dump_dir:
-                filestore = odoo.tools.config.filestore(db_name)
-                if os.path.exists(filestore):
-                    shutil.copytree(filestore, os.path.join(dump_dir, 'filestore'))
-                with open(os.path.join(dump_dir, 'manifest.json'), 'w') as fh:
-                    db = odoo.sql_db.db_connect(db_name)
-                    with db.cursor() as cr:
-                        json.dump(self._dump_db_manifest(cr), fh, indent=4)
-                cmd.insert(-1, '--file=' + os.path.join(dump_dir, 'dump.sql'))
-                odoo.tools.exec_pg_command(*cmd)
-                if stream:
-                    odoo.tools.osutil.zip_dir(dump_dir, stream, include_dir=False, fnct_sort=lambda file_name: file_name != 'dump.sql')
-                else:
-                    t=tempfile.TemporaryFile()
-                    odoo.tools.osutil.zip_dir(dump_dir, t, include_dir=False, fnct_sort=lambda file_name: file_name != 'dump.sql')
-                    t.seek(0)
-                    return t
+        if backup_format == 'dump':
+            subprocess.run(
+                [find_pg_tool('pg_dump'), '--no-owner', '--format=custom', '--dbname', db_name],
+                stdout=stream, env=exec_pg_environ(), check=True,
+            )
         else:
-            cmd.insert(-1, '--format=c')
-            stdin, stdout = odoo.tools.exec_pg_command_pipe(*cmd)
-            if stream:
-                shutil.copyfileobj(stdout, stream)
-            else:
-                return stdout
-
-    def _dump_db_manifest(self, cr):
-        pg_version = "%d.%d" % divmod(cr._obj.connection.server_version / 100, 100)
-        cr.execute("SELECT name, latest_version FROM ir_module_module WHERE state = 'installed'")
-        modules = dict(cr.fetchall())
-        manifest = {
-            'odoo_dump': '1',
-            'db_name': cr.dbname,
-            'version': odoo.release.version,
-            'version_info': odoo.release.version_info,
-            'major_version': odoo.release.major_version,
-            'pg_version': pg_version,
-            'modules': modules,
-        }
-        return manifest
+            db.dump(db_name, stream, backup_format=backup_format)
