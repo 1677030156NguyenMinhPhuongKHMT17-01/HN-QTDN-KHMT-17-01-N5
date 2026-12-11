@@ -1,14 +1,14 @@
 {
     "name": "Tích hợp QLKH - QLCV IT",
     "summary": "Quản lý khách hàng, công việc và AI nội bộ cho quy trình tư vấn giải pháp CNTT",
-    "version": "15.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Sales/CRM",
     "author": "Nhóm sinh viên FIT-DNU",
     "license": "LGPL-3",
     "depends": ["crm", "project", "mail", "calendar", "nhan_su"],
     "data": [
         "security/it_solution_crm_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/sequence_data.xml",
         "data/ir_cron_data.xml",
         "views/root_menu_views.xml",

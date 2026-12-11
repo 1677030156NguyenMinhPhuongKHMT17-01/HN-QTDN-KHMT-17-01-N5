@@ -7,21 +7,29 @@
             <field name="arch" type="xml">
                 <form>
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Nhân viên</div>
-                        <group col="4" string="Thông tin chung">
-                            <field name="ho_ten_dem"/>
-                            <field name="ten"/>
-                            <field name="ho_va_ten"/>
-                            <field name="ma_dinh_danh"/>
-                            <field name="ngay_sinh"/>
-                            <field name="tuoi"/>
-                            <field name="so_nguoi_bang_tuoi"/>
-                            <field name="que_quan"/>
-                            <field name="email"/>
-                            <field name="so_dien_thoai"/>
-                            <field name="user_id"/>
-                            <field name="active" invisible="1"/>
-                            <field name="anh" widget="image"/>
+                        <div class="d-flex align-items-start justify-content-between gap-3">
+                            <div class="oe_title">
+                                <h1>Hồ sơ nhân viên</h1>
+                            </div>
+                            <field name="anh" widget="image" class="oe_avatar flex-shrink-0"/>
+                        </div>
+                        <group>
+                            <group string="Thông tin cá nhân">
+                                <field name="ho_ten_dem"/>
+                                <field name="ten"/>
+                                <field name="ho_va_ten"/>
+                                <field name="ngay_sinh"/>
+                                <field name="tuoi"/>
+                            </group>
+                            <group string="Định danh và liên hệ">
+                                <field name="ma_dinh_danh"/>
+                                <field name="que_quan"/>
+                                <field name="email" widget="email"/>
+                                <field name="so_dien_thoai" widget="phone"/>
+                                <field name="user_id"/>
+                                <field name="active" invisible="1"/>
+                                <field name="so_nguoi_bang_tuoi"/>
+                            </group>
                         </group>
                         <notebook>
                             <page string="Danh sách lịch sử công tác">
@@ -32,7 +40,6 @@
                             </page>
                         </notebook>
                     </sheet>
-                    
                 </form>
             </field>
         </record>
@@ -41,17 +48,19 @@
             <field name="name">nhan_vien</field>
             <field name="model">nhan_vien</field>
             <field name="arch" type="xml">
-                <tree>
-                    <field name="ma_dinh_danh"/>
-                    <field name="ho_ten_dem"/>
-                    <field name="ten"/>
+                <list>
                     <field name="ho_va_ten"/>
-                    <field name="ngay_sinh"/>
-                    <field name="tuoi"/>
-                    <field name="so_nguoi_bang_tuoi"/>
-                    <field name="que_quan"/>
-                    <field name="email"/>
-                </tree>
+                    <field name="ma_dinh_danh"/>
+                    <field name="user_id" optional="show"/>
+                    <field name="ngay_sinh" optional="show"/>
+                    <field name="email" widget="email" optional="show"/>
+                    <field name="so_dien_thoai" widget="phone" optional="hide"/>
+                    <field name="ho_ten_dem" optional="hide"/>
+                    <field name="ten" optional="hide"/>
+                    <field name="tuoi" optional="hide"/>
+                    <field name="so_nguoi_bang_tuoi" optional="hide"/>
+                    <field name="que_quan" optional="hide"/>
+                </list>
             </field>
         </record>
 
@@ -61,6 +70,7 @@
                 <search>
                     <field name="ma_dinh_danh"/>
                     <field name="ho_va_ten"/>
+                    <field name="user_id"/>
                     <field name="ngay_sinh"/>
                     <field name="tuoi"/>
                     <field name="que_quan"/>
@@ -72,10 +82,12 @@
         <record id="action_nhan_vien" model="ir.actions.act_window">
             <field name="name">Nhân viên</field>
             <field name="res_model">nhan_vien</field>
-            <field name="view_mode">tree,form</field>
-            <field name="search_view_id" ref = "nhan_vien_search"/>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="nhan_vien_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Chưa có hồ sơ nhân viên</p>
+                <p>Tạo hồ sơ để lưu thông tin cá nhân và theo dõi quá trình công tác.</p>
+            </field>
         </record>
     </data>
 </odoo>
-        
-    

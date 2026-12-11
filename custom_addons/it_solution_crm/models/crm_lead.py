@@ -4,7 +4,7 @@ from datetime import timedelta
 import requests
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import html2plaintext
+from odoo.tools.mail import html2plaintext
 
 
 class CrmLead(models.Model):
@@ -108,10 +108,10 @@ class CrmLead(models.Model):
             lead.hr_employee_id = employee_by_user.get(lead.user_id.id) or False
 
     def _compute_it_task_count(self):
-        grouped = self.env["project.task"].read_group(
-            [("crm_lead_id", "in", self.ids)], ["crm_lead_id"], ["crm_lead_id"]
+        grouped = self.env["project.task"]._read_group(
+            [("crm_lead_id", "in", self.ids)], ["crm_lead_id"], ["__count"]
         )
-        counts = {item["crm_lead_id"][0]: item["crm_lead_id_count"] for item in grouped}
+        counts = {lead.id: count for lead, count in grouped}
         for lead in self:
             lead.it_task_count = counts.get(lead.id, 0)
 
@@ -128,7 +128,7 @@ class CrmLead(models.Model):
         return (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("it_solution_crm.%s" % key)
+            .get_str("it_solution_crm.%s" % key)
         )
 
     def _fallback_ai_analysis(self, text):
@@ -301,6 +301,8 @@ class CrmLead(models.Model):
 
     def _create_it_task(self, kind, name, deadline=None):
         self.ensure_one()
+        if deadline:
+            deadline = fields.Datetime.to_datetime(deadline)
         existing = self.env["project.task"].with_context(active_test=False).search(
             [("crm_lead_id", "=", self.id), ("it_task_kind", "=", kind)], limit=1
         )
@@ -455,11 +457,12 @@ class CrmLead(models.Model):
                 "name": name,
                 "login": login,
                 "email": login,
-                "groups_id": [(6, 0, group_ids)],
+                "group_ids": [(6, 0, group_ids)],
             }
             if record:
                 record.write(values)
                 return record
+            values["password"] = "123456"
             return self.env["res.users"].create(values)
 
         sales = user(
@@ -481,7 +484,7 @@ class CrmLead(models.Model):
         if admin_user:
             admin_user.write(
                 {
-                    "groups_id": [
+                    "group_ids": [
                         (4, self.env.ref("it_solution_crm.group_it_solution_manager").id),
                     ]
                 }
@@ -506,7 +509,6 @@ class CrmLead(models.Model):
             "project.group_project_user",
             "project.group_project_manager",
             "project.group_project_recurring_tasks",
-            "project.group_subtask_project",
             "project.group_project_task_dependencies",
         ]
         native_project_group_ids = [
@@ -515,7 +517,7 @@ class CrmLead(models.Model):
             if self.env.ref(xmlid, raise_if_not_found=False)
         ]
         for demo_user in sales | presales | manager | sales_2 | sales_3 | presales_2 | coordinator:
-            demo_user.write({"groups_id": [(3, group_id) for group_id in native_project_group_ids]})
+            demo_user.write({"group_ids": [(3, group_id) for group_id in native_project_group_ids]})
 
         employee_specs = [
             (sales, "NV-SALES-01", "Nguyễn Minh", "Anh", "1994-04-12", "Hà Nội", "0901123456"),
@@ -656,7 +658,7 @@ class CrmLead(models.Model):
                 "crm_lead_id": lead_record.id,
                 "it_task_kind": kind,
                 "partner_id": lead_record.partner_id.id,
-                "date_deadline": deadline,
+                "date_deadline": fields.Datetime.to_datetime(deadline) if deadline else False,
                 "user_ids": [(6, 0, user_record.ids)],
                 "it_status": status,
                 "it_completed_at": completed or False,

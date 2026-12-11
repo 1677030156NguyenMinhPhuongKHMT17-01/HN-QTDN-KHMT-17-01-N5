@@ -1,57 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="res_groups_privilege_it_solution" model="res.groups.privilege">
+        <field name="name">Tư vấn giải pháp IT</field>
+        <field name="sequence">15</field>
+        <field name="category_id" ref="base.module_category_sales"/>
+    </record>
+
     <record id="group_it_solution_user" model="res.groups">
         <field name="name">QLKH - Nhân viên tư vấn</field>
-        <field name="category_id" ref="base.module_category_sales_sales"/>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_it_solution"/>
         <field name="implied_ids" eval="[(6, 0, [ref('sales_team.group_sale_salesman')])]"/>
     </record>
     <record id="group_it_solution_presales" model="res.groups">
         <field name="name">QLCV - Kỹ sư Presales</field>
-        <field name="category_id" ref="base.module_category_sales_sales"/>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_it_solution"/>
         <field name="implied_ids" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_user')])]"/>
     </record>
     <record id="group_it_solution_manager" model="res.groups">
         <field name="name">Quản lý tư vấn giải pháp IT</field>
-        <field name="category_id" ref="base.module_category_sales_sales"/>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="res_groups_privilege_it_solution"/>
         <field name="implied_ids" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_presales'), ref('sales_team.group_sale_salesman_all_leads')])]"/>
-    </record>
-
-    <record id="rule_consultation_own" model="ir.rule">
-        <field name="name">Nhân viên chỉ xem phiên tư vấn của mình</field>
-        <field name="model_id" ref="model_it_consultation_session"/>
-        <field name="domain_force">[('consultant_user_id', '=', user.id)]</field>
-        <field name="groups" eval="[(4, ref('it_solution_crm.group_it_solution_user'))]"/>
-    </record>
-    <record id="rule_consultation_manager_all" model="ir.rule">
-        <field name="name">Quản lý xem toàn bộ phiên tư vấn</field>
-        <field name="model_id" ref="model_it_consultation_session"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('it_solution_crm.group_it_solution_manager'))]"/>
-    </record>
-
-    <record id="rule_it_lead_sales_own" model="ir.rule">
-        <field name="name">Nhân viên tư vấn chỉ xem cơ hội của mình</field>
-        <field name="model_id" ref="crm.model_crm_lead"/>
-        <field name="domain_force">['|', ('solution_type', '=', False), ('user_id', '=', user.id)]</field>
-        <field name="groups" eval="[(4, ref('it_solution_crm.group_it_solution_user'))]"/>
-    </record>
-    <record id="rule_it_lead_manager_all" model="ir.rule">
-        <field name="name">Trưởng phòng xem toàn bộ cơ hội tư vấn IT</field>
-        <field name="model_id" ref="crm.model_crm_lead"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('it_solution_crm.group_it_solution_manager'))]"/>
-    </record>
-
-    <record id="rule_it_task_assignee" model="ir.rule">
-        <field name="name">Nhân sự tư vấn chỉ xem công việc được giao</field>
-        <field name="model_id" ref="project.model_project_task"/>
-        <field name="domain_force">['|', ('it_task_kind', '=', False), ('user_ids', 'in', [user.id])]</field>
-        <field name="groups" eval="[(4, ref('it_solution_crm.group_it_solution_presales'))]"/>
-    </record>
-    <record id="rule_it_task_manager_all" model="ir.rule">
-        <field name="name">Trưởng phòng xem toàn bộ công việc tư vấn IT</field>
-        <field name="model_id" ref="project.model_project_task"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-        <field name="groups" eval="[(4, ref('it_solution_crm.group_it_solution_manager'))]"/>
     </record>
 </odoo>

@@ -21,7 +21,7 @@ class TestCrmAutomation(TransactionCase):
         super().setUp()
         self.env.user.write(
             {
-                "groups_id": [
+                "group_ids": [
                     (4, self.env.ref("it_solution_crm.group_it_solution_manager").id)
                 ]
             }
@@ -87,7 +87,10 @@ class TestCrmAutomation(TransactionCase):
             lambda item: item.it_task_kind == "quotation_followup"
         )
         self.assertEqual(len(task), 1)
-        self.assertEqual(task.date_deadline, sent_at.date() + timedelta(days=2))
+        self.assertEqual(
+            fields.Datetime.to_datetime(task.date_deadline).date(),
+            sent_at.date() + timedelta(days=2),
+        )
 
     def test_full_presales_workflow_creates_expected_tasks(self):
         lead = self._create_lead()
@@ -146,7 +149,7 @@ class TestCrmAutomation(TransactionCase):
         task = lead.it_task_ids.filtered(
             lambda item: item.it_task_kind == "initial_contact"
         )
-        task.date_deadline = fields.Date.context_today(task) - timedelta(days=1)
+        task.date_deadline = fields.Datetime.now() - timedelta(days=1)
 
         self.env["project.task"]._cron_schedule_overdue_alerts()
         self.env["project.task"]._cron_schedule_overdue_alerts()
@@ -175,8 +178,8 @@ class TestCrmAutomation(TransactionCase):
     def test_ai_analysis_calls_configured_external_api(self):
         lead = self._create_lead()
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param("it_solution_crm.ai_endpoint", "https://ai.example.test/chat")
-        params.set_param("it_solution_crm.ai_api_key", "test-key")
+        params.set_str("it_solution_crm.ai_endpoint", "https://ai.example.test/chat")
+        params.set_str("it_solution_crm.ai_api_key", "test-key")
         ai_payload = {
             "choices": [
                 {
@@ -208,7 +211,7 @@ class TestCrmAutomation(TransactionCase):
         task = lead.it_task_ids.filtered(
             lambda item: item.it_task_kind == "initial_contact"
         )
-        task.date_deadline = fields.Date.context_today(task) - timedelta(days=1)
+        task.date_deadline = fields.Datetime.now() - timedelta(days=1)
         chat = self.env["it.solution.ai.chat"].create(
             {"question": "Công việc nào đang quá hạn?"}
         )
@@ -223,8 +226,8 @@ class TestCrmAutomation(TransactionCase):
     def test_ai_chat_calls_configured_external_api(self):
         self._create_lead()
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param("it_solution_crm.ai_endpoint", "https://ai.example.test/chat")
-        params.set_param("it_solution_crm.ai_api_key", "test-key")
+        params.set_str("it_solution_crm.ai_endpoint", "https://ai.example.test/chat")
+        params.set_str("it_solution_crm.ai_api_key", "test-key")
         chat = self.env["it.solution.ai.chat"].create(
             {"question": "Tóm tắt tình hình phòng tư vấn"}
         )
@@ -257,8 +260,8 @@ class TestCrmAutomation(TransactionCase):
             }
         )
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param("it_solution_crm.google_access_token", "calendar-token")
-        params.set_param("it_solution_crm.google_calendar_id", "primary")
+        params.set_str("it_solution_crm.google_access_token", "calendar-token")
+        params.set_str("it_solution_crm.google_calendar_id", "primary")
 
         with patch(
             "odoo.addons.it_solution_crm.models.crm_lead.requests.post",
@@ -274,8 +277,8 @@ class TestCrmAutomation(TransactionCase):
 
     def test_telegram_notification_is_sent_when_configured(self):
         params = self.env["ir.config_parameter"].sudo()
-        params.set_param("it_solution_crm.telegram_bot_token", "bot-token")
-        params.set_param("it_solution_crm.telegram_chat_id", "chat-01")
+        params.set_str("it_solution_crm.telegram_bot_token", "bot-token")
+        params.set_str("it_solution_crm.telegram_chat_id", "chat-01")
 
         with patch(
             "odoo.addons.it_solution_crm.models.project_task.requests.post",

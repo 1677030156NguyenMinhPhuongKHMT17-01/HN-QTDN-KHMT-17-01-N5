@@ -36,27 +36,28 @@ class NhanVien(models.Model):
         "danh_sach_chung_chi_bang_cap", 
         inverse_name="nhan_vien_id", 
         string = "Danh sách chứng chỉ bằng cấp")
-    so_nguoi_bang_tuoi = fields.Integer("Số người bằng tuổi", 
-                                        compute="_compute_so_nguoi_bang_tuoi",
-                                        store=True
-                                        )
-    
-    @api.depends("tuoi")
+    so_nguoi_bang_tuoi = fields.Integer(
+        "Số người bằng tuổi", compute="_compute_so_nguoi_bang_tuoi"
+    )
+
+    _ma_dinh_danh_unique = models.Constraint(
+        'UNIQUE(ma_dinh_danh)', 'Mã định danh phải là duy nhất'
+    )
+    _user_id_unique = models.Constraint(
+        'UNIQUE(user_id)', 'Một tài khoản Odoo chỉ thuộc một nhân viên.'
+    )
+
+    @api.depends("tuoi", "ma_dinh_danh")
     def _compute_so_nguoi_bang_tuoi(self):
         for record in self:
-            record.so_nguoi_bang_tuoi = 0
-            if record.tuoi:
-                records = self.env['nhan_vien'].search(
-                    [
-                        ('tuoi', '=', record.tuoi),
-                        ('ma_dinh_danh', '!=', record.ma_dinh_danh)
-                    ]
-                )
-                record.so_nguoi_bang_tuoi = len(records)
-    _sql_constraints = [
-        ('ma_dinh_danh_unique', 'unique(ma_dinh_danh)', 'Mã định danh phải là duy nhất'),
-        ('user_id_unique', 'unique(user_id)', 'Một tài khoản Odoo chỉ thuộc một nhân viên.'),
-    ]
+            record.so_nguoi_bang_tuoi = (
+                self.search_count([
+                    ("tuoi", "=", record.tuoi),
+                    ("ma_dinh_danh", "!=", record.ma_dinh_danh),
+                ])
+                if record.tuoi
+                else 0
+            )
 
     @api.depends("ho_ten_dem", "ten")
     def _compute_ho_va_ten(self):

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="view_it_operation_log_tree" model="ir.ui.view"><field name="name">it.operation.log.tree</field><field name="model">it.operation.log</field><field name="arch" type="xml"><tree create="false" edit="false" delete="false"><field name="occurred_at"/><field name="user_id"/><field name="employee_id"/><field name="action"/><field name="model_name"/><field name="record_name"/><field name="detail"/></tree></field></record>
-    <record id="action_it_operation_log" model="ir.actions.act_window"><field name="name">Nhật ký thao tác</field><field name="res_model">it.operation.log</field><field name="view_mode">tree</field></record>
+    <record id="view_it_operation_log_tree" model="ir.ui.view"><field name="name">it.operation.log.tree</field><field name="model">it.operation.log</field><field name="arch" type="xml"><list create="false" edit="false" delete="false"><field name="occurred_at"/><field name="user_id"/><field name="employee_id"/><field name="action"/><field name="model_name"/><field name="record_name"/><field name="detail"/></list></field></record>
+    <record id="action_it_operation_log" model="ir.actions.act_window"><field name="name">Nhật ký thao tác</field><field name="res_model">it.operation.log</field><field name="view_mode">list</field></record>
     <menuitem id="menu_qlkh_audit" name="Nhật ký thao tác" parent="menu_qlkh_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
     <menuitem id="menu_qlcv_audit" name="Nhật ký thao tác" parent="menu_qlcv_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
     <record id="menu_qlkh_audit" model="ir.ui.menu">
-        <field name="groups_id" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
     </record>
     <record id="menu_qlcv_audit" model="ir.ui.menu">
-        <field name="groups_id" eval="[(6, 0, [ref('base.group_system')])]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
     </record>
 </odoo>

@@ -94,7 +94,7 @@ docker compose up -d --wait
 cp -n odoo.conf.template odoo.conf
 
 python odoo-bin.py -c odoo.conf -d it_solution_crm_demo \
-  -i nhan_su,it_solution_crm \
+  --with-demo -i nhan_su,it_solution_crm \
   --stop-after-init
 python odoo-bin.py -c odoo.conf -d it_solution_crm_demo
 ```

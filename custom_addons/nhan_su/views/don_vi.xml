@@ -21,10 +21,10 @@
             <field name="name">don_vi</field>
             <field name="model">don_vi</field>
             <field name="arch" type="xml">
-                <tree>
+                <list>
                     <field name="ma_don_vi"/>
                     <field name="ten_don_vi"/>
-                </tree>
+                </list>
             </field>
         </record>
 
@@ -41,7 +41,7 @@
         <record id="action_don_vi" model="ir.actions.act_window">
             <field name="name">Đơn vị</field>
             <field name="res_model">don_vi</field>
-            <field name="view_mode">tree,form</field>
+            <field name="view_mode">list,form</field>
             <field name="search_view_id" ref = "don_vi_search"/>
         </record>
     </data>

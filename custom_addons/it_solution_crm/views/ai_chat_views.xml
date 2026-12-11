@@ -30,14 +30,14 @@
                                 class="btn-primary"
                                 icon="fa-paper-plane"/>
                     </group>
-                    <group string="Câu trả lời gần nhất" attrs="{'invisible': [('answer', '=', False)]}">
+                    <group string="Câu trả lời gần nhất" invisible="not answer">
                         <field name="answer" nolabel="1" widget="html"/>
                     </group>
-                    <group string="Lịch sử hội thoại" attrs="{'invisible': [('conversation_html', '=', False)]}">
+                    <group string="Lịch sử hội thoại" invisible="not conversation_html">
                         <field name="conversation_html" nolabel="1" widget="html"/>
                     </group>
                     <group string="Dữ liệu kiểm chứng" groups="it_solution_crm.group_it_solution_manager"
-                           attrs="{'invisible': [('context_json', '=', False)]}">
+                           invisible="not context_json">
                         <field name="context_json" nolabel="1"/>
                     </group>
                 </sheet>
@@ -46,7 +46,7 @@
                             string="Xóa hội thoại"
                             type="object"
                             class="btn-secondary"
-                            attrs="{'invisible': [('message_count', '=', 0)]}"/>
+                            invisible="message_count == 0"/>
                     <button string="Đóng" special="cancel"/>
                 </footer>
             </form>

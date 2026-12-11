@@ -1,7 +1,7 @@
 import requests
 
 from odoo import _, api, fields, models
-from odoo.tools import html2plaintext
+from odoo.tools.mail import html2plaintext
 
 
 class ProjectTask(models.Model):
@@ -67,13 +67,10 @@ class ProjectTask(models.Model):
     telegram_notified_at = fields.Datetime("Thời điểm báo Telegram", readonly=True, copy=False)
     telegram_last_error = fields.Text("Lỗi Telegram gần nhất", readonly=True, copy=False)
 
-    _sql_constraints = [
-        (
-            "crm_lead_task_kind_unique",
-            "unique(crm_lead_id, it_task_kind)",
-            "Mỗi cơ hội chỉ có một công việc cho từng loại nghiệp vụ IT.",
-        )
-    ]
+    _crm_lead_task_kind_unique = models.Constraint(
+        "UNIQUE(crm_lead_id, it_task_kind)",
+        "Mỗi cơ hội chỉ có một công việc cho từng loại nghiệp vụ IT.",
+    )
 
     @api.depends("user_ids")
     def _compute_hr_employee_ids(self):
@@ -86,7 +83,7 @@ class ProjectTask(models.Model):
         return (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("it_solution_crm.%s" % key)
+            .get_str("it_solution_crm.%s" % key)
         )
 
     def _send_telegram_message(self, message):
@@ -152,6 +149,11 @@ class ProjectTask(models.Model):
     def _compute_sla_status(self):
         today = fields.Date.context_today(self)
         for task in self:
+            deadline_date = (
+                fields.Datetime.to_datetime(task.date_deadline).date()
+                if task.date_deadline
+                else False
+            )
             if task.it_status == "done":
                 completed_date = (
                     fields.Datetime.to_datetime(task.it_completed_at).date()
@@ -160,10 +162,10 @@ class ProjectTask(models.Model):
                 )
                 task.sla_status = (
                     "late"
-                    if task.date_deadline and completed_date > task.date_deadline
+                    if deadline_date and completed_date > deadline_date
                     else "on_time"
                 )
-            elif task.date_deadline and task.date_deadline < today:
+            elif deadline_date and deadline_date < today:
                 task.sla_status = "overdue"
             else:
                 task.sla_status = "pending"
@@ -183,11 +185,12 @@ class ProjectTask(models.Model):
 
     @api.model
     def _cron_schedule_overdue_alerts(self):
+        today_start = fields.Datetime.to_datetime(fields.Date.context_today(self))
         overdue_tasks = self.search(
             [
                 ("it_task_kind", "!=", False),
                 ("it_status", "not in", ("done", "cancelled")),
-                ("date_deadline", "<", fields.Date.context_today(self)),
+                ("date_deadline", "<", today_start),
                 ("user_ids", "!=", False),
                 ("sla_alerted", "=", False),
             ]

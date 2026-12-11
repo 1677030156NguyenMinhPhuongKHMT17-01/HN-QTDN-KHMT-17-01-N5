@@ -53,7 +53,7 @@ fi
 
 config=odoo-wsl.conf
 if [[ ! -e $config ]]; then
-    database=${ODOO_DATABASE:-ttdn_odoo20}
+    database=${ODOO_DATABASE:-it_solution_crm_demo}
     port=${ODOO_HTTP_PORT:-8069}
     if [[ ! $database =~ ^[a-z_][a-z0-9_]{0,62}$ || ! $port =~ ^[0-9]{1,5}$ ]] ||
        ((10#$port < 1024 || 10#$port > 65535)); then
@@ -62,7 +62,7 @@ if [[ ! -e $config ]]; then
     fi
     (umask 077; cat > "$config" <<EOF
 [options]
-addons_path = addons
+addons_path = custom_addons,addons
 db_user = $db_user
 db_name = $database
 list_db = False
@@ -74,11 +74,11 @@ fi
 
 database=$(venv/bin/python -c 'import configparser, sys; c = configparser.ConfigParser(); c.read(sys.argv[1]); print(c.get("options", "db_name"))' "$config")
 installed=$(psql -d "$database" -Atqc "SELECT count(*) FROM ir_module_module
-    WHERE state = 'installed' AND name IN ('nhan_su', 'quan_ly_van_ban', 'auto_backup', 'muk_web_theme')" 2>/dev/null || true)
-if [[ $installed != 4 ]]; then
+    WHERE state = 'installed' AND name IN ('nhan_su', 'it_solution_crm')" 2>/dev/null || true)
+if [[ $installed != 2 ]]; then
     venv/bin/python odoo-bin.py -c "$config" -d "$database" \
-        -i nhan_su,quan_ly_van_ban,auto_backup,muk_web_theme \
-        --without-demo --stop-after-init
+        --with-demo -i nhan_su,it_solution_crm \
+        --stop-after-init
 fi
 
 exec venv/bin/python odoo-bin.py -c "$config"

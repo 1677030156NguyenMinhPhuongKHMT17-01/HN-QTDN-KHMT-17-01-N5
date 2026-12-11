@@ -1,0 +1,12 @@
+id,name,model_id,group_id/id,operation,domain
+access_it_solution_ai_assistant_user,it.solution.ai.assistant.user,it.solution.ai.assistant,it_solution_crm.group_it_solution_user,crud,
+access_it_solution_ai_chat_user,it.solution.ai.chat.user,it.solution.ai.chat,it_solution_crm.group_it_solution_user,crud,
+access_it_consultation_user,it.consultation.session.user,it.consultation.session,it_solution_crm.group_it_solution_user,cru,"[('consultant_user_id', '=', user.id)]"
+access_it_consultation_manager,it.consultation.session.manager,it.consultation.session,it_solution_crm.group_it_solution_manager,crud,
+access_it_operation_log_admin,it.operation.log.admin,it.operation.log,base.group_system,r,
+access_project_project_it_presales,project.project.it.presales,project.project,it_solution_crm.group_it_solution_presales,ru,
+access_project_project_it_manager,project.project.it.manager,project.project,it_solution_crm.group_it_solution_manager,cru,
+access_project_task_it_presales,project.task.it.presales,project.task,it_solution_crm.group_it_solution_presales,cru,"['|', ('it_task_kind', '=', False), ('user_ids', 'in', [user.id])]"
+access_project_task_it_manager,project.task.it.manager,project.task,it_solution_crm.group_it_solution_manager,crud,
+access_crm_lead_it_user,crm.lead.it.user,crm.lead,it_solution_crm.group_it_solution_user,cru,"[('user_id', '=', user.id)]"
+access_crm_lead_it_manager,crm.lead.it.manager,crm.lead,it_solution_crm.group_it_solution_manager,cru,

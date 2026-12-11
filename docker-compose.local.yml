@@ -1,40 +1,45 @@
 ﻿services:
   db:
-    image: postgres:10-alpine
+    image: postgres:16-alpine
     container_name: it_solution_crm_local_db
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: odoo
       POSTGRES_PASSWORD: odoo
-      PGDATA: /data/postgres
     volumes:
-      - it_solution_pgdata:/data/postgres
+      - it_solution_pgdata_v20:/var/lib/postgresql/data
     ports:
       - "5431:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   odoo:
-    image: odoo:15
+    image: odoo:20
     container_name: it_solution_crm_local_odoo
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    restart: on-failure
     ports:
       - "8069:8069"
     volumes:
       - ./custom_addons:/mnt/extra-addons
-      - ./addons:/mnt/odoo-addons
     command:
       - odoo
       - --db_host=db
       - --db_user=odoo
       - --db_password=odoo
-      - --addons-path=/mnt/extra-addons,/mnt/odoo-addons,/usr/lib/python3/dist-packages/odoo/addons
+      - --addons-path=/mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons
       - -d
       - it_solution_crm_demo
+      - --with-demo
       - -i
       - nhan_su,it_solution_crm
       - -u
       - nhan_su,it_solution_crm
 
 volumes:
-  it_solution_pgdata:
-
+  it_solution_pgdata_v20:

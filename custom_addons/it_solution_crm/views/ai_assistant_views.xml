@@ -20,7 +20,7 @@
                             <field name="result_summary" nolabel="1"/>
                         </group>
                     </group>
-                    <group string="JSON để chứng minh AI/API mức 3" attrs="{'invisible': [('raw_json', '=', False)]}">
+                    <group string="JSON để chứng minh AI/API mức 3" invisible="not raw_json">
                         <field name="raw_json" nolabel="1"/>
                     </group>
                 </sheet>

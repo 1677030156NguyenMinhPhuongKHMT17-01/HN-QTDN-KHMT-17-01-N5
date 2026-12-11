@@ -32,7 +32,7 @@ class ItSolutionAiChat(models.TransientModel):
         return (
             self.env["ir.config_parameter"]
             .sudo()
-            .get_param("it_solution_crm.%s" % key)
+            .get_str("it_solution_crm.%s" % key)
         )
 
     @staticmethod
@@ -96,7 +96,7 @@ class ItSolutionAiChat(models.TransientModel):
                     "task": task.name,
                     "opportunity": task.crm_lead_id.name,
                     "assignees": ", ".join(task.user_ids.mapped("name")),
-                    "deadline": fields.Date.to_string(task.date_deadline)
+                    "deadline": fields.Date.to_string(fields.Datetime.to_datetime(task.date_deadline).date())
                     if task.date_deadline
                     else "",
                 }

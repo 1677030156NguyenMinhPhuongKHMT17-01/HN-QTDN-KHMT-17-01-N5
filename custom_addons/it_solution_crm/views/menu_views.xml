@@ -3,26 +3,26 @@
     <record id="action_it_solution_customer_pipeline" model="ir.actions.act_window">
         <field name="name">Hồ sơ khách hàng và cơ hội</field>
         <field name="res_model">crm.lead</field>
-        <field name="view_mode">kanban,tree,form,calendar,graph,pivot</field>
+        <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
         <field name="domain">[('type', '=', 'opportunity'), ('solution_type', '!=', False)]</field>
         <field name="context">{'default_type': 'opportunity'}</field>
     </record>
     <record id="action_it_solution_task_board" model="ir.actions.act_window">
         <field name="name">Công việc của tôi</field>
         <field name="res_model">project.task</field>
-        <field name="view_mode">kanban,tree,form,calendar,graph,pivot</field>
+        <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
         <field name="domain">[('it_task_kind', '!=', False), ('user_ids', 'in', [uid])]</field>
     </record>
     <record id="action_it_solution_task_board_manager" model="ir.actions.act_window">
         <field name="name">Công việc và SLA</field>
         <field name="res_model">project.task</field>
-        <field name="view_mode">kanban,tree,form,calendar,graph,pivot</field>
+        <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
         <field name="domain">[('it_task_kind', '!=', False)]</field>
     </record>
     <record id="action_it_solution_ai_leads" model="ir.actions.act_window">
         <field name="name">Hồ sơ đã phân tích AI</field>
         <field name="res_model">crm.lead</field>
-        <field name="view_mode">tree,form,graph,pivot</field>
+        <field name="view_mode">list,form,graph,pivot</field>
         <field name="domain">[('solution_type', '!=', False), ('ai_provider_status', '!=', 'none')]</field>
     </record>
 
