@@ -5,6 +5,9 @@
         <field name="model">it.solution.ai.assistant</field>
         <field name="arch" type="xml">
             <form string="Trợ lý AI nội bộ">
+                <header>
+                    <button name="action_analyze" string="AI phân tích nhu cầu" type="object" class="btn-primary"/>
+                </header>
                 <sheet>
                     <group string="Dữ liệu đầu vào">
                         <field name="customer_note" placeholder="Dán nội dung gọi điện, email hoặc trao đổi với khách hàng..."/>
@@ -24,10 +27,6 @@
                         <field name="raw_json" nolabel="1"/>
                     </group>
                 </sheet>
-                <footer>
-                    <button name="action_analyze" string="AI phân tích nhu cầu" type="object" class="btn-primary"/>
-                    <button string="Đóng" special="cancel"/>
-                </footer>
             </form>
         </field>
     </record>

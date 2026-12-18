@@ -5,13 +5,14 @@
     "category": "Sales/CRM",
     "author": "Nhóm sinh viên FIT-DNU",
     "license": "LGPL-3",
-    "depends": ["crm", "project", "mail", "calendar", "nhan_su"],
+    "depends": ["crm", "project", "project_todo", "mail", "calendar", "nhan_su"],
     "data": [
         "security/it_solution_crm_security.xml",
         "security/ir.access.csv",
         "data/sequence_data.xml",
         "data/ir_cron_data.xml",
         "views/root_menu_views.xml",
+        "views/dashboard_views.xml",
         "views/res_config_settings_views.xml",
         "views/ai_assistant_views.xml",
         "views/ai_chat_views.xml",
@@ -20,13 +21,21 @@
         "views/project_project_views.xml",
         "views/project_task_views.xml",
         "views/operation_log_views.xml",
-        "views/report_views.xml",
+        "views/lead_distribution_views.xml",
         "views/menu_views.xml",
+        "views/report_views.xml",
         "views/app_visibility.xml",
     ],
     "demo": [
         "demo/demo_data.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "it_solution_crm/static/src/theme/**/*",
+            "it_solution_crm/static/src/dashboard/**/*",
+            "it_solution_crm/static/src/ai_chatbot/**/*",
+        ],
+    },
     "application": False,
     "installable": True,
 }

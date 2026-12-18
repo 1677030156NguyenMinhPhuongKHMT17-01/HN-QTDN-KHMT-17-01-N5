@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import requests
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools.mail import html2plaintext
 
 
@@ -43,7 +43,7 @@ class CrmLead(models.Model):
         required=True,
         tracking=True,
     )
-    solution_summary = fields.Html("Phương án kỹ thuật", tracking=True)
+    solution_summary = fields.Html("Phương án kỹ thuật")
     presales_user_id = fields.Many2one(
         "res.users", string="Nhân viên Presales", tracking=True
     )
@@ -97,6 +97,155 @@ class CrmLead(models.Model):
     calendar_event_id = fields.Char("Google Calendar Event ID", readonly=True)
     calendar_event_url = fields.Char("Google Calendar URL", readonly=True)
     calendar_synced_at = fields.Datetime("Calendar synced at", readonly=True)
+    lead_score = fields.Float(
+        "Điểm tiềm năng (0-100)",
+        compute="_compute_lead_score",
+        store=True,
+        index=True,
+        aggregator="avg",
+    )
+    lead_grade = fields.Selection(
+        [
+            ("hot", "Rất tiềm năng (A)"),
+            ("warm", "Tiềm năng (B)"),
+            ("cold", "Cần nuôi dưỡng (C)"),
+        ],
+        string="Xếp hạng tiềm năng",
+        compute="_compute_lead_score",
+        store=True,
+        index=True,
+    )
+    lead_score_summary = fields.Text(
+        "Chi tiết chấm điểm",
+        compute="_compute_lead_score",
+        store=True,
+    )
+    auto_assigned_at = fields.Datetime(
+        "Thời điểm phân bổ tự động",
+        readonly=True,
+        copy=False,
+    )
+    assignment_note = fields.Char(
+        "Lý do phân bổ",
+        readonly=True,
+        copy=False,
+    )
+
+    @api.depends(
+        "expected_revenue",
+        "partner_id",
+        "partner_id.is_company",
+        "partner_id.phone",
+        "partner_id.email",
+        "phone",
+        "email_from",
+        "solution_type",
+        "requirements_summary",
+        "site_survey_required",
+        "site_survey_at",
+        "consulting_state",
+        "approval_state",
+        "ai_provider_status",
+        "ai_confidence",
+        "consultation_count",
+        "successful_consultation_count",
+        "good_rating_count",
+        "successful_no_order_count",
+    )
+    def _compute_lead_score(self):
+        stage_scores = {
+            "won": 25,
+            "quotation": 22,
+            "approval": 18,
+            "solution": 14,
+            "survey": 12,
+            "qualified": 8,
+            "new": 4,
+            "lost": 0,
+        }
+        for lead in self:
+            revenue = lead.expected_revenue or 0.0
+            if revenue >= 250000000:
+                rev_pts = 30
+            elif revenue >= 150000000:
+                rev_pts = 24
+            elif revenue >= 80000000:
+                rev_pts = 18
+            elif revenue > 0:
+                rev_pts = 10
+            else:
+                rev_pts = 0
+
+            partner = lead.partner_id
+            company_pts = 6 if (partner and partner.is_company) else (3 if partner else 0)
+            has_contact = bool(
+                lead.phone
+                or lead.email_from
+                or (partner and (partner.phone or partner.email))
+            )
+            contact_pts = 4 if has_contact else 0
+            solution_pts = 5 if lead.solution_type else 0
+            req_text = (lead.requirements_summary or "").strip()
+            req_pts = 5 if len(req_text) >= 20 else (2 if req_text else 0)
+            profile_pts = company_pts + contact_pts + solution_pts + req_pts
+
+            stage_base = stage_scores.get(lead.consulting_state or "new", 0)
+            survey_bonus = (
+                3
+                if lead.site_survey_required
+                and lead.site_survey_at
+                and lead.consulting_state not in ("won", "lost")
+                else 0
+            )
+            stage_pts = min(25, stage_base + survey_bonus)
+
+            consult_pts = (
+                10
+                if lead.successful_consultation_count >= 1
+                else (4 if lead.consultation_count >= 1 else 0)
+            )
+            rating_pts = 7 if lead.good_rating_count >= 1 else 0
+            no_order_pts = (
+                3
+                if lead.successful_no_order_count >= 1
+                and lead.consulting_state not in ("won", "lost")
+                else 0
+            )
+            ai_pts = 0
+            if lead.ai_provider_status in ("success", "fallback"):
+                conf = lead.ai_confidence or 0.0
+                if conf >= 0.8:
+                    ai_pts = 8
+                elif conf >= 0.5:
+                    ai_pts = 5
+            signal_pts = min(25, consult_pts + rating_pts + no_order_pts + ai_pts)
+
+            raw_total = float(rev_pts + profile_pts + stage_pts + signal_pts)
+            total = min(raw_total, 30.0) if lead.consulting_state == "lost" else min(raw_total, 100.0)
+
+            if total >= 75.0:
+                grade = "hot"
+                grade_label = "Rất tiềm năng (A)"
+            elif total >= 50.0:
+                grade = "warm"
+                grade_label = "Tiềm năng (B)"
+            else:
+                grade = "cold"
+                grade_label = "Cần nuôi dưỡng (C)"
+
+            lines = [
+                "Tổng điểm: %.0f/100 (%s)" % (total, grade_label),
+                "- Doanh thu kỳ vọng: %s/30" % rev_pts,
+                "- Hồ sơ & nhu cầu kỹ thuật: %s/20" % profile_pts,
+                "- Tiến độ quy trình & khảo sát: %s/25" % stage_pts,
+                "- Tín hiệu tư vấn & AI: %s/25" % signal_pts,
+            ]
+            if lead.consulting_state == "lost":
+                lines.append("- Giới hạn tối đa 30đ do cơ hội đã thất bại.")
+
+            lead.lead_score = total
+            lead.lead_grade = grade
+            lead.lead_score_summary = "\n".join(lines)
 
     @api.depends("user_id")
     def _compute_hr_employee_id(self):
@@ -130,6 +279,286 @@ class CrmLead(models.Model):
             .sudo()
             .get_str("it_solution_crm.%s" % key)
         )
+
+    def _config_bool(self, key, default=False):
+        return (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_bool("it_solution_crm.%s" % key, default=default)
+        )
+
+    @api.model
+    def _filter_role_users(self, include_xmlid, exclude_xmlid=None):
+        include_group = self.env.ref(include_xmlid, raise_if_not_found=False)
+        if not include_group:
+            return self.env["res.users"]
+        excluded_ids = set()
+        if exclude_xmlid:
+            exclude_group = self.env.ref(exclude_xmlid, raise_if_not_found=False)
+            if exclude_group:
+                excluded_ids = set(exclude_group.sudo().all_user_ids.ids)
+        pool = include_group.sudo().all_user_ids.filtered(
+            lambda u: u.active and not u.share and u.id != 1 and u.id not in excluded_ids
+        )
+        if not pool:
+            pool = include_group.sudo().all_user_ids.filtered(
+                lambda u: u.active and not u.share and u.id != 1
+            )
+        return pool.sorted(key=lambda u: u.id)
+
+    @api.model
+    def _get_eligible_sales_users(self):
+        return self._filter_role_users(
+            "it_solution_crm.group_it_solution_user",
+            "it_solution_crm.group_it_solution_presales",
+        )
+
+    @api.model
+    def _get_eligible_presales_users(self):
+        return self._filter_role_users(
+            "it_solution_crm.group_it_solution_presales",
+            "it_solution_crm.group_it_solution_manager",
+        )
+
+    @api.model
+    def _build_workload_map(self, user_field, users, exclude_lead_ids=None):
+        workload = {
+            user.id: {
+                "total": 0,
+                "hot": 0,
+                "warm": 0,
+                "cold": 0,
+                "score_sum": 0.0,
+                "revenue": 0.0,
+            }
+            for user in users
+        }
+        if not users:
+            return workload
+        domain = [
+            ("type", "=", "opportunity"),
+            ("solution_type", "!=", False),
+            ("consulting_state", "not in", ("won", "lost")),
+            (user_field, "in", users.ids),
+        ]
+        if exclude_lead_ids:
+            domain.append(("id", "not in", list(exclude_lead_ids)))
+        open_leads = self.sudo().search(domain)
+        for lead in open_leads:
+            uid = getattr(lead, user_field).id
+            bucket = workload.get(uid)
+            if not bucket:
+                continue
+            bucket["total"] += 1
+            grade = lead.lead_grade or "cold"
+            if grade in ("hot", "warm", "cold"):
+                bucket[grade] += 1
+            bucket["score_sum"] += lead.lead_score or 0.0
+            bucket["revenue"] += lead.expected_revenue or 0.0
+        return workload
+
+    @staticmethod
+    def _choose_best_balanced_user(
+        lead_grade, lead_score, expected_revenue, users, workload_map, strategy="stratified"
+    ):
+        grade = lead_grade if lead_grade in ("hot", "warm", "cold") else "cold"
+        if strategy == "round_robin":
+            chosen = min(
+                users,
+                key=lambda u: (
+                    workload_map[u.id]["total"],
+                    workload_map[u.id]["revenue"],
+                    u.id,
+                ),
+            )
+        else:
+            chosen = min(
+                users,
+                key=lambda u: (
+                    workload_map[u.id][grade],
+                    workload_map[u.id]["total"],
+                    workload_map[u.id]["score_sum"],
+                    workload_map[u.id]["revenue"],
+                    u.id,
+                ),
+            )
+        bucket = workload_map[chosen.id]
+        bucket["total"] += 1
+        bucket[grade] += 1
+        bucket["score_sum"] += lead_score or 0.0
+        bucket["revenue"] += expected_revenue or 0.0
+        return chosen
+
+    def _sync_assigned_project_and_tasks(self):
+        project_model = self.env["project.project"].sudo()
+        for lead in self:
+            project = project_model.search(
+                [("crm_lead_id", "=", lead.id), ("is_it_consulting_project", "=", True)],
+                limit=1,
+            )
+            if project:
+                members = lead.user_id | lead.presales_user_id | lead.manager_user_id
+                project.write({"team_member_ids": [(6, 0, members.ids)]})
+            open_tasks = lead.it_task_ids.filtered(
+                lambda task: task.it_status in ("pending", "in_progress")
+            )
+            for task in open_tasks:
+                assignee = lead._task_assignee(task.it_task_kind)
+                if assignee:
+                    task.with_context(skip_operation_log=True).write(
+                        {"user_ids": [(6, 0, assignee.ids)]}
+                    )
+
+    def _assign_leads_balanced(
+        self,
+        sales_users=None,
+        presales_users=None,
+        assign_sales=True,
+        assign_presales=True,
+        strategy="stratified",
+        rebalance=False,
+        sync_projects=True,
+        log_action=True,
+    ):
+        if not self:
+            return self
+        sales_pool = sales_users if sales_users is not None else self._get_eligible_sales_users()
+        presales_pool = (
+            presales_users if presales_users is not None else self._get_eligible_presales_users()
+        )
+        do_sales = bool(assign_sales and sales_pool)
+        do_presales = bool(assign_presales and presales_pool)
+        if not do_sales and not do_presales:
+            return self
+
+        self._compute_lead_score()
+        ordered_leads = self.sorted(
+            key=lambda item: (item.lead_score or 0.0, item.expected_revenue or 0.0, -item.id),
+            reverse=True,
+        )
+        exclude_ids = self.ids if rebalance else None
+        sales_workload = (
+            self._build_workload_map("user_id", sales_pool, exclude_lead_ids=exclude_ids)
+            if do_sales
+            else {}
+        )
+        presales_workload = (
+            self._build_workload_map(
+                "presales_user_id", presales_pool, exclude_lead_ids=exclude_ids
+            )
+            if do_presales
+            else {}
+        )
+
+        grade_labels = dict(self._fields["lead_grade"].selection)
+        short_grades = {
+            "hot": "Hạng A",
+            "warm": "Hạng B",
+            "cold": "Hạng C",
+        }
+        now_ts = fields.Datetime.now()
+        write_ctx = {
+            "skip_it_task_triggers": True,
+            "skip_operation_log": True,
+        }
+        for lead in ordered_leads:
+            vals = {"auto_assigned_at": now_ts}
+            note_parts = []
+            if do_sales:
+                chosen_sales = self._choose_best_balanced_user(
+                    lead.lead_grade,
+                    lead.lead_score,
+                    lead.expected_revenue,
+                    sales_pool,
+                    sales_workload,
+                    strategy=strategy,
+                )
+                vals["user_id"] = chosen_sales.id
+                note_parts.append("Sales: %s" % chosen_sales.name)
+            if do_presales:
+                chosen_presales = self._choose_best_balanced_user(
+                    lead.lead_grade,
+                    lead.lead_score,
+                    lead.expected_revenue,
+                    presales_pool,
+                    presales_workload,
+                    strategy=strategy,
+                )
+                vals["presales_user_id"] = chosen_presales.id
+                note_parts.append("Presales: %s" % chosen_presales.name)
+            grade_text = short_grades.get(
+                lead.lead_grade, grade_labels.get(lead.lead_grade, "Hạng C")
+            )
+            vals["assignment_note"] = "Phân bổ đồng đều (%s - %.0fđ | %s)" % (
+                grade_text,
+                lead.lead_score or 0.0,
+                ", ".join(note_parts),
+            )
+            lead.with_context(**write_ctx).write(vals)
+
+        if sync_projects:
+            ordered_leads._sync_assigned_project_and_tasks()
+        if log_action:
+            for lead in ordered_leads:
+                self.env["it.operation.log"].log(
+                    lead,
+                    "update",
+                    {
+                        "event": "balanced_assign",
+                        "user_id": lead.user_id.id,
+                        "presales_user_id": lead.presales_user_id.id,
+                        "lead_score": lead.lead_score,
+                        "lead_grade": lead.lead_grade,
+                        "strategy": strategy,
+                    },
+                )
+        return ordered_leads
+
+    def action_recompute_lead_score(self):
+        self._compute_lead_score()
+        return True
+
+    def action_auto_assign_lead(self):
+        if not self.env.user.has_group("it_solution_crm.group_it_solution_manager"):
+            raise AccessError(_("Chỉ quản lý tư vấn giải pháp IT được phân bổ khách hàng."))
+        self._assign_leads_balanced(rebalance=True, sync_projects=True)
+        return True
+
+    @api.model
+    def _cron_auto_score_and_assign_leads(self):
+        sales_pool = self._get_eligible_sales_users()
+        presales_pool = self._get_eligible_presales_users()
+        open_domain = [
+            ("type", "=", "opportunity"),
+            ("solution_type", "!=", False),
+            ("consulting_state", "not in", ("won", "lost")),
+        ]
+        if self._config_bool("auto_assign_leads", default=True) and sales_pool:
+            unassigned_sales = self.search(
+                open_domain
+                + ["|", ("user_id", "=", False), ("user_id", "not in", sales_pool.ids)]
+            )
+            if unassigned_sales:
+                unassigned_sales._assign_leads_balanced(
+                    sales_users=sales_pool,
+                    assign_sales=True,
+                    assign_presales=False,
+                    rebalance=True,
+                    sync_projects=True,
+                )
+        if self._config_bool("auto_assign_presales", default=True) and presales_pool:
+            unassigned_presales = self.search(
+                open_domain + [("presales_user_id", "=", False)]
+            )
+            if unassigned_presales:
+                unassigned_presales._assign_leads_balanced(
+                    presales_users=presales_pool,
+                    assign_sales=False,
+                    assign_presales=True,
+                    rebalance=False,
+                    sync_projects=True,
+                )
+        return True
 
     def _fallback_ai_analysis(self, text):
         lowered = (text or "").lower()
@@ -299,6 +728,21 @@ class CrmLead(models.Model):
             return self.manager_user_id or self.user_id
         return self.user_id
 
+    def _stage_for_consulting_state(self, consulting_state):
+        mapping = {
+            "new": "crm.stage_lead1",
+            "qualified": "crm.stage_lead2",
+            "survey": "crm.stage_lead2",
+            "solution": "crm.stage_lead2",
+            "approval": "crm.stage_lead3",
+            "quotation": "crm.stage_lead3",
+            "won": "crm.stage_lead4",
+        }
+        xmlid = mapping.get(consulting_state)
+        if not xmlid:
+            return self.env["crm.stage"]
+        return self.env.ref(xmlid, raise_if_not_found=False) or self.env["crm.stage"]
+
     def _create_it_task(self, kind, name, deadline=None):
         self.ensure_one()
         if deadline:
@@ -315,6 +759,10 @@ class CrmLead(models.Model):
                 updates["user_ids"] = [(6, 0, assignee.ids)]
             existing.write(updates)
             return existing
+        project = self.env["project.project"].search(
+            [("crm_lead_id", "=", self.id), ("is_it_consulting_project", "=", True)],
+            limit=1,
+        )
         values = {
             "name": name,
             "crm_lead_id": self.id,
@@ -322,6 +770,8 @@ class CrmLead(models.Model):
             "partner_id": self.partner_id.id,
             "date_deadline": deadline,
         }
+        if project:
+            values["project_id"] = project.id
         assignee = self._task_assignee(kind)
         if assignee:
             values["user_ids"] = [(6, 0, assignee.ids)]
@@ -336,14 +786,66 @@ class CrmLead(models.Model):
         values = {"it_status": status}
         if status == "done":
             values["it_completed_at"] = fields.Datetime.now()
+            values["state"] = "1_done"
+        elif status == "cancelled":
+            values["state"] = "1_canceled"
         tasks.write(values)
         return tasks
 
     @api.model_create_multi
     def create(self, values_list):
-        leads = super().create(values_list)
+        prepared = []
+        for values in values_list:
+            item = dict(values)
+            if item.get("consulting_state") and "stage_id" not in item:
+                stage = self._stage_for_consulting_state(item["consulting_state"])
+                if stage:
+                    item["stage_id"] = stage.id
+            prepared.append(item)
+        leads = super().create(prepared)
         if self.env.context.get("skip_initial_it_task"):
             return leads
+        if not self.env.context.get("skip_auto_assign"):
+            enable_sales = self._config_bool("auto_assign_leads", default=True)
+            enable_presales = self._config_bool("auto_assign_presales", default=True)
+            both_ids = []
+            only_sales_ids = []
+            only_presales_ids = []
+            for lead, raw_vals in zip(leads, values_list):
+                if lead.type != "opportunity" or not lead.solution_type:
+                    continue
+                need_sales = enable_sales and not raw_vals.get("user_id")
+                need_presales = enable_presales and not raw_vals.get("presales_user_id")
+                if need_sales and need_presales:
+                    both_ids.append(lead.id)
+                elif need_sales:
+                    only_sales_ids.append(lead.id)
+                elif need_presales:
+                    only_presales_ids.append(lead.id)
+            if both_ids:
+                self.browse(both_ids)._assign_leads_balanced(
+                    assign_sales=True,
+                    assign_presales=True,
+                    rebalance=True,
+                    sync_projects=False,
+                    log_action=False,
+                )
+            if only_sales_ids:
+                self.browse(only_sales_ids)._assign_leads_balanced(
+                    assign_sales=True,
+                    assign_presales=False,
+                    rebalance=True,
+                    sync_projects=False,
+                    log_action=False,
+                )
+            if only_presales_ids:
+                self.browse(only_presales_ids)._assign_leads_balanced(
+                    assign_sales=False,
+                    assign_presales=True,
+                    rebalance=True,
+                    sync_projects=False,
+                    log_action=False,
+                )
         deadline = fields.Date.context_today(self) + timedelta(days=1)
         for lead in leads.filtered(lambda item: item.type == "opportunity"):
             self.env["it.operation.log"].log(lead, "create", {"consulting_state": lead.consulting_state})
@@ -355,24 +857,29 @@ class CrmLead(models.Model):
         return leads
 
     def write(self, values):
+        if "consulting_state" in values and "stage_id" not in values:
+            stage = self._stage_for_consulting_state(values["consulting_state"])
+            if stage:
+                values = {**values, "stage_id": stage.id}
         result = super().write(values)
         for lead in self:
             if not self.env.context.get("skip_operation_log") and any(key in values for key in ("consulting_state", "approval_state", "user_id", "presales_user_id", "manager_user_id")):
                 self.env["it.operation.log"].log(lead, "state" if "consulting_state" in values else "update", values)
-            if values.get("site_survey_at"):
-                survey_date = fields.Datetime.to_datetime(lead.site_survey_at).date()
-                lead._create_it_task(
-                    "site_survey",
-                    _("Khảo sát hiện trạng - %s") % lead.name,
-                    survey_date,
-                )
-            if values.get("quotation_sent_at"):
-                sent_at = fields.Datetime.to_datetime(lead.quotation_sent_at)
-                lead._create_it_task(
-                    "quotation_followup",
-                    _("Theo dõi báo giá - %s") % lead.name,
-                    sent_at.date() + timedelta(days=2),
-                )
+            if not self.env.context.get("skip_it_task_triggers"):
+                if values.get("site_survey_at"):
+                    survey_date = fields.Datetime.to_datetime(lead.site_survey_at).date()
+                    lead._create_it_task(
+                        "site_survey",
+                        _("Khảo sát hiện trạng - %s") % lead.name,
+                        survey_date,
+                    )
+                if values.get("quotation_sent_at"):
+                    sent_at = fields.Datetime.to_datetime(lead.quotation_sent_at)
+                    lead._create_it_task(
+                        "quotation_followup",
+                        _("Theo dõi báo giá - %s") % lead.name,
+                        sent_at.date() + timedelta(days=2),
+                    )
         return result
 
     def message_post(self, **kwargs):
@@ -642,10 +1149,18 @@ class CrmLead(models.Model):
             record = self.search([("name", "=", values["name"])], limit=1)
             if not record and legacy_names:
                 record = self.search([("name", "in", legacy_names)], limit=1)
+            fast_ctx = {
+                "skip_initial_it_task": True,
+                "skip_it_task_triggers": True,
+                "skip_operation_log": True,
+                "tracking_disable": True,
+                "mail_create_nolog": True,
+                "mail_notrack": True,
+            }
             if record:
-                record.write(values)
+                record.with_context(**fast_ctx).write(values)
                 return record
-            return self.with_context(skip_initial_it_task=True).create(values)
+            return self.with_context(**fast_ctx).create(values)
 
         def task(lead_record, kind, name, user_record, deadline, status="pending", completed=False):
             record = self.env["project.task"].search(
@@ -661,12 +1176,23 @@ class CrmLead(models.Model):
                 "date_deadline": fields.Datetime.to_datetime(deadline) if deadline else False,
                 "user_ids": [(6, 0, user_record.ids)],
                 "it_status": status,
+                "state": (
+                    "1_done"
+                    if status == "done"
+                    else ("1_canceled" if status == "cancelled" else "01_in_progress")
+                ),
                 "it_completed_at": completed or False,
             }
+            fast_ctx = {
+                "skip_operation_log": True,
+                "tracking_disable": True,
+                "mail_create_nolog": True,
+                "mail_notrack": True,
+            }
             if record:
-                record.write(values)
+                record.with_context(**fast_ctx).write(values)
                 return record
-            return self.env["project.task"].create(values)
+            return self.env["project.task"].with_context(**fast_ctx).create(values)
 
         vietcare = partner("Công ty Cổ phần Phòng khám ViệtCare", "02873000001")
         lead_vietcare = lead(
@@ -674,6 +1200,7 @@ class CrmLead(models.Model):
                 "name": "Demo - Wi-Fi 6 cho chuỗi phòng khám ViệtCare",
                 "_legacy_names": ["Demo - Wi-Fi 6 cho chuoi phong kham VietCare"],
                 "type": "opportunity",
+                "expected_revenue": 185000000,
                 "partner_id": vietcare.id,
                 "user_id": sales.id,
                 "presales_user_id": presales.id,
@@ -710,6 +1237,7 @@ class CrmLead(models.Model):
                 "name": "Demo - Camera CCTV nhà xưởng An Phú Foods",
                 "_legacy_names": ["Demo - Camera CCTV nha xuong An Phu Foods"],
                 "type": "opportunity",
+                "expected_revenue": 140000000,
                 "partner_id": anphu.id,
                 "user_id": sales_2.id,
                 "presales_user_id": presales_2.id,
@@ -744,6 +1272,7 @@ class CrmLead(models.Model):
                 "name": "Demo - Server và NAS backup cho Logistics Minh Long",
                 "_legacy_names": ["Demo - Server va NAS backup cho Minh Long Logistics"],
                 "type": "opportunity",
+                "expected_revenue": 220000000,
                 "partner_id": logistics.id,
                 "user_id": sales_3.id,
                 "presales_user_id": presales.id,
@@ -775,6 +1304,7 @@ class CrmLead(models.Model):
                 "name": "Demo - Nâng cấp Wi-Fi khách sạn GreenLake",
                 "_legacy_names": ["Demo - Nang cap Wi-Fi khach san GreenLake"],
                 "type": "opportunity",
+                "expected_revenue": 165000000,
                 "partner_id": greenlake.id,
                 "user_id": sales_2.id,
                 "presales_user_id": presales_2.id,
@@ -800,6 +1330,7 @@ class CrmLead(models.Model):
                 "name": "Demo - Gói bảo trì IT định kỳ Đại Nam Office",
                 "_legacy_names": ["Demo - Goi bao tri IT dinh ky Dai Nam Office"],
                 "type": "opportunity",
+                "expected_revenue": 96000000,
                 "partner_id": dainam.id,
                 "user_id": sales_3.id,
                 "presales_user_id": presales.id,
@@ -824,6 +1355,7 @@ class CrmLead(models.Model):
                 "name": "Demo - Thiết bị văn phòng BlueStart",
                 "_legacy_names": ["Demo - Thiet bi van phong BlueStart"],
                 "type": "opportunity",
+                "expected_revenue": 310000000,
                 "partner_id": startup.id,
                 "user_id": sales.id,
                 "presales_user_id": presales.id,
@@ -855,10 +1387,16 @@ class CrmLead(models.Model):
                 "feedback_note": "Dữ liệu phản hồi được ghi nhận sau phiên tư vấn.",
                 "state": "done",
             }
+            fast_ctx = {
+                "skip_operation_log": True,
+                "tracking_disable": True,
+                "mail_create_nolog": True,
+                "mail_notrack": True,
+            }
             if record:
-                record.with_context(skip_operation_log=True).write(values)
+                record.with_context(**fast_ctx).write(values)
                 return record
-            return self.env["it.consultation.session"].create(values)
+            return self.env["it.consultation.session"].with_context(**fast_ctx).create(values)
 
         consultation("TV-DEMO-001", lead_vietcare, sales, 24, "phone", "followup", "pending", False, "Mạng thường mất kết nối giờ cao điểm.", "Thu thập số người dùng, sơ đồ tầng và hẹn khảo sát.")
         consultation("TV-DEMO-002", lead_vietcare, sales, 20, "onsite", "successful", "ordered", "5", "Cần roaming và tách VLAN khách.", "Chốt kiến trúc Wi-Fi 6 và phạm vi 12 access point.")
@@ -894,6 +1432,19 @@ class CrmLead(models.Model):
         consulting_project(lead_dainam, sales_3 | presales | coordinator)
         consulting_project(lead_startup, sales | coordinator)
 
+        self._seed_scaled_it_solution_demo_data(
+            {
+                "sales": [sales, sales_2, sales_3],
+                "presales": [presales, presales_2, coordinator],
+                "manager": manager,
+                "don_vi": [don_vi_kinh_doanh, don_vi_ky_thuat],
+                "chuc_vu": [chuc_vu_sales, chuc_vu_presales, chuc_vu_manager],
+                "certs": [cert_sales, cert_network],
+            },
+            today,
+            now,
+        )
+
         demo_partner_ids = (sales | presales | manager | sales_2 | sales_3 | presales_2 | coordinator).mapped("partner_id").ids
         self.env["project.task"].search([("it_task_kind", "!=", False)]).mapped("project_id").write(
             {"privacy_visibility": "followers"}
@@ -907,6 +1458,431 @@ class CrmLead(models.Model):
             ]
             if remove_partner_ids:
                 task_record.message_unsubscribe(partner_ids=remove_partner_ids)
+
+        return True
+
+    @api.model
+    def _ensure_catalog_records(self, model_name, code_field, specs):
+        model = self.env[model_name]
+        codes = [code for code, _label in specs]
+        existing = model.search([(code_field, "in", codes)])
+        by_code = {getattr(rec, code_field): rec for rec in existing}
+        label_field = "ten_%s" % model_name
+        missing_vals = [
+            {code_field: code, label_field: label}
+            for code, label in specs
+            if code not in by_code
+        ]
+        if missing_vals:
+            for rec in model.create(missing_vals):
+                by_code[getattr(rec, code_field)] = rec
+        return [by_code[code] for code, _label in specs]
+
+    @api.model
+    def _seed_scaled_hr_employees(self, don_vi_list, chuc_vu_list, cert_list):
+        """Seed 93 additional HRM employees (NV-IT-008..NV-IT-100) for 100 total."""
+        ho_ten_dems = [
+            "Nguyễn Văn", "Trần Thị", "Lê Minh", "Phạm Hoàng", "Hoàng Anh",
+            "Vũ Đức", "Đặng Quốc", "Bùi Ngọc", "Đỗ Thu", "Hồ Quang",
+        ]
+        tens = [
+            "An", "Bình", "Châu", "Dũng", "Giang",
+            "Hải", "Khánh", "Lâm", "Long", "Trang",
+        ]
+        hometowns = [
+            "Hà Nội", "TP.HCM", "Đà Nẵng", "Hải Phòng", "Bắc Ninh",
+            "Huế", "Cần Thơ", "Bình Dương", "Đồng Nai", "Nghệ An",
+        ]
+        codes = ["NV-IT-%03d" % idx for idx in range(8, 101)]
+        emp_model = self.env["nhan_vien"]
+        by_code = {
+            rec.ma_dinh_danh: rec
+            for rec in emp_model.search([("ma_dinh_danh", "in", codes)])
+        }
+        missing_employees = []
+        for offset, idx in enumerate(range(8, 101)):
+            code = "NV-IT-%03d" % idx
+            if code in by_code:
+                continue
+            birth_year = 1982 + (offset % 21)
+            birth_month = 1 + (offset % 12)
+            birth_day = 1 + (offset % 28)
+            missing_employees.append(
+                {
+                    "ma_dinh_danh": code,
+                    "ho_ten_dem": ho_ten_dems[offset % len(ho_ten_dems)],
+                    "ten": tens[(offset // len(ho_ten_dems)) % len(tens)],
+                    "ngay_sinh": "%04d-%02d-%02d" % (birth_year, birth_month, birth_day),
+                    "que_quan": hometowns[offset % len(hometowns)],
+                    "email": "nv%03d@itsolution.local" % idx,
+                    "so_dien_thoai": "091%07d" % idx,
+                    "user_id": False,
+                }
+            )
+        if missing_employees:
+            for rec in emp_model.create(missing_employees):
+                by_code[rec.ma_dinh_danh] = rec
+
+        employees = [by_code[code] for code in codes]
+        emp_ids = [emp.id for emp in employees]
+
+        history_model = self.env["lich_su_cong_tac"]
+        existing_hist_emp_ids = set(
+            history_model.search([("nhan_vien_id", "in", emp_ids)])
+            .mapped("nhan_vien_id")
+            .ids
+        )
+        missing_histories = [
+            {
+                "nhan_vien_id": emp.id,
+                "don_vi_id": don_vi_list[pos % len(don_vi_list)].id,
+                "chuc_vu_id": chuc_vu_list[pos % len(chuc_vu_list)].id,
+                "loai_chuc_vu": "Chính",
+            }
+            for pos, emp in enumerate(employees)
+            if emp.id not in existing_hist_emp_ids
+        ]
+        if missing_histories:
+            history_model.create(missing_histories)
+
+        cert_line_model = self.env["danh_sach_chung_chi_bang_cap"]
+        existing_cert_emp_ids = set(
+            cert_line_model.search([("nhan_vien_id", "in", emp_ids)])
+            .mapped("nhan_vien_id")
+            .ids
+        )
+        missing_cert_lines = [
+            {
+                "nhan_vien_id": emp.id,
+                "chung_chi_bang_cap_id": cert_list[pos % len(cert_list)].id,
+                "ghi_chu": "Nhân sự triển khai/hỗ trợ giải pháp IT",
+            }
+            for pos, emp in enumerate(employees)
+            if emp.id not in existing_cert_emp_ids
+        ]
+        if missing_cert_lines:
+            cert_line_model.create(missing_cert_lines)
+
+    @api.model
+    def _seed_scaled_crm_projects_tasks_consultations(self, roles, today, now):
+        """Seed opportunities #007..#100 (94), consultations (91), projects (94), tasks (78)."""
+        sales_users = roles["sales"]
+        presales_users = roles["presales"]
+        manager = roles["manager"]
+
+        prefixes = [
+            "Công ty Cổ phần", "Công ty TNHH", "Tập đoàn", "Hệ thống",
+            "Bệnh viện Đa khoa", "Nhà máy", "Trung tâm Thương mại",
+            "Trường Đại học", "Chuỗi Cửa hàng", "Doanh nghiệp Logistics",
+        ]
+        brands = [
+            "Sao Mai", "Hoàng Long", "Ánh Dương", "Phương Nam", "Thiên Phú",
+            "Quốc Bảo", "Đông Hải", "Việt Hưng", "Tín Phát", "Thành Công",
+        ]
+        cities = [
+            "Hà Nội", "TP.HCM", "Đà Nẵng", "Bình Dương", "Đồng Nai",
+            "Hải Phòng", "Bắc Ninh", "Cần Thơ", "Nghệ An", "Khánh Hòa",
+        ]
+        solution_specs = [
+            ("network", "Hạ tầng mạng Wi-Fi 6", "Triển khai Wi-Fi doanh nghiệp, switch PoE và tách VLAN.", 180000000, True),
+            ("camera", "Hệ thống Camera CCTV", "Lắp đặt camera IP AI, đầu ghi NVR và lưu trữ 30 ngày.", 145000000, True),
+            ("server", "Máy chủ & NAS Backup", "Ảo hóa server nội bộ, NAS RAID và sao lưu tự động.", 260000000, True),
+            ("device", "Thiết bị văn phòng & PC", "Cung cấp laptop doanh nghiệp, máy in mạng và bản quyền.", 210000000, False),
+            ("maintenance", "Bảo trì hệ thống IT SLA", "Gói vận hành bảo trì định kỳ, giám sát và hỗ trợ onsite.", 95000000, False),
+            ("other", "Tích hợp hạ tầng & Tổng đài", "Giải pháp tổng đài IP, kiểm soát ra vào và hội nghị trực tuyến.", 125000000, False),
+        ]
+        state_schedule = [
+            ("won", "approved", 100),
+            ("quotation", "approved", 80),
+            ("approval", "pending", 65),
+            ("solution", "draft", 45),
+            ("survey", "draft", 30),
+            ("qualified", "draft", 25),
+        ]
+        fast_ctx = {
+            "skip_initial_it_task": True,
+            "skip_it_task_triggers": True,
+            "skip_operation_log": True,
+            "tracking_disable": True,
+            "mail_create_nolog": True,
+            "mail_notrack": True,
+        }
+
+        partner_specs = []
+        for offset, idx in enumerate(range(7, 101)):
+            prefix = prefixes[offset % len(prefixes)]
+            brand = brands[(offset // len(prefixes)) % len(brands)]
+            city = cities[(offset * 3) % len(cities)]
+            partner_name = "%s %s - %s (#%03d)" % (prefix, brand, city, idx)
+            partner_phone = "0287300%04d" % idx
+            partner_specs.append((idx, offset, partner_name, partner_phone, city))
+
+        partner_model = self.env["res.partner"].with_context(**fast_ctx)
+        phones = [item[3] for item in partner_specs]
+        existing_partners = partner_model.search([("phone", "in", phones)])
+        partner_by_phone = {p.phone: p for p in existing_partners}
+        missing_partner_vals = [
+            {"name": name, "phone": phone, "is_company": True}
+            for _idx, _off, name, phone, _city in partner_specs
+            if phone not in partner_by_phone
+        ]
+        if missing_partner_vals:
+            for rec in partner_model.create(missing_partner_vals):
+                partner_by_phone[rec.phone] = rec
+
+        lead_specs = []
+        for idx, offset, partner_name, partner_phone, city in partner_specs:
+            sol_type, sol_title, req_summary, base_rev, needs_survey = solution_specs[
+                offset % len(solution_specs)
+            ]
+            if idx <= 84:
+                c_state, a_state, prob = state_schedule[offset % len(state_schedule)]
+            elif idx <= 92:
+                c_state, a_state, prob = ("new", "draft", 15)
+            else:
+                c_state, a_state, prob = ("lost", "rejected", 0)
+            sales_u = sales_users[offset % len(sales_users)]
+            presales_u = presales_users[offset % len(presales_users)]
+            revenue = base_rev + ((offset % 7) * 18000000)
+            ai_status = "none" if idx > 90 else ("success" if idx % 3 == 0 else "fallback")
+            lead_name = "Demo #%03d - %s (%s)" % (idx, sol_title, partner_name)
+            lead_specs.append(
+                {
+                    "idx": idx,
+                    "offset": offset,
+                    "name": lead_name,
+                    "type": "opportunity",
+                    "expected_revenue": revenue,
+                    "partner_id": partner_by_phone[partner_phone].id,
+                    "partner_name": partner_name,
+                    "user_id": sales_u.id,
+                    "presales_user_id": presales_u.id,
+                    "manager_user_id": manager.id,
+                    "solution_type": sol_type,
+                    "requirements_summary": "%s Khu vực triển khai: %s." % (req_summary, city),
+                    "site_address": city,
+                    "site_survey_required": needs_survey,
+                    "site_survey_at": (now - timedelta(days=5 + (offset % 15)))
+                    if needs_survey and c_state not in ("new", "qualified")
+                    else False,
+                    "solution_summary": "<p>Phương án đề xuất #%03d: %s</p>" % (idx, req_summary)
+                    if c_state in ("solution", "approval", "quotation", "won")
+                    else False,
+                    "approval_state": a_state,
+                    "consulting_state": c_state,
+                    "probability": prob,
+                    "quotation_sent_at": (now - timedelta(days=2 + (offset % 10)))
+                    if c_state in ("quotation", "won")
+                    else False,
+                    "ai_provider_status": ai_status,
+                    "ai_confidence": 0.9 if ai_status == "success" else (0.58 if ai_status == "fallback" else 0.0),
+                    "ai_last_analyzed_at": (now - timedelta(days=3 + (offset % 12)))
+                    if ai_status != "none"
+                    else False,
+                }
+            )
+
+        lead_names = [spec["name"] for spec in lead_specs]
+        lead_model = self.with_context(**fast_ctx)
+        lead_by_name = {
+            rec.name: rec for rec in lead_model.search([("name", "in", lead_names)])
+        }
+        missing_lead_vals = []
+        for spec in lead_specs:
+            if spec["name"] not in lead_by_name:
+                vals = dict(spec)
+                vals.pop("idx")
+                vals.pop("offset")
+                vals.pop("partner_name")
+                missing_lead_vals.append(vals)
+        if missing_lead_vals:
+            for rec in lead_model.create(missing_lead_vals):
+                lead_by_name[rec.name] = rec
+
+        lead_records = [lead_by_name[spec["name"]] for spec in lead_specs]
+        lead_ids = [rec.id for rec in lead_records]
+
+        # Seed 91 additional consultations: TV-DEMO-010..TV-DEMO-100 (on leads #7..#97)
+        session_codes = ["TV-DEMO-%03d" % (idx + 3) for idx in range(7, 98)]
+        sess_model = self.env["it.consultation.session"].with_context(**fast_ctx)
+        existing_sessions = set(
+            sess_model.search([("name", "in", session_codes)]).mapped("name")
+        )
+        channels = ["phone", "email", "online", "onsite", "chat"]
+        durations = [20, 30, 45, 60]
+        outcomes = ["successful", "followup", "successful", "unsuitable", "successful"]
+        purchases = {
+            "successful": ["ordered", "not_ordered", "pending"],
+            "followup": ["pending"],
+            "unsuitable": ["rejected"],
+        }
+        missing_session_vals = []
+        for pos, (lead_rec, spec) in enumerate(zip(lead_records[:91], lead_specs[:91])):
+            code = "TV-DEMO-%03d" % (spec["idx"] + 3)
+            if code in existing_sessions:
+                continue
+            outcome = outcomes[pos % len(outcomes)]
+            purchase_opts = purchases[outcome]
+            purchase = purchase_opts[pos % len(purchase_opts)]
+            rating = ("5" if pos % 2 == 0 else "4") if outcome == "successful" else ("3" if outcome == "followup" else "2")
+            missing_session_vals.append(
+                {
+                    "name": code,
+                    "lead_id": lead_rec.id,
+                    "consultant_user_id": spec["user_id"],
+                    "consulted_at": now - timedelta(days=1 + (pos % 25)),
+                    "channel": channels[pos % len(channels)],
+                    "duration_minutes": durations[pos % len(durations)],
+                    "customer_need": spec["requirements_summary"],
+                    "advice_summary": "Tư vấn phương án kỹ thuật, chi phí và lộ trình triển khai cho %s." % spec["partner_name"],
+                    "outcome": outcome,
+                    "purchase_outcome": purchase,
+                    "customer_rating": rating,
+                    "feedback_note": "Phản hồi phiên tư vấn %s." % code,
+                    "state": "done",
+                }
+            )
+        if missing_session_vals:
+            sess_model.create(missing_session_vals)
+
+        # Seed 94 IT consulting projects (1-to-1 with leads #7..#100)
+        proj_model = self.env["project.project"].with_context(**fast_ctx)
+        proj_by_lead_id = {
+            proj.crm_lead_id.id: proj
+            for proj in proj_model.search(
+                [("crm_lead_id", "in", lead_ids), ("is_it_consulting_project", "=", True)]
+            )
+        }
+        missing_proj_vals = []
+        for lead_rec, spec in zip(lead_records, lead_specs):
+            if lead_rec.id in proj_by_lead_id:
+                continue
+            member_ids = list({spec["user_id"], spec["presales_user_id"], spec["manager_user_id"]})
+            missing_proj_vals.append(
+                {
+                    "name": "Dự án - %s" % spec["partner_name"],
+                    "partner_id": spec["partner_id"],
+                    "crm_lead_id": lead_rec.id,
+                    "is_it_consulting_project": True,
+                    "privacy_visibility": "followers",
+                    "team_member_ids": [(6, 0, member_ids)],
+                }
+            )
+        if missing_proj_vals:
+            for rec in proj_model.create(missing_proj_vals):
+                proj_by_lead_id[rec.crm_lead_id.id] = rec
+
+        # Seed 78 IT tasks (1 per lead #7..#84 -> 22 + 78 = 100 IT tasks)
+        task_leads = lead_records[:78]
+        task_specs = lead_specs[:78]
+        task_lead_ids = [rec.id for rec in task_leads]
+        task_model = self.env["project.task"].with_context(**fast_ctx)
+        existing_task_lead_ids = set(
+            task_model.search(
+                [("crm_lead_id", "in", task_lead_ids), ("it_task_kind", "!=", False)]
+            )
+            .mapped("crm_lead_id")
+            .ids
+        )
+        task_kinds_by_state = {
+            "won": ("handover", "Bàn giao kỹ thuật"),
+            "quotation": ("quotation_followup", "Theo dõi báo giá"),
+            "approval": ("approval", "Phê duyệt phương án"),
+            "solution": ("solution_design", "Thiết kế giải pháp"),
+            "survey": ("site_survey", "Khảo sát hiện trạng"),
+            "qualified": ("initial_contact", "Liên hệ xác minh nhu cầu"),
+        }
+        missing_task_vals = []
+        for lead_rec, spec in zip(task_leads, task_specs):
+            if lead_rec.id in existing_task_lead_ids:
+                continue
+            idx = spec["idx"]
+            kind, prefix_title = task_kinds_by_state.get(
+                spec["consulting_state"], ("initial_contact", "Liên hệ xác minh nhu cầu")
+            )
+            if kind in ("site_survey", "solution_design", "handover"):
+                assignee_id = spec["presales_user_id"]
+            elif kind == "approval":
+                assignee_id = spec["manager_user_id"]
+            else:
+                assignee_id = spec["user_id"]
+
+            if idx == 7:
+                # Single additional overdue demo task so total overdue remains bounded cleanly.
+                it_status = "in_progress"
+                o_state = "01_in_progress"
+                deadline_dt = fields.Datetime.to_datetime(today - timedelta(days=1))
+                completed_dt = False
+            elif 8 <= idx <= 19:
+                it_status = "done"
+                o_state = "1_done"
+                deadline_dt = fields.Datetime.to_datetime(today - timedelta(days=5))
+                completed_dt = now - timedelta(days=3)
+            elif 20 <= idx <= 64:
+                it_status = "done"
+                o_state = "1_done"
+                deadline_dt = fields.Datetime.to_datetime(today - timedelta(days=2))
+                completed_dt = now - timedelta(days=4)
+            else:
+                it_status = "pending" if idx % 2 == 0 else "in_progress"
+                o_state = "01_in_progress"
+                deadline_dt = fields.Datetime.to_datetime(today + timedelta(days=2 + (idx % 10)))
+                completed_dt = False
+
+            missing_task_vals.append(
+                {
+                    "name": "%s - %s" % (prefix_title, spec["partner_name"]),
+                    "project_id": proj_by_lead_id[lead_rec.id].id,
+                    "crm_lead_id": lead_rec.id,
+                    "it_task_kind": kind,
+                    "partner_id": spec["partner_id"],
+                    "date_deadline": deadline_dt,
+                    "user_ids": [(6, 0, [assignee_id])],
+                    "it_status": it_status,
+                    "state": o_state,
+                    "it_completed_at": completed_dt,
+                }
+            )
+        if missing_task_vals:
+            task_model.create(missing_task_vals)
+
+    @api.model
+    def _seed_scaled_it_solution_demo_data(self, base_data, today, now):
+        don_vi_list = self._ensure_catalog_records(
+            "don_vi",
+            "ma_don_vi",
+            [
+                ("KD-IT", "Phòng Kinh doanh giải pháp IT"),
+                ("KT-GP", "Phòng Kỹ thuật Presales"),
+                ("TK-HT", "Phòng Thiết kế & Triển khai hạ tầng"),
+                ("BT-SLA", "Phòng Vận hành & Bảo trì SLA"),
+                ("HC-NS", "Phòng Hành chính - Nhân sự"),
+            ],
+        )
+        chuc_vu_list = self._ensure_catalog_records(
+            "chuc_vu",
+            "ma_chuc_vu",
+            [
+                ("CV-SALES", "Chuyên viên kinh doanh IT"),
+                ("CV-PRESALES", "Kỹ sư Presales"),
+                ("CV-TP", "Trưởng phòng giải pháp IT"),
+                ("CV-TK", "Kỹ sư thiết kế hạ tầng"),
+                ("CV-SLA", "Chuyên viên hỗ trợ SLA"),
+            ],
+        )
+        cert_list = self._ensure_catalog_records(
+            "chung_chi_bang_cap",
+            "ma_chung_chi_bang_cap",
+            [
+                ("CERT-CRM", "Chứng chỉ tư vấn CRM và bán hàng B2B"),
+                ("CERT-NET", "Chứng chỉ mạng doanh nghiệp CCNA"),
+                ("CERT-CLOUD", "Chứng chỉ kiến trúc Cloud & Server"),
+                ("CERT-SEC", "Chứng chỉ an toàn thông tin & CCTV"),
+                ("CERT-ITIL", "Chứng chỉ quản lý dịch vụ ITIL v4"),
+            ],
+        )
+        self._seed_scaled_hr_employees(don_vi_list, chuc_vu_list, cert_list)
+        self._seed_scaled_crm_projects_tasks_consultations(base_data, today, now)
 
         return True
 
@@ -1007,3 +1983,304 @@ class CrmLead(models.Model):
                 fields.Date.context_today(lead) + timedelta(days=1),
             )
         return True
+
+    @api.model
+    def _tally_role_workload(self, open_leads, user_field, users):
+        """Aggregate open lead workload by user without bypassing RBAC."""
+        buckets = {
+            user.id: {
+                "user_id": user.id,
+                "name": user.name,
+                "total": 0,
+                "hot": 0,
+                "warm": 0,
+                "cold": 0,
+                "score_sum": 0.0,
+                "revenue": 0.0,
+            }
+            for user in users
+        }
+        unassigned_count = 0
+        for lead in open_leads:
+            assigned_user = getattr(lead, user_field)
+            if not assigned_user:
+                unassigned_count += 1
+                continue
+            bucket = buckets.get(assigned_user.id)
+            if not bucket:
+                bucket = {
+                    "user_id": assigned_user.id,
+                    "name": assigned_user.name,
+                    "total": 0,
+                    "hot": 0,
+                    "warm": 0,
+                    "cold": 0,
+                    "score_sum": 0.0,
+                    "revenue": 0.0,
+                }
+                buckets[assigned_user.id] = bucket
+            bucket["total"] += 1
+            grade = lead.lead_grade if lead.lead_grade in ("hot", "warm", "cold") else "cold"
+            bucket[grade] += 1
+            bucket["score_sum"] += lead.lead_score or 0.0
+            bucket["revenue"] += lead.expected_revenue or 0.0
+
+        rows = []
+        max_total = max([row["total"] for row in buckets.values()] or [0])
+        for row in buckets.values():
+            total = row["total"]
+            rows.append(
+                {
+                    "user_id": row["user_id"],
+                    "name": row["name"],
+                    "total": total,
+                    "hot": row["hot"],
+                    "warm": row["warm"],
+                    "cold": row["cold"],
+                    "avg_score": round(row["score_sum"] / total, 1) if total else 0.0,
+                    "revenue": row["revenue"],
+                    "bar_pct": round(100.0 * total / max_total, 1) if max_total else 0.0,
+                }
+            )
+        rows.sort(key=lambda item: (-item["total"], -item["hot"], item["user_id"]))
+        totals = [row["total"] for row in rows]
+        gap = (max(totals) - min(totals)) if len(totals) > 1 else 0
+        return rows, gap, unassigned_count
+
+    @api.model
+    def _get_dashboard_summary(self):
+        """Return RBAC-safe executive overview metrics for the QLKH dashboard."""
+        user = self.env.user
+        is_manager = (
+            user.has_group("it_solution_crm.group_it_solution_manager")
+            or user.has_group("base.group_system")
+        )
+        is_presales = user.has_group("it_solution_crm.group_it_solution_presales")
+
+        stage_selection = list(self._fields["consulting_state"].selection)
+        stage_labels = dict(stage_selection)
+        grade_selection = list(self._fields["lead_grade"].selection)
+        grade_labels = dict(grade_selection)
+
+        can_read_lead = self.has_access("read")
+        all_leads = (
+            self.search([("type", "=", "opportunity"), ("solution_type", "!=", False)])
+            if can_read_lead
+            else self.browse()
+        )
+        open_leads = all_leads.filtered(
+            lambda lead: lead.consulting_state not in ("won", "lost")
+        )
+        won_leads = all_leads.filtered(lambda lead: lead.consulting_state == "won")
+        lost_leads = all_leads.filtered(lambda lead: lead.consulting_state == "lost")
+        hot_open_leads = open_leads.filtered(lambda lead: lead.lead_grade == "hot")
+
+        decided_count = len(won_leads) + len(lost_leads)
+        win_rate = round(100.0 * len(won_leads) / decided_count, 1) if decided_count else 0.0
+        open_revenue = sum((lead.expected_revenue or 0.0) for lead in open_leads)
+        avg_score = (
+            round(sum((lead.lead_score or 0.0) for lead in open_leads) / len(open_leads), 1)
+            if open_leads
+            else 0.0
+        )
+
+        # Pipeline counts per consulting stage
+        stage_counts = {key: {"count": 0, "revenue": 0.0} for key, _label in stage_selection}
+        for lead in all_leads:
+            key = lead.consulting_state or "new"
+            if key in stage_counts:
+                stage_counts[key]["count"] += 1
+                stage_counts[key]["revenue"] += lead.expected_revenue or 0.0
+        max_stage_count = max([item["count"] for item in stage_counts.values()] or [0])
+        pipeline_stages = [
+            {
+                "key": key,
+                "label": label,
+                "count": stage_counts[key]["count"],
+                "revenue": stage_counts[key]["revenue"],
+                "pct": (
+                    round(100.0 * stage_counts[key]["count"] / max_stage_count, 1)
+                    if max_stage_count
+                    else 0.0
+                ),
+            }
+            for key, label in stage_selection
+        ]
+
+        # Lead grade distribution among open leads
+        grade_counts = {key: {"count": 0, "score_sum": 0.0} for key, _label in grade_selection}
+        for lead in open_leads:
+            gkey = lead.lead_grade if lead.lead_grade in grade_counts else "cold"
+            grade_counts[gkey]["count"] += 1
+            grade_counts[gkey]["score_sum"] += lead.lead_score or 0.0
+        open_total = len(open_leads)
+        grade_breakdown = [
+            {
+                "key": key,
+                "label": label,
+                "count": grade_counts[key]["count"],
+                "avg_score": (
+                    round(grade_counts[key]["score_sum"] / grade_counts[key]["count"], 1)
+                    if grade_counts[key]["count"]
+                    else 0.0
+                ),
+                "pct": (
+                    round(100.0 * grade_counts[key]["count"] / open_total, 1)
+                    if open_total
+                    else 0.0
+                ),
+            }
+            for key, label in grade_selection
+        ]
+
+        # Sales & Presales workload balance (team-wide only for managers)
+        if is_manager:
+            sales_pool = self._get_eligible_sales_users()
+            presales_pool = self._get_eligible_presales_users()
+        else:
+            sales_pool = user if not is_presales else self.env["res.users"]
+            presales_pool = user if is_presales else self.env["res.users"]
+
+        sales_workload, sales_gap, unassigned_sales = self._tally_role_workload(
+            open_leads, "user_id", sales_pool
+        )
+        presales_workload, presales_gap, unassigned_presales = self._tally_role_workload(
+            open_leads, "presales_user_id", presales_pool
+        )
+
+        top_lead_records = open_leads.sorted(
+            key=lambda item: (item.lead_score or 0.0, item.expected_revenue or 0.0, -item.id),
+            reverse=True,
+        )[:6]
+        top_leads = [
+            {
+                "id": lead.id,
+                "name": lead.name,
+                "partner_name": lead.partner_id.name or lead.contact_name or _("Chưa gắn khách hàng"),
+                "lead_score": round(lead.lead_score or 0.0, 0),
+                "lead_grade": lead.lead_grade or "cold",
+                "grade_label": grade_labels.get(lead.lead_grade, _("Cần nuôi dưỡng (C)")),
+                "consulting_state": lead.consulting_state or "new",
+                "stage_label": stage_labels.get(lead.consulting_state, ""),
+                "expected_revenue": lead.expected_revenue or 0.0,
+                "user_name": lead.user_id.name or _("Chưa gán"),
+                "presales_name": lead.presales_user_id.name or _("Chưa gán"),
+            }
+            for lead in top_lead_records
+        ]
+
+        # Consultations (RBAC-filtered)
+        Session = self.env["it.consultation.session"]
+        can_read_session = Session.has_access("read")
+        if can_read_session:
+            consultation_total = Session.search_count([])
+            consultation_done = Session.search_count([("state", "=", "done")])
+            consultation_success = Session.search_count(
+                [("state", "=", "done"), ("outcome", "=", "successful")]
+            )
+            consultation_success_rate = (
+                round(100.0 * consultation_success / consultation_done, 1)
+                if consultation_done
+                else 0.0
+            )
+        else:
+            consultation_total = 0
+            consultation_done = 0
+            consultation_success_rate = 0.0
+
+        # Projects & Tasks (RBAC-filtered)
+        Project = self.env["project.project"]
+        Task = self.env["project.task"]
+        can_read_project = Project.has_access("read")
+        can_read_task = Task.has_access("read")
+        project_total = (
+            Project.search_count([("is_it_consulting_project", "=", True)])
+            if can_read_project
+            else 0
+        )
+
+        open_task_domain = [
+            ("it_task_kind", "!=", False),
+            ("it_status", "in", ("pending", "in_progress")),
+        ]
+        if can_read_task:
+            open_task_total = Task.search_count(open_task_domain)
+            overdue_domain = open_task_domain + [("sla_status", "in", ("overdue", "late"))]
+            overdue_task_total = Task.search_count(overdue_domain)
+            overdue_tasks = Task.search(
+                overdue_domain, order="date_deadline asc, id asc", limit=6
+            )
+            remaining = 6 - len(overdue_tasks)
+            other_tasks = (
+                Task.search(
+                    open_task_domain + [("sla_status", "not in", ("overdue", "late"))],
+                    order="date_deadline asc, id asc",
+                    limit=remaining,
+                )
+                if remaining > 0
+                else Task.browse()
+            )
+            task_kind_labels = dict(Task._fields["it_task_kind"].selection)
+            sla_labels = dict(Task._fields["sla_status"].selection)
+            priority_tasks = [
+                {
+                    "id": task.id,
+                    "name": task.name,
+                    "project_name": task.project_id.name or "",
+                    "lead_name": task.crm_lead_id.name or "",
+                    "kind_label": task_kind_labels.get(task.it_task_kind, ""),
+                    "sla_status": task.sla_status or "pending",
+                    "sla_label": sla_labels.get(task.sla_status, _("Trong hạn")),
+                    "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else "",
+                    "assignees": ", ".join(task.user_ids.mapped("name")) or _("Chưa phân công"),
+                }
+                for task in (overdue_tasks | other_tasks)
+            ]
+        else:
+            open_task_total = 0
+            overdue_task_total = 0
+            priority_tasks = []
+
+        Employee = self.env["nhan_vien"]
+        can_read_employee = Employee.has_access("read")
+        employee_total = Employee.search_count([]) if can_read_employee else 0
+
+        return {
+            "user": {
+                "name": user.name,
+                "is_manager": is_manager,
+                "is_presales": is_presales,
+                "can_distribute": is_manager,
+                "can_read_lead": can_read_lead,
+                "can_read_session": can_read_session,
+                "can_read_project": can_read_project,
+                "can_read_task": can_read_task,
+                "can_read_employee": can_read_employee,
+            },
+            "kpis": {
+                "total_leads": len(all_leads),
+                "open_leads": len(open_leads),
+                "hot_open_leads": len(hot_open_leads),
+                "won_leads": len(won_leads),
+                "win_rate": win_rate,
+                "open_revenue": open_revenue,
+                "avg_score": avg_score,
+                "consultation_total": consultation_total,
+                "consultation_done": consultation_done,
+                "consultation_success_rate": consultation_success_rate,
+                "project_total": project_total,
+                "open_task_total": open_task_total,
+                "overdue_task_total": overdue_task_total,
+                "employee_total": employee_total,
+            },
+            "pipeline_stages": pipeline_stages,
+            "grade_breakdown": grade_breakdown,
+            "sales_workload": sales_workload,
+            "presales_workload": presales_workload,
+            "sales_gap": sales_gap,
+            "presales_gap": presales_gap,
+            "unassigned_sales": unassigned_sales,
+            "unassigned_presales": unassigned_presales,
+            "top_leads": top_leads,
+            "priority_tasks": priority_tasks,
+        }

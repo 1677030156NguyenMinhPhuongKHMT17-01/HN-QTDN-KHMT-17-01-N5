@@ -65,8 +65,9 @@ class ItConsultationSession(models.Model):
             if values.get("name", _("Mới")) == _("Mới"):
                 values["name"] = self.env["ir.sequence"].next_by_code("it.consultation.session") or _("Mới")
         records = super().create(values_list)
-        for record in records:
-            self.env["it.operation.log"].log(record, "create", {"lead_id": record.lead_id.id})
+        if not self.env.context.get("skip_operation_log"):
+            for record in records:
+                self.env["it.operation.log"].log(record, "create", {"lead_id": record.lead_id.id})
         return records
 
     def write(self, values):

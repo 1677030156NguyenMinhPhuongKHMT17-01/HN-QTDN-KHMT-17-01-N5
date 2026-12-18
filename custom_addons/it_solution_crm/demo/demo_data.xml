@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo>
+<odoo noupdate="0">
     <function model="crm.lead" name="_create_it_solution_demo_data"/>
 </odoo>

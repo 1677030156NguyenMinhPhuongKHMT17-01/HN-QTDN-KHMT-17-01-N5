@@ -116,9 +116,10 @@ class ProjectTask(models.Model):
     @api.model_create_multi
     def create(self, values_list):
         tasks = super().create(values_list)
-        for task in tasks.filtered(lambda item: item.it_task_kind):
-            self.env["it.operation.log"].log(task, "create", {"it_task_kind": task.it_task_kind})
-            task._notify_telegram(_("Công việc tư vấn IT mới: %s") % task.display_name)
+        if not self.env.context.get("skip_operation_log"):
+            for task in tasks.filtered(lambda item: item.it_task_kind):
+                self.env["it.operation.log"].log(task, "create", {"it_task_kind": task.it_task_kind})
+                task._notify_telegram(_("Công việc tư vấn IT mới: %s") % task.display_name)
         return tasks
 
     def write(self, values):
@@ -171,13 +172,17 @@ class ProjectTask(models.Model):
                 task.sla_status = "pending"
 
     def action_start_it_task(self):
-        self.write({"it_status": "in_progress"})
+        self.write({"it_status": "in_progress", "state": "01_in_progress"})
         return True
 
     def action_complete_it_task(self):
         for task in self:
             task.write(
-                {"it_status": "done", "it_completed_at": fields.Datetime.now()}
+                {
+                    "it_status": "done",
+                    "it_completed_at": fields.Datetime.now(),
+                    "state": "1_done",
+                }
             )
             if task.crm_lead_id and task.it_task_kind == "site_survey":
                 task.crm_lead_id.action_request_solution_design()

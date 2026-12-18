@@ -15,6 +15,7 @@
                 <button name="action_reject_solution" string="Từ chối" type="object" groups="it_solution_crm.group_it_solution_manager" invisible="approval_state != 'pending'"/>
                 <button name="action_mark_quotation_sent" string="Đã gửi báo giá" type="object" class="oe_highlight" invisible="approval_state != 'approved'"/>
                 <button name="action_confirm_customer_acceptance" string="Khách đồng ý" type="object" class="oe_highlight" invisible="consulting_state != 'quotation'"/>
+                <button name="action_auto_assign_lead" string="Phân bổ đồng đều" type="object" groups="it_solution_crm.group_it_solution_manager"/>
                 <field name="consulting_state" widget="statusbar" statusbar_visible="new,qualified,survey,solution,approval,quotation,won"/>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
@@ -46,6 +47,17 @@
                             <field name="approval_note"/>
                             <field name="approved_by_id" readonly="1" invisible="not approved_by_id"/>
                             <field name="approved_at" readonly="1" invisible="not approved_at"/>
+                        </group>
+                    </group>
+                    <group string="Đánh giá tiềm năng &amp; Phân bổ đồng đều">
+                        <group>
+                            <field name="lead_score" widget="progressbar"/>
+                            <field name="lead_grade" widget="badge" decoration-danger="lead_grade == 'hot'" decoration-warning="lead_grade == 'warm'" decoration-info="lead_grade == 'cold'"/>
+                            <field name="auto_assigned_at" readonly="1" invisible="not auto_assigned_at"/>
+                            <field name="assignment_note" readonly="1" invisible="not assignment_note"/>
+                        </group>
+                        <group>
+                            <field name="lead_score_summary" readonly="1"/>
                         </group>
                     </group>
                     <group string="AI/API mức 3">
@@ -87,6 +99,44 @@
                         <list editable="bottom"><field name="consulted_at"/><field name="consultant_user_id"/><field name="channel"/><field name="outcome"/><field name="purchase_outcome"/><field name="customer_rating"/><field name="state"/></list>
                     </field>
                 </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_list_it_solution" model="ir.ui.view">
+        <field name="name">crm.lead.list.it.solution</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="arch" type="xml">
+            <field name="stage_id" position="after">
+                <field name="lead_score" optional="show"/>
+                <field name="lead_grade" widget="badge" decoration-danger="lead_grade == 'hot'" decoration-warning="lead_grade == 'warm'" decoration-info="lead_grade == 'cold'" optional="show"/>
+                <field name="solution_type" widget="badge" optional="show"/>
+                <field name="consulting_state" widget="badge" decoration-success="consulting_state == 'won'" decoration-info="consulting_state in ('qualified', 'survey', 'solution')" decoration-warning="consulting_state in ('approval', 'quotation')" decoration-danger="consulting_state == 'lost'" optional="show"/>
+                <field name="presales_user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="approval_state" widget="badge" decoration-success="approval_state == 'approved'" decoration-warning="approval_state == 'pending'" decoration-danger="approval_state == 'rejected'" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_kanban_it_solution" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.it.solution</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='won_status']" position="after">
+                <field name="lead_score"/>
+                <field name="lead_grade"/>
+                <field name="consulting_state"/>
+            </xpath>
+            <xpath expr="//div[hasclass('o_kanban_card_crm_lead_revenue')]" position="after">
+                <div t-if="record.lead_grade.raw_value" class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                    <field name="lead_grade" widget="badge" decoration-danger="lead_grade == 'hot'" decoration-warning="lead_grade == 'warm'" decoration-info="lead_grade == 'cold'"/>
+                    <span class="badge text-bg-light border">
+                        <t t-out="Math.round(record.lead_score.raw_value || 0)"/>đ
+                    </span>
+                    <field name="consulting_state" widget="badge" decoration-success="consulting_state == 'won'" decoration-info="consulting_state in ('qualified', 'survey', 'solution')" decoration-warning="consulting_state in ('approval', 'quotation')" decoration-danger="consulting_state == 'lost'"/>
+                </div>
             </xpath>
         </field>
     </record>

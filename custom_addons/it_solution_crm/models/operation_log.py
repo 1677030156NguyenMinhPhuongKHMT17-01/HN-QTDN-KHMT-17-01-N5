@@ -24,7 +24,193 @@ class ItOperationLog(models.Model):
     model_name = fields.Char("Mô hình", required=True, readonly=True, index=True)
     record_id = fields.Integer("ID bản ghi", required=True, readonly=True, index=True)
     record_name = fields.Char("Tên bản ghi", readonly=True)
-    detail = fields.Text("Chi tiết", readonly=True)
+    detail = fields.Text("Chi tiết kỹ thuật (JSON)", readonly=True)
+    model_label = fields.Char("Phân hệ", compute="_compute_readable_summary")
+    detail_summary = fields.Char("Nội dung thao tác", compute="_compute_readable_summary")
+
+    _MODEL_LABELS = {
+        "crm.lead": "Khách hàng & Cơ hội",
+        "it.consultation.session": "Phiên tư vấn",
+        "project.task": "Công việc kỹ thuật",
+        "project.project": "Dự án IT",
+        "it.solution.ai.assistant": "AI phân tích",
+    }
+
+    _FIELD_LABELS = {
+        "consulting_state": "Giai đoạn",
+        "approval_state": "Phê duyệt",
+        "it_status": "Trạng thái việc",
+        "sla_status": "SLA",
+        "sla_alerted": "Cảnh báo SLA",
+        "state": "Trạng thái",
+        "outcome": "Kết quả tư vấn",
+        "purchase_outcome": "Mua hàng",
+        "user_id": "Sales",
+        "presales_user_id": "Presales",
+        "manager_user_id": "Trưởng phòng",
+        "lead_id": "Cơ hội",
+        "it_task_kind": "Loại công việc",
+        "site_survey_at": "Lịch khảo sát",
+        "expected_revenue": "Doanh thu dự kiến",
+        "lead_score": "Điểm tiềm năng",
+        "lead_grade": "Xếp hạng",
+        "quotation_sent_at": "Gửi báo giá",
+        "solution_summary": "Phương án kỹ thuật",
+        "requirements_summary": "Nhu cầu khách hàng",
+        "ai_provider_status": "AI API",
+        "customer_rating": "Đánh giá",
+        "probability": "Xác suất (%)",
+    }
+
+    _STATIC_VALUE_LABELS = {
+        "approval_state": {
+            "draft": "Chưa gửi",
+            "pending": "Chờ phê duyệt",
+            "approved": "Đã phê duyệt",
+            "rejected": "Từ chối",
+        },
+        "it_status": {
+            "pending": "Chờ xử lý",
+            "in_progress": "Đang xử lý",
+            "done": "Hoàn thành",
+            "cancelled": "Đã hủy",
+        },
+        "sla_status": {
+            "pending": "Trong hạn",
+            "overdue": "Quá hạn",
+            "on_time": "Đúng hạn",
+            "late": "Hoàn thành trễ",
+        },
+        "state": {
+            "draft": "Nháp",
+            "done": "Đã hoàn tất",
+            "cancelled": "Đã hủy",
+        },
+        "ai_provider_status": {
+            "success": "API thành công",
+            "fallback": "Chế độ dự phòng",
+            "error": "Lỗi kết nối",
+        },
+        "lead_grade": {
+            "hot": "Hạng A",
+            "warm": "Hạng B",
+            "cold": "Hạng C",
+        },
+        "strategy": {
+            "stratified": "Theo hạng A/B/C",
+            "round_robin": "Xoay vòng đều",
+        },
+    }
+
+    @api.depends("model_name", "detail")
+    def _compute_readable_summary(self):
+        parsed_by_id = {}
+        user_ids = set()
+        lead_ids = set()
+        for record in self:
+            payload = False
+            if record.detail:
+                try:
+                    loaded = json.loads(record.detail)
+                    if isinstance(loaded, dict):
+                        payload = loaded
+                except (TypeError, ValueError):
+                    payload = False
+            parsed_by_id[record.id] = payload
+            if payload:
+                for key in ("user_id", "presales_user_id", "manager_user_id"):
+                    val = payload.get(key)
+                    if isinstance(val, int) and val > 0:
+                        user_ids.add(val)
+                if isinstance(payload.get("lead_id"), int) and payload["lead_id"] > 0:
+                    lead_ids.add(payload["lead_id"])
+
+        user_names = (
+            {u.id: u.name for u in self.env["res.users"].browse(sorted(user_ids)).exists()}
+            if user_ids
+            else {}
+        )
+        lead_names = (
+            {l.id: l.display_name for l in self.env["crm.lead"].browse(sorted(lead_ids)).exists()}
+            if lead_ids
+            else {}
+        )
+
+        lead_model = self.env["crm.lead"]
+        session_model = self.env["it.consultation.session"]
+        task_model = self.env["project.task"]
+        selection_maps = {
+            "consulting_state": dict(lead_model._fields["consulting_state"].selection),
+            "outcome": dict(session_model._fields["outcome"].selection),
+            "purchase_outcome": dict(session_model._fields["purchase_outcome"].selection),
+            "it_task_kind": dict(task_model._fields["it_task_kind"].selection),
+            **self._STATIC_VALUE_LABELS,
+        }
+
+        for record in self:
+            record.model_label = self._MODEL_LABELS.get(record.model_name, record.model_name or "")
+            payload = parsed_by_id.get(record.id)
+            if not payload:
+                raw_text = (record.detail or "").strip()
+                record.detail_summary = (raw_text[:137] + "...") if len(raw_text) > 140 else raw_text
+                continue
+
+            if payload.get("event") == "balanced_assign":
+                strategy = selection_maps["strategy"].get(
+                    payload.get("strategy"), payload.get("strategy") or ""
+                )
+                grade = selection_maps["lead_grade"].get(
+                    payload.get("lead_grade"), payload.get("lead_grade") or ""
+                )
+                parts = [f"Phân bổ tự động ({strategy})" if strategy else "Phân bổ tự động"]
+                if payload.get("user_id") in user_names:
+                    parts.append(f"Sales: {user_names[payload['user_id']]}")
+                if payload.get("presales_user_id") in user_names:
+                    parts.append(f"Presales: {user_names[payload['presales_user_id']]}")
+                score = payload.get("lead_score")
+                if score is not None:
+                    score_txt = f"{score:.0f}đ ({grade})" if grade else f"{score:.0f}đ"
+                    parts.append(score_txt)
+                record.detail_summary = " · ".join(parts)
+                continue
+
+            if "message" in payload:
+                snippet = (payload.get("message") or "").strip().replace("\n", " ")
+                record.detail_summary = (
+                    f"Ghi chú: {snippet[:127]}..." if len(snippet) > 130 else f"Ghi chú: {snippet}"
+                )
+                continue
+
+            items = []
+            for key, value in payload.items():
+                label = self._FIELD_LABELS.get(key, key)
+                if key in ("user_id", "presales_user_id", "manager_user_id"):
+                    val_text = user_names.get(value, "Chưa gán" if not value else str(value))
+                elif key == "lead_id":
+                    val_text = lead_names.get(value, str(value or ""))
+                elif key in selection_maps:
+                    val_text = selection_maps[key].get(value, str(value))
+                elif key == "customer_rating" and value:
+                    val_text = f"{value}/5"
+                elif key == "expected_revenue" and isinstance(value, (int, float)):
+                    val_text = f"{value:,.0f} đ".replace(",", ".")
+                elif key == "lead_score" and isinstance(value, (int, float)):
+                    val_text = f"{value:.0f}đ"
+                elif key == "solution_summary" and value:
+                    val_text = "Đã cập nhật"
+                elif isinstance(value, bool):
+                    val_text = "Đã bật" if value else "Tắt"
+                elif value in (False, None, ""):
+                    val_text = "Trống"
+                else:
+                    text = str(value).strip().replace("\n", " ")
+                    val_text = (text[:42] + "...") if len(text) > 45 else text
+                items.append(f"{label}: {val_text}")
+
+            if len(items) > 4:
+                record.detail_summary = " · ".join(items[:4]) + f" (+{len(items) - 4} mục)"
+            else:
+                record.detail_summary = " · ".join(items)
 
     @api.model
     def log(self, record, action, changes=None):

@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="it_solution_crm.ItSolutionDashboard">
+        <div class="o_action o_it_dashboard overflow-auto h-100">
+            <div class="o_it_dashboard_shell">
+                <div class="o_it_dashboard_hero">
+                    <div class="o_it_dashboard_hero_copy">
+                        <div class="o_it_dashboard_eyebrow">
+                            <span class="o_it_dashboard_live_dot"/>
+                            Trung tâm điều hành · Giải pháp IT
+                        </div>
+                        <h1 class="o_it_dashboard_title">
+                            Tổng quan QLKH &amp; Điều phối Tư vấn
+                        </h1>
+                        <p class="o_it_dashboard_subtitle" t-if="this.state.data">
+                            Xin chào <strong t-out="this.state.data.user.name"/> ·
+                            <t t-if="this.state.data.user.is_manager">
+                                Toàn quyền giám sát phễu cơ hội, chấm điểm A/B/C và cân bằng tải Sales - Presales
+                            </t>
+                            <t t-else="">
+                                Theo dõi cơ hội, phiên tư vấn và đầu việc kỹ thuật được giao cho bạn
+                            </t>
+                        </p>
+                    </div>
+                    <div class="o_it_dashboard_hero_actions">
+                        <button t-if="this.state.data and this.state.data.user.can_distribute"
+                                type="button"
+                                class="btn o_it_dashboard_btn_primary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_lead_distribution_wizard')">
+                            <i class="oi" data-icon="tune" role="img" aria-hidden="true"/>
+                            <span>Phân bổ &amp; Chấm điểm</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_lead"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_ai_assistant')">
+                            <i class="oi" data-icon="wand_stars" role="img" aria-hidden="true"/>
+                            <span>AI phân tích</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_dashboard_btn_ghost"
+                                t-on-click="this.refreshDashboard"
+                                title="Làm mới dữ liệu"
+                                aria-label="Làm mới bảng điều khiển">
+                            <i class="oi"
+                               t-att-class="{ 'oi-spin': this.state.loading }"
+                               data-icon="refresh"
+                               role="img"
+                               aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="this.state.error" class="alert alert-danger d-flex align-items-center justify-content-between mb-3">
+                    <span t-out="this.state.error"/>
+                    <button type="button" class="btn btn-sm btn-outline-danger" t-on-click="this.refreshDashboard">
+                        Thử lại
+                    </button>
+                </div>
+
+                <div t-if="this.state.loading and !this.state.data" class="o_it_dashboard_loading">
+                    <i class="oi oi-spin" data-icon="autorenew" role="img" aria-hidden="true"/>
+                    <span>Đang tổng hợp số liệu điều hành...</span>
+                </div>
+
+                <t t-if="this.state.data">
+                    <div class="o_it_dashboard_kpi_grid">
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-on-click="() => this.openLeadsByFilter('Cơ hội đang mở', [['consulting_state', 'not in', ['won', 'lost']]])">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Cơ hội đang mở</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_indigo">
+                                    <i class="oi" data-icon="bar_chart" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.open_leads)"/>
+                            <div class="o_it_dashboard_kpi_meta">
+                                Tổng phễu: <strong t-out="this.formatNumber(this.state.data.kpis.total_leads)"/> cơ hội
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-on-click="() => this.openLeadsByFilter('Khách hàng Rất tiềm năng (Hạng A)', [['lead_grade', '=', 'hot'], ['consulting_state', 'not in', ['won', 'lost']]])">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Khách hàng Hạng A</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_rose">
+                                    <i class="oi" data-icon="star" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.hot_open_leads)"/>
+                            <div class="o_it_dashboard_kpi_meta">
+                                Điểm TB đang mở: <strong t-out="this.state.data.kpis.avg_score"/>/100
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_customer_pipeline')">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Doanh thu kỳ vọng</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_amber">
+                                    <i class="oi" data-icon="show_chart" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatCurrency(this.state.data.kpis.open_revenue)"/>
+                            <div class="o_it_dashboard_kpi_meta">
+                                Tính trên cơ hội đang xử lý
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-on-click="() => this.openLeadsByFilter('Cơ hội Đã chốt thành công', [['consulting_state', '=', 'won']])">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Tỷ lệ chốt thắng</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_emerald">
+                                    <i class="oi" data-icon="check_circle" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val">
+                                <t t-out="this.state.data.kpis.win_rate"/>%
+                            </div>
+                            <div class="o_it_dashboard_kpi_meta">
+                                <strong t-out="this.formatNumber(this.state.data.kpis.won_leads)"/> cơ hội chốt thành công
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_consultation_session')">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Phiên tư vấn</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_cyan">
+                                    <i class="oi" data-icon="forum" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.consultation_done)"/>
+                            <div class="o_it_dashboard_kpi_meta">
+                                /<t t-out="this.formatNumber(this.state.data.kpis.consultation_total)"/> phiên · Đạt <strong t-out="this.state.data.kpis.consultation_success_rate"/>%
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-on-click="() => this.openTasks(this.state.data.kpis.overdue_task_total > 0)">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Việc kỹ thuật &amp; SLA</span>
+                                <span class="o_it_dashboard_kpi_icon"
+                                      t-att-class="this.state.data.kpis.overdue_task_total ? 'o_it_dashboard_icon_rose' : 'o_it_dashboard_icon_emerald'">
+                                    <i class="oi"
+                                       t-att-data-icon="this.state.data.kpis.overdue_task_total ? 'warning' : 'assignment'"
+                                       role="img"
+                                       aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.open_task_total)"/>
+                            <div class="o_it_dashboard_kpi_meta">
+                                <span t-if="this.state.data.kpis.overdue_task_total" class="o_it_dashboard_text_danger">
+                                    <strong t-out="this.formatNumber(this.state.data.kpis.overdue_task_total)"/> việc quá hạn SLA
+                                </span>
+                                <span t-else="">
+                                    100% việc đang trong hạn · <t t-out="this.formatNumber(this.state.data.kpis.project_total)"/> dự án
+                                </span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="o_it_dashboard_main_grid">
+                        <section class="o_it_dashboard_panel">
+                            <div class="o_it_dashboard_panel_head">
+                                <div>
+                                    <h2 class="o_it_dashboard_panel_title">Phễu giai đoạn &amp; Hạng tiềm năng</h2>
+                                    <p class="o_it_dashboard_panel_sub">Nhấp vào từng thanh để lọc nhanh danh sách cơ hội</p>
+                                </div>
+                                <div class="o_it_dashboard_tabs" role="tablist">
+                                    <button type="button"
+                                            class="o_it_dashboard_tab"
+                                            t-att-class="{ 'is-active': this.state.activeChartTab === 'pipeline' }"
+                                            t-on-click="() => this.setChartTab('pipeline')">
+                                        Giai đoạn
+                                    </button>
+                                    <button type="button"
+                                            class="o_it_dashboard_tab"
+                                            t-att-class="{ 'is-active': this.state.activeChartTab === 'grades' }"
+                                            t-on-click="() => this.setChartTab('grades')">
+                                        Hạng A/B/C
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div t-if="this.state.activeChartTab === 'pipeline'" class="o_it_dashboard_bars">
+                                <t t-foreach="this.state.data.pipeline_stages" t-as="stage" t-key="stage.key">
+                                    <button type="button"
+                                            class="o_it_dashboard_bar_row"
+                                            t-on-click="() => this.openLeadsByFilter('Cơ hội: ' + stage.label, [['consulting_state', '=', stage.key]])">
+                                        <div class="o_it_dashboard_bar_top">
+                                            <span class="o_it_dashboard_bar_name" t-out="stage.label"/>
+                                            <span class="o_it_dashboard_bar_stats">
+                                                <strong t-out="this.formatNumber(stage.count)"/> cơ hội ·
+                                                <span t-out="this.formatCurrency(stage.revenue)"/>
+                                            </span>
+                                        </div>
+                                        <div class="o_it_dashboard_bar_track">
+                                            <div class="o_it_dashboard_bar_fill"
+                                                 t-att-class="this.getStageToneClass(stage.key)"
+                                                 t-att-style="'width: ' + (stage.count ? Math.max(stage.pct, 6) : 0) + '%'"/>
+                                        </div>
+                                    </button>
+                                </t>
+                            </div>
+
+                            <div t-else="" class="o_it_dashboard_bars">
+                                <t t-foreach="this.state.data.grade_breakdown" t-as="grade" t-key="grade.key">
+                                    <button type="button"
+                                            class="o_it_dashboard_bar_row"
+                                            t-on-click="() => this.openLeadsByFilter(grade.label, [['lead_grade', '=', grade.key], ['consulting_state', 'not in', ['won', 'lost']]])">
+                                        <div class="o_it_dashboard_bar_top">
+                                            <span class="o_it_dashboard_bar_name">
+                                                <span class="o_it_dashboard_badge"
+                                                      t-att-class="this.getGradeToneClass(grade.key)"
+                                                      t-out="grade.label"/>
+                                            </span>
+                                            <span class="o_it_dashboard_bar_stats">
+                                                <strong t-out="this.formatNumber(grade.count)"/> đang mở ·
+                                                <t t-out="grade.pct"/>% · TB <t t-out="grade.avg_score"/>đ
+                                            </span>
+                                        </div>
+                                        <div class="o_it_dashboard_bar_track">
+                                            <div class="o_it_dashboard_bar_fill"
+                                                 t-att-class="grade.key === 'hot' ? 'o_it_dashboard_bar_rose' : (grade.key === 'warm' ? 'o_it_dashboard_bar_amber' : 'o_it_dashboard_bar_sky')"
+                                                 t-att-style="'width: ' + (grade.count ? Math.max(grade.pct, 6) : 0) + '%'"/>
+                                        </div>
+                                    </button>
+                                </t>
+                            </div>
+                        </section>
+
+                        <section class="o_it_dashboard_panel">
+                            <div class="o_it_dashboard_panel_head">
+                                <div>
+                                    <h2 class="o_it_dashboard_panel_title">
+                                        <t t-if="this.state.data.user.is_manager">
+                                            Mức độ cân bằng tải đội ngũ
+                                        </t>
+                                        <t t-else="">
+                                            Tải công việc hiện tại của bạn
+                                        </t>
+                                    </h2>
+                                    <p class="o_it_dashboard_panel_sub">
+                                        <t t-if="this.state.data.user.is_manager">
+                                            Chênh lệch giữa nhân sự:
+                                            <strong t-out="this.activeTeamGap"/> cơ hội
+                                            <span t-if="this.activeTeamGap === 0" class="o_it_dashboard_pill_ok">
+                                                Cân bằng tối ưu
+                                            </span>
+                                        </t>
+                                        <t t-else="">
+                                            Thống kê các cơ hội đang mở bạn trực tiếp phụ trách
+                                        </t>
+                                    </p>
+                                </div>
+                                <div t-if="this.state.data.user.is_manager" class="o_it_dashboard_tabs" role="tablist">
+                                    <button type="button"
+                                            class="o_it_dashboard_tab"
+                                            t-att-class="{ 'is-active': this.state.activeTeamTab === 'sales' }"
+                                            t-on-click="() => this.setTeamTab('sales')">
+                                        Sales IT
+                                    </button>
+                                    <button type="button"
+                                            class="o_it_dashboard_tab"
+                                            t-att-class="{ 'is-active': this.state.activeTeamTab === 'presales' }"
+                                            t-on-click="() => this.setTeamTab('presales')">
+                                        Presales
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div t-if="!this.activeTeamRows.length" class="o_it_dashboard_empty">
+                                Chưa ghi nhận nhân sự hoặc cơ hội đang mở ở nhóm này.
+                            </div>
+                            <div t-else="" class="o_it_dashboard_workload_list">
+                                <t t-foreach="this.activeTeamRows" t-as="member" t-key="member.user_id">
+                                    <div class="o_it_dashboard_workload_item">
+                                        <div class="o_it_dashboard_workload_head">
+                                            <span class="o_it_dashboard_member_name">
+                                                <i class="oi" data-icon="account_circle" role="img" aria-hidden="true"/>
+                                                <span t-out="member.name"/>
+                                            </span>
+                                            <div class="o_it_dashboard_workload_counts">
+                                                <span class="o_it_dashboard_mini_grade is-hot" title="Hạng A">
+                                                    A: <t t-out="member.hot"/>
+                                                </span>
+                                                <span class="o_it_dashboard_mini_grade is-warm" title="Hạng B">
+                                                    B: <t t-out="member.warm"/>
+                                                </span>
+                                                <span class="o_it_dashboard_mini_grade is-cold" title="Hạng C">
+                                                    C: <t t-out="member.cold"/>
+                                                </span>
+                                                <strong class="o_it_dashboard_member_total">
+                                                    <t t-out="member.total"/>
+                                                </strong>
+                                            </div>
+                                        </div>
+                                        <div class="o_it_dashboard_bar_track">
+                                            <div class="o_it_dashboard_bar_fill o_it_dashboard_bar_indigo"
+                                                 t-att-style="'width: ' + (member.total ? Math.max(member.bar_pct, 8) : 0) + '%'"/>
+                                        </div>
+                                        <div class="o_it_dashboard_workload_foot">
+                                            <span>Điểm TB: <t t-out="member.avg_score"/>/100</span>
+                                            <span t-out="this.formatCurrency(member.revenue)"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </section>
+
+                        <section class="o_it_dashboard_panel">
+                            <div class="o_it_dashboard_panel_head">
+                                <div>
+                                    <h2 class="o_it_dashboard_panel_title">Top cơ hội điểm cao cần ưu tiên</h2>
+                                    <p class="o_it_dashboard_panel_sub">Xếp hạng theo điểm tiềm năng &amp; doanh thu kỳ vọng</p>
+                                </div>
+                                <button t-if="this.state.data.user.can_read_lead"
+                                        type="button"
+                                        class="btn o_it_dashboard_link_btn"
+                                        t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_customer_pipeline')">
+                                    Xem tất cả
+                                    <i class="oi" data-icon="arrow_forward" role="img" aria-hidden="true"/>
+                                </button>
+                            </div>
+
+                            <div t-if="!this.state.data.top_leads.length" class="o_it_dashboard_empty">
+                                Chưa có cơ hội đang mở nào trong phạm vi của bạn.
+                            </div>
+                            <div t-else="" class="o_it_dashboard_item_list">
+                                <t t-foreach="this.state.data.top_leads" t-as="lead" t-key="lead.id">
+                                    <button type="button"
+                                            class="o_it_dashboard_row_card"
+                                            t-on-click="() => this.openRecord('crm.lead', lead.id)">
+                                        <div class="o_it_dashboard_row_main">
+                                            <div class="o_it_dashboard_row_title" t-out="lead.name"/>
+                                            <div class="o_it_dashboard_row_meta">
+                                                <span t-out="lead.partner_name"/> ·
+                                                <span t-out="lead.stage_label"/> ·
+                                                Sales: <span t-out="lead.user_name"/>
+                                            </div>
+                                        </div>
+                                        <div class="o_it_dashboard_row_right">
+                                            <span class="o_it_dashboard_badge"
+                                                  t-att-class="this.getGradeToneClass(lead.lead_grade)">
+                                                <t t-out="lead.lead_score"/>đ
+                                            </span>
+                                            <span class="o_it_dashboard_row_rev" t-out="this.formatCurrency(lead.expected_revenue)"/>
+                                        </div>
+                                    </button>
+                                </t>
+                            </div>
+                        </section>
+
+                        <section class="o_it_dashboard_panel">
+                            <div class="o_it_dashboard_panel_head">
+                                <div>
+                                    <h2 class="o_it_dashboard_panel_title">Đầu việc kỹ thuật &amp; SLA cần xử lý</h2>
+                                    <p class="o_it_dashboard_panel_sub">Ưu tiên việc quá hạn và sắp đến hạn bàn giao</p>
+                                </div>
+                                <button t-if="this.state.data.user.can_read_task"
+                                        type="button"
+                                        class="btn o_it_dashboard_link_btn"
+                                        t-on-click="() => this.openTasks(false)">
+                                    Bảng việc
+                                    <i class="oi" data-icon="arrow_forward" role="img" aria-hidden="true"/>
+                                </button>
+                            </div>
+
+                            <div t-if="!this.state.data.user.can_read_task" class="o_it_dashboard_empty">
+                                Khối QLCV chỉ hiển thị cho Kỹ sư Presales và Quản lý tư vấn.
+                            </div>
+                            <div t-elif="!this.state.data.priority_tasks.length" class="o_it_dashboard_empty">
+                                Không có công việc kỹ thuật tồn đọng nào.
+                            </div>
+                            <div t-else="" class="o_it_dashboard_item_list">
+                                <t t-foreach="this.state.data.priority_tasks" t-as="task" t-key="task.id">
+                                    <button type="button"
+                                            class="o_it_dashboard_row_card"
+                                            t-on-click="() => this.openRecord('project.task', task.id)">
+                                        <div class="o_it_dashboard_row_main">
+                                            <div class="o_it_dashboard_row_title" t-out="task.name"/>
+                                            <div class="o_it_dashboard_row_meta">
+                                                <span t-out="task.kind_label"/> ·
+                                                <span t-out="task.assignees"/>
+                                                <t t-if="task.deadline"> · Hạn <span t-out="task.deadline"/></t>
+                                            </div>
+                                        </div>
+                                        <div class="o_it_dashboard_row_right">
+                                            <span class="o_it_dashboard_badge"
+                                                  t-att-class="task.sla_status === 'overdue' || task.sla_status === 'late' ? 'o_it_dashboard_badge_hot' : 'o_it_dashboard_badge_ok'"
+                                                  t-out="task.sla_label"/>
+                                        </div>
+                                    </button>
+                                </t>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="o_it_dashboard_footer_bar">
+                        <span>Liên kết nhanh phân hệ:</span>
+                        <div class="o_it_dashboard_footer_links">
+                            <button type="button"
+                                    class="btn o_it_dashboard_chip_btn"
+                                    t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_customer_pipeline')">
+                                Khách hàng &amp; Cơ hội
+                            </button>
+                            <button type="button"
+                                    class="btn o_it_dashboard_chip_btn"
+                                    t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_consultation_session')">
+                                Phiên tư vấn
+                            </button>
+                            <button t-if="this.state.data.user.can_read_project"
+                                    type="button"
+                                    class="btn o_it_dashboard_chip_btn"
+                                    t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_consulting_projects')">
+                                Dự án IT (<t t-out="this.formatNumber(this.state.data.kpis.project_total)"/>)
+                            </button>
+                            <button t-if="this.state.data.user.can_read_employee"
+                                    type="button"
+                                    class="btn o_it_dashboard_chip_btn"
+                                    t-on-click="() => this.openActionXmlId('nhan_su.action_nhan_vien')">
+                                Nhân sự HRM (<t t-out="this.formatNumber(this.state.data.kpis.employee_total)"/>)
+                            </button>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

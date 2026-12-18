@@ -28,9 +28,9 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='project_id']" position="after">
                 <field name="crm_lead_id" optional="show"/>
-                <field name="it_task_kind" optional="show"/>
-                <field name="it_status" optional="show"/>
-                <field name="sla_status" optional="show"/>
+                <field name="it_task_kind" widget="badge" optional="show"/>
+                <field name="it_status" widget="badge" decoration-success="it_status == 'done'" decoration-info="it_status == 'in_progress'" decoration-warning="it_status == 'pending'" decoration-muted="it_status == 'cancelled'" optional="show"/>
+                <field name="sla_status" widget="badge" decoration-danger="sla_status in ('overdue', 'late')" decoration-success="sla_status == 'on_time'" decoration-info="sla_status == 'pending'" optional="show"/>
             </xpath>
         </field>
     </record>

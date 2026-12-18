@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import fields
+from odoo.exceptions import AccessError
 from odoo.tests.common import TransactionCase
 
 
@@ -291,3 +292,551 @@ class TestCrmAutomation(TransactionCase):
         )
         self.assertTrue(post.called)
         self.assertTrue(task.telegram_notified_at)
+
+    def test_solution_summary_write_and_ai_analysis_with_tracking_enabled(self):
+        lead = self._create_lead().with_context(tracking_disable=False)
+        lead.write(
+            {
+                "ai_requirement_input": "Văn phòng 80 nhân sự cần nâng cấp Wi-Fi và tách VLAN",
+                "solution_summary": "<p>Đề xuất 8 AP Wi-Fi 6 và Switch PoE.</p>",
+            }
+        )
+        self.env.flush_all()
+        self.env.cr.precommit.run()
+
+        lead.action_ai_analyze_requirement()
+        self.env.flush_all()
+        self.env.cr.precommit.run()
+
+        self.assertEqual(lead.solution_type, "network")
+        self.assertEqual(lead.ai_provider_status, "fallback")
+        self.assertTrue(lead.solution_summary)
+
+    def test_report_views_and_ai_wizard_views_compatible_with_odoo20(self):
+        view_ids = (
+            self.env["ir.model.data"]
+            .sudo()
+            .search(
+                [
+                    ("module", "=", "it_solution_crm"),
+                    ("model", "=", "ir.ui.view"),
+                ]
+            )
+            .mapped("res_id")
+        )
+        views = self.env["ir.ui.view"].browse(view_ids)
+        for view in views.filtered(lambda item: item.type in ("graph", "pivot")):
+            self.assertNotIn('name="id" type="measure"', view.arch_db or "")
+
+        assistant_view = self.env.ref(
+            "it_solution_crm.view_it_solution_ai_assistant_form"
+        )
+        chat_view = self.env.ref("it_solution_crm.view_it_solution_ai_chat_form")
+        for form_view, action_name in (
+            (assistant_view, "action_analyze"),
+            (chat_view, "action_clear"),
+        ):
+            self.assertIn("<header>", form_view.arch_db or "")
+            self.assertIn(action_name, form_view.arch_db or "")
+            self.assertNotIn("<footer", form_view.arch_db or "")
+
+        assistant = self.env["it.solution.ai.assistant"].create(
+            {"customer_note": "Cần lắp camera giám sát 16 điểm"}
+        )
+        self.assertEqual(assistant.display_name, "AI phân tích nhu cầu")
+        self.assertIs(assistant.action_analyze(), True)
+        self.assertEqual(assistant.solution_type, "camera")
+
+        self._create_lead()
+        chat = self.env["it.solution.ai.chat"].create(
+            {"question": "Tổng doanh thu kỳ vọng?"}
+        )
+        self.assertEqual(chat.display_name, "Trợ lý AI hỏi nhanh")
+        self.assertIs(chat.action_ask(), True)
+        self.assertEqual(chat.message_count, 1)
+        self.assertIs(chat.action_clear(), True)
+        self.assertEqual(chat.message_count, 0)
+
+    def test_stage_and_task_state_sync(self):
+        lead = self._create_lead()
+        project = self.env["project.project"].create(
+            {
+                "name": "Dự án kiểm thử đồng bộ",
+                "crm_lead_id": lead.id,
+                "is_it_consulting_project": True,
+            }
+        )
+        lead.write(
+            {
+                "site_survey_required": True,
+                "site_survey_at": fields.Datetime.now() + timedelta(days=2),
+            }
+        )
+        survey_task = lead.it_task_ids.filtered(
+            lambda item: item.it_task_kind == "site_survey"
+        )
+        self.assertEqual(survey_task.project_id, project)
+
+        lead.action_confirm_requirements()
+        self.assertEqual(lead.stage_id, self.env.ref("crm.stage_lead2"))
+
+        survey_task.action_complete_it_task()
+        self.assertEqual(survey_task.it_status, "done")
+        self.assertEqual(survey_task.state, "1_done")
+        self.assertEqual(lead.stage_id, self.env.ref("crm.stage_lead2"))
+
+        lead.solution_summary = "<p>Phương án Wi-Fi 6 chuẩn.</p>"
+        lead.action_submit_for_approval()
+        self.assertEqual(lead.stage_id, self.env.ref("crm.stage_lead3"))
+
+        lead.action_approve_solution()
+        lead.action_mark_quotation_sent()
+        self.assertEqual(lead.stage_id, self.env.ref("crm.stage_lead3"))
+
+        lead.action_confirm_customer_acceptance()
+        self.assertEqual(lead.stage_id, self.env.ref("crm.stage_lead4"))
+
+    def test_floating_chatbot_persistent_history_and_queries(self):
+        lead = self._create_lead()
+        project = self.env["project.project"].create(
+            {
+                "name": "Dự án chatbot E2E",
+                "crm_lead_id": lead.id,
+                "is_it_consulting_project": True,
+                "team_member_ids": [(4, self.env.user.id)],
+            }
+        )
+        task = lead.it_task_ids.filtered(
+            lambda item: item.it_task_kind == "initial_contact"
+        )
+        task.write(
+            {
+                "project_id": project.id,
+                "date_deadline": fields.Datetime.now() - timedelta(days=1),
+            }
+        )
+
+        msg_model = self.env["it.solution.ai.chat.message"]
+        overdue_res = msg_model._record_exchange("Công việc nào đang quá hạn?")
+        self.assertIn("quá hạn", overdue_res["assistant_message"]["content"])
+        self.assertTrue(
+            any(
+                link["res_model"] == "project.task" and link["res_id"] == task.id
+                for link in overdue_res["assistant_message"]["links"]
+            )
+        )
+
+        project_res = msg_model._record_exchange("Tiến độ dự án IT?")
+        self.assertIn(project.name, project_res["assistant_message"]["content"])
+        self.assertTrue(
+            any(
+                link["res_model"] == "project.project" and link["res_id"] == project.id
+                for link in project_res["assistant_message"]["links"]
+            )
+        )
+
+        hrm_res = msg_model._record_exchange("Danh sách nhân sự HRM?")
+        self.assertIn(self.employee.ho_va_ten, hrm_res["assistant_message"]["content"])
+
+        state = msg_model._get_user_history()
+        self.assertEqual(len(state["messages"]), 6)
+
+        cleared = msg_model._clear_user_history()
+        self.assertEqual(len(cleared["messages"]), 0)
+
+    def test_floating_chatbot_user_isolation_and_rbac(self):
+        base_user = self.env.ref("base.group_user")
+        presales_group = self.env.ref("it_solution_crm.group_it_solution_presales")
+        user_group = self.env.ref("it_solution_crm.group_it_solution_user")
+        sales_user = self.env["res.users"].create(
+            {
+                "name": "Chatbot Sales Test",
+                "login": "chatbot.sales@test.local",
+                "group_ids": [(6, 0, [base_user.id, user_group.id])],
+            }
+        )
+        presales_user = self.env["res.users"].create(
+            {
+                "name": "Chatbot Presales Test",
+                "login": "chatbot.presales@test.local",
+                "group_ids": [(6, 0, [base_user.id, presales_group.id])],
+            }
+        )
+        allowed_project = self.env["project.project"].create(
+            {
+                "name": "Dự án Presales được xem",
+                "is_it_consulting_project": True,
+                "privacy_visibility": "followers",
+                "team_member_ids": [(4, presales_user.id)],
+            }
+        )
+        hidden_project = self.env["project.project"].create(
+            {
+                "name": "Dự án bí mật không được xem",
+                "is_it_consulting_project": True,
+                "privacy_visibility": "followers",
+            }
+        )
+
+        self.env.invalidate_all()
+        sales_msg_model = self.env["it.solution.ai.chat.message"].with_user(sales_user)
+        sales_res = sales_msg_model._record_exchange("Tổng doanh thu kỳ vọng?")
+        sales_msg_id = sales_res["assistant_message"]["id"]
+
+        self.env.invalidate_all()
+        presales_msg_model = self.env["it.solution.ai.chat.message"].with_user(
+            presales_user
+        )
+        presales_state_before = presales_msg_model._get_user_history()
+        self.assertEqual(presales_state_before["messages"], [])
+        with self.assertRaises(AccessError):
+            presales_msg_model.browse(sales_msg_id).read(["content"])
+
+        presales_res = presales_msg_model._record_exchange("Tiến độ dự án IT?")
+        answer_text = presales_res["assistant_message"]["content"]
+        self.assertIn(allowed_project.name, answer_text)
+        self.assertNotIn(hidden_project.name, answer_text)
+
+    def test_demo_data_scales_to_100_per_module_idempotently(self):
+        def collect_counts():
+            return {
+                "employees": self.env["nhan_vien"].search_count(
+                    [("ma_dinh_danh", "!=", "test-sales-it")]
+                ),
+                "work_histories": self.env["lich_su_cong_tac"].search_count(
+                    [("nhan_vien_id.ma_dinh_danh", "!=", "test-sales-it")]
+                ),
+                "cert_records": self.env["danh_sach_chung_chi_bang_cap"].search_count(
+                    [("nhan_vien_id.ma_dinh_danh", "!=", "test-sales-it")]
+                ),
+                "opportunities": self.env["crm.lead"].search_count(
+                    [("type", "=", "opportunity"), ("solution_type", "!=", False)]
+                ),
+                "consultations": self.env["it.consultation.session"].search_count([]),
+                "projects": self.env["project.project"].search_count(
+                    [("is_it_consulting_project", "=", True)]
+                ),
+                "tasks": self.env["project.task"].search_count(
+                    [("it_task_kind", "!=", False)]
+                ),
+            }
+
+        expected = {key: 100 for key in collect_counts()}
+        self.assertEqual(collect_counts(), expected)
+
+        self.env["crm.lead"]._create_it_solution_demo_data()
+        self.assertEqual(collect_counts(), expected)
+
+        all_projects = self.env["project.project"].search(
+            [("is_it_consulting_project", "=", True)]
+        )
+        self.assertTrue(
+            all(proj.privacy_visibility == "followers" for proj in all_projects)
+        )
+
+        presales_user = self.env["res.users"].search(
+            [("login", "=", "demo.presales@itsolution.local")], limit=1
+        )
+        self.assertTrue(presales_user)
+        presales_projects = self.env["project.project"].with_user(
+            presales_user
+        ).search_count([("is_it_consulting_project", "=", True)])
+        self.assertGreater(presales_projects, 0)
+        self.assertLess(presales_projects, 100)
+
+    def test_lead_potential_auto_scoring_and_grades(self):
+        cold_partner = self.env["res.partner"].create(
+            {"name": "Khách hàng cá nhân khởi đầu", "is_company": False}
+        )
+        cold_lead = self.env["crm.lead"].create(
+            {
+                "name": "Cơ hội nhỏ - Nhu cầu sơ bộ",
+                "type": "opportunity",
+                "partner_id": cold_partner.id,
+                "user_id": self.env.user.id,
+                "presales_user_id": self.env.user.id,
+                "solution_type": "other",
+                "expected_revenue": 0,
+                "requirements_summary": "Hỏi thêm",
+            }
+        )
+        self.assertLess(cold_lead.lead_score, 50.0)
+        self.assertEqual(cold_lead.lead_grade, "cold")
+
+        vip_partner = self.env["res.partner"].create(
+            {
+                "name": "Công ty Cổ phần VIP Hạ Tầng",
+                "is_company": True,
+                "phone": "02899998888",
+            }
+        )
+        hot_lead = self.env["crm.lead"].create(
+            {
+                "name": "Cơ hội trọng điểm - Server & NAS VIP",
+                "type": "opportunity",
+                "partner_id": vip_partner.id,
+                "user_id": self.env.user.id,
+                "presales_user_id": self.env.user.id,
+                "solution_type": "server",
+                "expected_revenue": 320000000,
+                "requirements_summary": "Triển khai hệ thống máy chủ ảo hóa và NAS backup cho 150 nhân viên.",
+                "consulting_state": "quotation",
+                "ai_provider_status": "success",
+                "ai_confidence": 0.92,
+            }
+        )
+        self.env["it.consultation.session"].create(
+            {
+                "lead_id": hot_lead.id,
+                "consultant_user_id": self.env.user.id,
+                "channel": "onsite",
+                "duration_minutes": 45,
+                "customer_need": "Cần kiến trúc HA và sao lưu 3-2-1.",
+                "advice_summary": "Đã chốt cấu hình 2 node server + NAS RAID6.",
+                "outcome": "successful",
+                "purchase_outcome": "ordered",
+                "customer_rating": "5",
+                "state": "done",
+            }
+        )
+        self.assertGreaterEqual(hot_lead.lead_score, 75.0)
+        self.assertEqual(hot_lead.lead_grade, "hot")
+        self.assertIn("Tổng điểm:", hot_lead.lead_score_summary)
+
+        hot_lead.consulting_state = "lost"
+        self.assertLessEqual(hot_lead.lead_score, 30.0)
+        self.assertEqual(hot_lead.lead_grade, "cold")
+
+    def test_balanced_lead_auto_assignment_on_create_and_wizard(self):
+        base_user = self.env.ref("base.group_user")
+        user_group = self.env.ref("it_solution_crm.group_it_solution_user")
+        presales_group = self.env.ref("it_solution_crm.group_it_solution_presales")
+
+        sales_pool = self.env["crm.lead"]._get_eligible_sales_users()
+        self.assertGreaterEqual(len(sales_pool), 3)
+
+        auto_leads = self.env["crm.lead"].create(
+            [
+                {
+                    "name": "Lead tự phân bổ #%s" % idx,
+                    "type": "opportunity",
+                    "partner_id": self.partner.id,
+                    "solution_type": "network",
+                    "expected_revenue": 160000000,
+                    "requirements_summary": "Cần lắp đặt Wi-Fi 6 cho tòa nhà văn phòng 6 tầng.",
+                }
+                for idx in range(len(sales_pool))
+            ]
+        )
+        for lead in auto_leads:
+            self.assertTrue(lead.user_id)
+            self.assertTrue(lead.presales_user_id)
+            self.assertTrue(lead.auto_assigned_at)
+            self.assertIn("Phân bổ đồng đều", lead.assignment_note)
+            init_task = lead.it_task_ids.filtered(
+                lambda item: item.it_task_kind == "initial_contact"
+            )
+            self.assertEqual(init_task.user_ids, lead.user_id)
+
+        s1, s2, s3 = [
+            self.env["res.users"].create(
+                {
+                    "name": "Sales Balance %s" % i,
+                    "login": "sales.balance.%s@test.local" % i,
+                    "group_ids": [(6, 0, [base_user.id, user_group.id])],
+                }
+            )
+            for i in range(1, 4)
+        ]
+        p1, p2 = [
+            self.env["res.users"].create(
+                {
+                    "name": "Presales Balance %s" % i,
+                    "login": "presales.balance.%s@test.local" % i,
+                    "group_ids": [(6, 0, [base_user.id, presales_group.id])],
+                }
+            )
+            for i in range(1, 3)
+        ]
+        for idx in range(6):
+            self.env["crm.lead"].create(
+                {
+                    "name": "Lead lệch tải #%s" % idx,
+                    "type": "opportunity",
+                    "partner_id": self.partner.id,
+                    "user_id": s1.id,
+                    "presales_user_id": p1.id,
+                    "solution_type": "server" if idx < 3 else "device",
+                    "expected_revenue": 280000000 if idx < 3 else 20000000,
+                    "consulting_state": "quotation" if idx < 3 else "new",
+                    "ai_provider_status": "success" if idx < 3 else "none",
+                    "ai_confidence": 0.9 if idx < 3 else 0.0,
+                }
+            )
+
+        wizard = self.env["it.lead.distribution.wizard"].create(
+            {
+                "scope": "open_rebalance",
+                "strategy": "stratified",
+                "assign_sales": True,
+                "sales_user_ids": [(6, 0, [s1.id, s2.id, s3.id])],
+                "assign_presales": True,
+                "presales_user_ids": [(6, 0, [p1.id, p2.id])],
+            }
+        )
+        wizard.action_run_distribution()
+
+        open_domain = [
+            ("type", "=", "opportunity"),
+            ("solution_type", "!=", False),
+            ("consulting_state", "not in", ("won", "lost")),
+        ]
+        sales_counts = [
+            self.env["crm.lead"].search_count(open_domain + [("user_id", "=", u.id)])
+            for u in (s1, s2, s3)
+        ]
+        hot_counts = [
+            self.env["crm.lead"].search_count(
+                open_domain + [("user_id", "=", u.id), ("lead_grade", "=", "hot")]
+            )
+            for u in (s1, s2, s3)
+        ]
+        presales_counts = [
+            self.env["crm.lead"].search_count(
+                open_domain + [("presales_user_id", "=", u.id)]
+            )
+            for u in (p1, p2)
+        ]
+        self.assertLessEqual(max(sales_counts) - min(sales_counts), 1)
+        self.assertLessEqual(max(hot_counts) - min(hot_counts), 1)
+        self.assertLessEqual(max(presales_counts) - min(presales_counts), 1)
+        self.assertGreater(wizard.assigned_count, 0)
+        self.assertIn("Chênh lệch", wizard.distribution_html)
+
+        with self.assertRaises(AccessError):
+            self.env["crm.lead"].with_user(s1).browse(auto_leads[0].id).action_auto_assign_lead()
+
+    def test_chatbot_answers_lead_scoring_and_distribution_queries(self):
+        msg_model = self.env["it.solution.ai.chat.message"]
+        score_res = msg_model._record_exchange("Khách hàng nào tiềm năng nhất?")
+        self.assertIn("Top cơ hội tiềm năng đang mở", score_res["assistant_message"]["content"])
+        self.assertTrue(
+            any(
+                link["res_model"] == "crm.lead"
+                for link in score_res["assistant_message"]["links"]
+            )
+        )
+
+        dist_res = msg_model._record_exchange("Phân bổ khách hàng theo nhân sự?")
+        self.assertIn(
+            "Tình hình phân bổ cơ hội đang mở theo nhân sự Sales",
+            dist_res["assistant_message"]["content"],
+        )
+
+    def test_dashboard_summary_and_readable_operation_log(self):
+        base_user = self.env.ref("base.group_user")
+        user_group = self.env.ref("it_solution_crm.group_it_solution_user")
+        presales_group = self.env.ref("it_solution_crm.group_it_solution_presales")
+
+        sales_a = self.env["res.users"].create(
+            {
+                "name": "Sales Dashboard A",
+                "login": "sales.dash.a@test.local",
+                "group_ids": [(6, 0, [base_user.id, user_group.id])],
+            }
+        )
+        sales_b = self.env["res.users"].create(
+            {
+                "name": "Sales Dashboard B",
+                "login": "sales.dash.b@test.local",
+                "group_ids": [(6, 0, [base_user.id, user_group.id])],
+            }
+        )
+        presales_u = self.env["res.users"].create(
+            {
+                "name": "Presales Dashboard",
+                "login": "presales.dash@test.local",
+                "group_ids": [(6, 0, [base_user.id, presales_group.id])],
+            }
+        )
+
+        lead_a = self.env["crm.lead"].create(
+            {
+                "name": "Cơ hội riêng Sales A",
+                "type": "opportunity",
+                "partner_id": self.partner.id,
+                "user_id": sales_a.id,
+                "presales_user_id": presales_u.id,
+                "solution_type": "network",
+                "expected_revenue": 280000000,
+                "consulting_state": "approval",
+            }
+        )
+        lead_b = self.env["crm.lead"].create(
+            {
+                "name": "Cơ hội riêng Sales B",
+                "type": "opportunity",
+                "partner_id": self.partner.id,
+                "user_id": sales_b.id,
+                "presales_user_id": presales_u.id,
+                "solution_type": "server",
+                "expected_revenue": 120000000,
+                "consulting_state": "new",
+            }
+        )
+
+        summary_mgr = self.env["crm.lead"]._get_dashboard_summary()
+        self.assertTrue(summary_mgr["user"]["is_manager"])
+        self.assertTrue(summary_mgr["user"]["can_distribute"])
+        self.assertEqual(len(summary_mgr["pipeline_stages"]), 8)
+        self.assertEqual(len(summary_mgr["grade_breakdown"]), 3)
+        self.assertGreaterEqual(summary_mgr["kpis"]["open_leads"], 2)
+
+        summary_a = self.env["crm.lead"].with_user(sales_a)._get_dashboard_summary()
+        self.assertFalse(summary_a["user"]["is_manager"])
+        self.assertFalse(summary_a["user"]["can_distribute"])
+        top_ids_a = [row["id"] for row in summary_a["top_leads"]]
+        self.assertIn(lead_a.id, top_ids_a)
+        self.assertNotIn(lead_b.id, top_ids_a)
+        self.assertLessEqual(len(summary_a["sales_workload"]), 1)
+
+        summary_p = self.env["crm.lead"].with_user(presales_u)._get_dashboard_summary()
+        self.assertFalse(summary_p["user"]["is_manager"])
+        self.assertTrue(summary_p["user"]["can_read_task"])
+
+        self.env["it.operation.log"].log(
+            lead_a,
+            "update",
+            {
+                "event": "balanced_assign",
+                "user_id": sales_a.id,
+                "presales_user_id": presales_u.id,
+                "lead_score": 82.0,
+                "lead_grade": "hot",
+                "strategy": "stratified",
+            },
+        )
+        log_rec = self.env["it.operation.log"].search(
+            [("model_name", "=", "crm.lead"), ("record_id", "=", lead_a.id)],
+            order="id desc",
+            limit=1,
+        )
+        self.assertEqual(log_rec.model_label, "Khách hàng & Cơ hội")
+        self.assertIn("Phân bổ tự động", log_rec.detail_summary)
+        self.assertIn("82đ (Hạng A)", log_rec.detail_summary)
+        self.assertIn("Sales Dashboard A", log_rec.detail_summary)
+        self.assertNotIn("{", log_rec.detail_summary)
+        self.assertIn("balanced_assign", log_rec.detail)
+
+        menu_overview = self.env.ref("it_solution_crm.menu_qlkh_overview")
+        menu_reports = self.env.ref("it_solution_crm.menu_qlkh_reports_group")
+        menu_crm_report = self.env.ref("it_solution_crm.menu_it_solution_crm_report")
+        self.assertEqual(
+            menu_overview.action,
+            self.env.ref("it_solution_crm.action_it_solution_dashboard"),
+        )
+        self.assertEqual(menu_crm_report.parent_id, menu_reports)
+
+
+
+

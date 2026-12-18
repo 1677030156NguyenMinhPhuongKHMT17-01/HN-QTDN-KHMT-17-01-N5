@@ -31,3 +31,19 @@ class ProjectProject(models.Model):
             project.it_task_done = len(tasks.filtered(lambda task: task.it_status == "done"))
             project.it_task_overdue = len(tasks.filtered(lambda task: task.sla_status in ("overdue", "late")))
             project.completion_rate = 100.0 * project.it_task_done / project.it_task_total if project.it_task_total else 0.0
+
+    def _open_it_tasks_action(self, overdue_only=False):
+        self.ensure_one()
+        action = self.env.ref("project.action_view_task").read()[0]
+        domain = [("project_id", "=", self.id), ("it_task_kind", "!=", False)]
+        if overdue_only:
+            domain.append(("sla_status", "in", ("overdue", "late")))
+        action["domain"] = domain
+        action["context"] = {"default_project_id": self.id}
+        return action
+
+    def action_view_it_tasks(self):
+        return self._open_it_tasks_action(overdue_only=False)
+
+    def action_view_overdue_it_tasks(self):
+        return self._open_it_tasks_action(overdue_only=True)

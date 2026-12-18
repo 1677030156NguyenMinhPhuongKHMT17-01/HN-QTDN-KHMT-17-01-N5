@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="it_solution_crm.AiChatbotWidget">
+        <div t-if="this.isVisible" class="o_it_ai_chatbot d-print-none">
+            <div t-if="this.state.isOpen"
+                 class="o_it_ai_chatbot_panel shadow-lg"
+                 t-att-class="{ 'o_it_ai_chatbot_panel_expanded': this.state.isExpanded }"
+                 role="dialog"
+                 aria-label="Trợ lý AI QLKH - QLCV - QLNS">
+                <div class="o_it_ai_chatbot_header">
+                    <div class="o_it_ai_chatbot_title_wrap">
+                        <span class="o_it_ai_chatbot_avatar">
+                            <i class="oi" data-icon="forum" role="img" aria-hidden="true"/>
+                        </span>
+                        <div class="o_it_ai_chatbot_title_text">
+                            <div class="o_it_ai_chatbot_title">Trợ lý AI nội bộ</div>
+                            <div class="o_it_ai_chatbot_subtitle">
+                                QLKH · QLCV · QLNS
+                                <span class="o_it_ai_chatbot_mode_badge"
+                                      t-out="this.state.providerConfigured ? 'LLM/API' : 'Dữ liệu live'"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="o_it_ai_chatbot_header_actions">
+                        <button type="button"
+                                class="o_it_ai_chatbot_icon_btn"
+                                t-on-click="this.toggleExpanded"
+                                title="Phóng to / Thu nhỏ"
+                                aria-label="Phóng to hoặc thu nhỏ khung chat">
+                            <i class="oi"
+                               t-att-data-icon="this.state.isExpanded ? 'close_fullscreen' : 'expand_content'"
+                               role="img"
+                               aria-hidden="true"/>
+                        </button>
+                        <button t-if="this.state.canOpenFullPage"
+                                type="button"
+                                class="o_it_ai_chatbot_icon_btn"
+                                t-on-click="this.openFullPage"
+                                title="Mở toàn màn hình"
+                                aria-label="Mở màn hình Trợ lý AI đầy đủ">
+                            <i class="oi" data-icon="open_in_new" role="img" aria-hidden="true"/>
+                        </button>
+                        <button t-if="this.state.messages.length"
+                                type="button"
+                                class="o_it_ai_chatbot_icon_btn"
+                                t-on-click="this.clearHistory"
+                                title="Xóa lịch sử"
+                                aria-label="Xóa lịch sử hội thoại">
+                            <i class="oi" data-icon="delete" role="img" aria-hidden="true"/>
+                        </button>
+                        <button type="button"
+                                class="o_it_ai_chatbot_icon_btn"
+                                t-on-click="this.closePanel"
+                                title="Đóng"
+                                aria-label="Đóng Trợ lý AI">
+                            <i class="oi" data-icon="close" role="img" aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="o_it_ai_chatbot_messages" t-ref="this.messagesRef">
+                    <div t-if="!this.state.messages.length and !this.state.isLoading"
+                         class="o_it_ai_chatbot_welcome">
+                        <div class="o_it_ai_chatbot_welcome_title">
+                            Xin chào <t t-out="this.state.userName || 'bạn'"/>!
+                        </div>
+                        <p class="o_it_ai_chatbot_welcome_desc">
+                            Tôi có thể tra cứu nhanh cơ hội QLKH, công việc/SLA QLCV, tiến độ dự án và nhân sự HRM theo đúng quyền hạn của bạn.
+                        </p>
+                    </div>
+
+                    <t t-foreach="this.state.messages" t-as="msg" t-key="msg.id">
+                        <div class="o_it_ai_chatbot_msg"
+                             t-att-class="msg.role === 'user' ? 'o_it_ai_chatbot_msg_user' : 'o_it_ai_chatbot_msg_assistant'">
+                            <div class="o_it_ai_chatbot_bubble">
+                                <t t-foreach="this.getMessageLines(msg.content)" t-as="line" t-key="line_index">
+                                    <div class="o_it_ai_chatbot_line" t-out="line"/>
+                                </t>
+                                <div t-if="msg.links and msg.links.length"
+                                     class="o_it_ai_chatbot_links">
+                                    <t t-foreach="msg.links" t-as="link" t-key="link.res_model + '_' + link.res_id">
+                                        <button type="button"
+                                                class="o_it_ai_chatbot_link_chip"
+                                                t-on-click="() => this.openRecord(link)"
+                                                t-att-title="'Mở ' + link.label">
+                                            <i class="oi" data-icon="open_in_new" role="img" aria-hidden="true"/>
+                                            <span class="o_it_ai_chatbot_link_label" t-out="link.label"/>
+                                            <span t-if="link.meta"
+                                                  class="o_it_ai_chatbot_link_meta"
+                                                  t-out="link.meta"/>
+                                        </button>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="o_it_ai_chatbot_msg_meta">
+                                <span t-if="msg.created_at" t-out="msg.created_at"/>
+                                <span t-if="msg.role === 'assistant' and msg.provider_label">
+                                    · <t t-out="msg.provider_label"/>
+                                </span>
+                            </div>
+                        </div>
+                    </t>
+
+                    <div t-if="this.state.isLoading"
+                         class="o_it_ai_chatbot_msg o_it_ai_chatbot_msg_assistant">
+                        <div class="o_it_ai_chatbot_bubble o_it_ai_chatbot_typing">
+                            <span/>
+                            <span/>
+                            <span/>
+                        </div>
+                    </div>
+
+                    <div t-if="this.state.errorText" class="o_it_ai_chatbot_error" role="alert">
+                        <t t-out="this.state.errorText"/>
+                    </div>
+                </div>
+
+                <div t-if="this.state.quickPrompts.length" class="o_it_ai_chatbot_prompts">
+                    <t t-foreach="this.state.quickPrompts" t-as="prompt" t-key="prompt">
+                        <button type="button"
+                                class="o_it_ai_chatbot_prompt_btn"
+                                t-att-disabled="this.state.isLoading"
+                                t-on-click="() => this.sendQuestion(prompt)"
+                                t-out="prompt"/>
+                    </t>
+                </div>
+
+                <div class="o_it_ai_chatbot_composer">
+                    <textarea class="o_it_ai_chatbot_input"
+                              t-ref="this.inputRef"
+                              rows="2"
+                              placeholder="Hỏi về quá hạn SLA, dự án, doanh thu, HRM..."
+                              t-att-disabled="this.state.isLoading"
+                              t-att-value="this.state.inputText"
+                              t-on-input="this.onInput"
+                              t-on-change="this.onInput"
+                              t-on-keydown="this.onKeydown"/>
+                    <button type="button"
+                            class="o_it_ai_chatbot_send_btn"
+                            t-att-disabled="this.state.isLoading"
+                            t-on-click="() => this.sendQuestion()"
+                            title="Gửi câu hỏi"
+                            aria-label="Gửi câu hỏi">
+                        <i class="oi" data-icon="send" role="img" aria-hidden="true"/>
+                    </button>
+                </div>
+            </div>
+
+            <button type="button"
+                    class="o_it_ai_chatbot_launcher"
+                    t-on-click="this.toggleOpen"
+                    title="Trợ lý AI QLKH - QLCV - QLNS"
+                    aria-label="Mở Trợ lý AI">
+                <i class="oi"
+                   t-att-data-icon="this.state.isOpen ? 'close' : 'forum'"
+                   role="img"
+                   aria-hidden="true"/>
+                <span>Trợ lý AI</span>
+            </button>
+        </div>
+    </t>
+</templates>

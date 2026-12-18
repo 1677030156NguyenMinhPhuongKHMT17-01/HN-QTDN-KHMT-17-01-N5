@@ -33,3 +33,13 @@ class ResConfigSettings(models.TransientModel):
         string="Telegram chat ID",
         config_parameter="it_solution_crm.telegram_chat_id",
     )
+    it_auto_assign_leads = fields.Boolean(
+        string="Tự động phân bổ Sales đồng đều",
+        config_parameter="it_solution_crm.auto_assign_leads",
+        default=True,
+    )
+    it_auto_assign_presales = fields.Boolean(
+        string="Tự động phân bổ Presales đồng đều",
+        config_parameter="it_solution_crm.auto_assign_presales",
+        default=True,
+    )

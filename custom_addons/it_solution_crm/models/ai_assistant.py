@@ -34,6 +34,10 @@ class ItSolutionAiAssistant(models.TransientModel):
     )
     raw_json = fields.Text("JSON nghiệp vụ", readonly=True)
 
+    def _compute_display_name(self):
+        for record in self:
+            record.display_name = _("AI phân tích nhu cầu")
+
     def action_analyze(self):
         self.ensure_one()
         lead_model = self.env["crm.lead"]
@@ -71,10 +75,4 @@ class ItSolutionAiAssistant(models.TransientModel):
                 "raw_json": json.dumps(analysis, ensure_ascii=False, indent=2),
             }
         )
-        return {
-            "type": "ir.actions.act_window",
-            "res_model": self._name,
-            "res_id": self.id,
-            "view_mode": "form",
-            "target": "current",
-        }
+        return True

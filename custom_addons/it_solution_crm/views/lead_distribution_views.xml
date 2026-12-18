@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_lead_distribution_wizard_form" model="ir.ui.view">
+        <field name="name">it.lead.distribution.wizard.form</field>
+        <field name="model">it.lead.distribution.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Phân bổ khách hàng tiềm năng đồng đều">
+                <header>
+                    <button name="action_run_distribution"
+                            string="Thực hiện phân bổ đồng đều"
+                            type="object"
+                            class="oe_highlight"
+                            groups="it_solution_crm.group_it_solution_manager"/>
+                    <button name="action_recompute_all_scores"
+                            string="Chấm điểm lại toàn bộ"
+                            type="object"
+                            groups="it_solution_crm.group_it_solution_manager"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Chấm điểm tiềm năng &amp; Phân bổ đồng đều</h1>
+                        <p class="text-muted">
+                            Tự động chấm điểm khách hàng theo doanh thu, mức độ rõ nhu cầu, tiến độ tư vấn,
+                            tín hiệu AI/phiên tư vấn và chia đều tải Hạng A/B/C giữa các nhân sự phụ trách.
+                        </p>
+                    </div>
+                    <group>
+                        <group string="Cấu hình phân bổ">
+                            <field name="scope"/>
+                            <field name="strategy"/>
+                            <field name="sync_projects_tasks"/>
+                            <field name="candidate_count" readonly="1"/>
+                            <field name="assigned_count" readonly="1"/>
+                        </group>
+                        <group string="Đội ngũ nhận khách hàng">
+                            <field name="assign_sales"/>
+                            <field name="sales_user_ids"
+                                   widget="many2many_tags"
+                                   invisible="not assign_sales"
+                                   domain="[('share', '=', False)]"/>
+                            <field name="assign_presales"/>
+                            <field name="presales_user_ids"
+                                   widget="many2many_tags"
+                                   invisible="not assign_presales"
+                                   domain="[('share', '=', False)]"/>
+                        </group>
+                    </group>
+                    <group string="Kết quả thực hiện" invisible="not result_summary">
+                        <field name="result_summary" nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Bảng cân bằng tải theo nhân sự (cơ hội đang mở)">
+                        <field name="distribution_html" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_it_lead_distribution_wizard" model="ir.actions.act_window">
+        <field name="name">Phân bổ &amp; Chấm điểm khách hàng</field>
+        <field name="res_model">it.lead.distribution.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

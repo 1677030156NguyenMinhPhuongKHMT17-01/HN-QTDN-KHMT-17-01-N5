@@ -31,6 +31,16 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Chấm điểm tiềm năng &amp; Phân bổ đồng đều">
+                        <setting string="Phân bổ Sales IT tự động"
+                                 help="Tự động chia đều cơ hội mới hoặc chưa có nhân viên tư vấn theo hạng tiềm năng (A/B/C) và tải hiện tại.">
+                            <field name="it_auto_assign_leads"/>
+                        </setting>
+                        <setting string="Phân bổ Presales tự động"
+                                 help="Tự động phân công đều kỹ sư Presales cho các cơ hội chưa có người phụ trách kỹ thuật.">
+                            <field name="it_auto_assign_presales"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

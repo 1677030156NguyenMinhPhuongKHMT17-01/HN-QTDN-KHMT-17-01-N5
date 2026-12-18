@@ -1,8 +1,110 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="view_it_operation_log_tree" model="ir.ui.view"><field name="name">it.operation.log.tree</field><field name="model">it.operation.log</field><field name="arch" type="xml"><list create="false" edit="false" delete="false"><field name="occurred_at"/><field name="user_id"/><field name="employee_id"/><field name="action"/><field name="model_name"/><field name="record_name"/><field name="detail"/></list></field></record>
-    <record id="action_it_operation_log" model="ir.actions.act_window"><field name="name">Nhật ký thao tác</field><field name="res_model">it.operation.log</field><field name="view_mode">list</field></record>
-    <menuitem id="menu_qlkh_audit" name="Nhật ký thao tác" parent="menu_qlkh_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
+    <record id="view_it_operation_log_tree" model="ir.ui.view">
+        <field name="name">it.operation.log.tree</field>
+        <field name="model">it.operation.log</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false" default_order="occurred_at desc, id desc">
+                <field name="occurred_at"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="employee_id" optional="hide"/>
+                <field
+                    name="action"
+                    widget="badge"
+                    decoration-success="action in ('create', 'complete')"
+                    decoration-info="action == 'state'"
+                    decoration-warning="action == 'update'"
+                    decoration-muted="action == 'message'"
+                />
+                <field name="model_label" optional="show"/>
+                <field name="model_name" optional="hide"/>
+                <field name="record_name"/>
+                <field name="detail_summary"/>
+                <field name="detail" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_operation_log_form" model="ir.ui.view">
+        <field name="name">it.operation.log.form</field>
+        <field name="model">it.operation.log</field>
+        <field name="arch" type="xml">
+            <form string="Chi tiết nhật ký thao tác" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <span class="badge text-bg-secondary mb-1">
+                            <field name="action" readonly="1"/>
+                        </span>
+                        <h1>
+                            <field name="record_name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin thao tác">
+                            <field name="occurred_at" readonly="1"/>
+                            <field name="user_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="employee_id" readonly="1"/>
+                        </group>
+                        <group string="Đối tượng nghiệp vụ">
+                            <field name="model_label" readonly="1"/>
+                            <field name="model_name" readonly="1"/>
+                            <field name="record_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tóm tắt dễ đọc">
+                            <field name="detail_summary" readonly="1"/>
+                        </page>
+                        <page string="Dữ liệu kỹ thuật (JSON)">
+                            <field name="detail" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_it_operation_log_search" model="ir.ui.view">
+        <field name="name">it.operation.log.search</field>
+        <field name="model">it.operation.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="record_name"/>
+                <field name="user_id"/>
+                <field name="employee_id"/>
+                <field name="model_name"/>
+                <field name="detail"/>
+                <filter string="Tạo mới" name="filter_create" domain="[('action', '=', 'create')]"/>
+                <filter string="Cập nhật" name="filter_update" domain="[('action', '=', 'update')]"/>
+                <filter string="Chuyển trạng thái" name="filter_state" domain="[('action', '=', 'state')]"/>
+                <filter string="Hoàn thành" name="filter_complete" domain="[('action', '=', 'complete')]"/>
+                <filter string="Ghi chú/trao đổi" name="filter_message" domain="[('action', '=', 'message')]"/>
+                <separator/>
+                <filter string="Cơ hội QLKH" name="filter_lead" domain="[('model_name', '=', 'crm.lead')]"/>
+                <filter string="Phiên tư vấn" name="filter_session" domain="[('model_name', '=', 'it.consultation.session')]"/>
+                <filter string="Công việc kỹ thuật" name="filter_task" domain="[('model_name', '=', 'project.task')]"/>
+                <group>
+                    <filter string="Loại thao tác" name="group_action" context="{'group_by': 'action'}"/>
+                    <filter string="Mô hình" name="group_model" context="{'group_by': 'model_name'}"/>
+                    <filter string="Người thao tác" name="group_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Ngày thao tác" name="group_day" context="{'group_by': 'occurred_at:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_it_operation_log" model="ir.actions.act_window">
+        <field name="name">Nhật ký thao tác</field>
+        <field name="res_model">it.operation.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_it_operation_log_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có nhật ký thao tác</p>
+            <p>Mọi thao tác tạo mới, chuyển trạng thái và phân bổ khách hàng sẽ được ghi nhận tại đây.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_qlkh_audit" name="Nhật ký" parent="menu_qlkh_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
     <menuitem id="menu_qlcv_audit" name="Nhật ký thao tác" parent="menu_qlcv_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
     <record id="menu_qlkh_audit" model="ir.ui.menu">
         <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>

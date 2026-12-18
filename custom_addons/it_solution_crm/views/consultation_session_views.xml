@@ -4,10 +4,18 @@
         <field name="name">it.consultation.session.tree</field>
         <field name="model">it.consultation.session</field>
         <field name="arch" type="xml">
-            <list decoration-success="outcome == 'successful'" decoration-warning="outcome == 'followup'">
-                <field name="name"/><field name="consulted_at"/><field name="partner_id"/><field name="lead_id"/>
-                <field name="consultant_user_id"/><field name="employee_id"/><field name="channel"/><field name="outcome"/>
-                <field name="purchase_outcome"/><field name="customer_rating"/><field name="state"/>
+            <list default_order="consulted_at desc, id desc" decoration-success="outcome == 'successful'" decoration-warning="outcome == 'followup'">
+                <field name="name"/>
+                <field name="consulted_at"/>
+                <field name="partner_id"/>
+                <field name="lead_id" optional="show"/>
+                <field name="consultant_user_id" widget="many2one_avatar_user"/>
+                <field name="employee_id" optional="hide"/>
+                <field name="channel" widget="badge" optional="show"/>
+                <field name="outcome" widget="badge" decoration-success="outcome == 'successful'" decoration-warning="outcome == 'followup'" decoration-danger="outcome in ('unsuitable', 'no_response')"/>
+                <field name="purchase_outcome" widget="badge" decoration-success="purchase_outcome == 'ordered'" decoration-warning="purchase_outcome == 'not_ordered'" decoration-danger="purchase_outcome == 'rejected'"/>
+                <field name="customer_rating" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'" decoration-muted="state == 'cancelled'"/>
             </list>
         </field>
     </record>
@@ -57,7 +65,7 @@
     </record>
     <record id="view_it_consultation_session_graph" model="ir.ui.view">
         <field name="name">it.consultation.session.graph</field><field name="model">it.consultation.session</field>
-        <field name="arch" type="xml"><graph string="Hiệu quả tư vấn theo nhân viên" type="bar"><field name="consultant_user_id"/><field name="id" type="measure"/></graph></field>
+        <field name="arch" type="xml"><graph string="Hiệu quả tư vấn theo nhân viên" type="bar"><field name="consultant_user_id"/></graph></field>
     </record>
     <record id="view_it_consultation_performance_graph" model="ir.ui.view">
         <field name="name">it.consultation.session.performance.graph</field>

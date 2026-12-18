@@ -6,3 +6,4 @@ from . import ai_chat
 from . import consultation_session
 from . import operation_log
 from . import project_project
+from . import lead_distribution_wizard
