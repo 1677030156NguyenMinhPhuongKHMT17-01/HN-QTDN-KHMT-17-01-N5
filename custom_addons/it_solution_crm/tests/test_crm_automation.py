@@ -837,6 +837,120 @@ class TestCrmAutomation(TransactionCase):
         )
         self.assertEqual(menu_crm_report.parent_id, menu_reports)
 
+    def test_ui_ux_pro_max_views_and_log_display_name(self):
+        lead = self._create_lead()
+        log_model = self.env["it.operation.log"]
+        self.assertEqual(log_model._rec_name, "record_name")
+
+        log_model.log(lead, "update", {"access_token": False, "stage_id": 1})
+        latest_log = log_model.search(
+            [("model_name", "=", "crm.lead"), ("record_id", "=", lead.id)],
+            order="id desc",
+            limit=1,
+        )
+        self.assertEqual(latest_log.display_name, latest_log.record_name)
+        self.assertIn("Mã truy cập portal: Trống", latest_log.detail_summary)
+        self.assertIn("Giai đoạn Kanban: 1", latest_log.detail_summary)
+
+        wizard = self.env["it.lead.distribution.wizard"].create({})
+        self.assertIn("table-responsive", wizard.distribution_html)
+        self.assertIn("bg-danger-subtle", wizard.distribution_html)
+
+        chat = self.env["it.solution.ai.chat"].create({"question": "Tiến độ dự án IT?"})
+        chat.action_ask()
+        self.assertIn("o_it_ai_chat_msg_user", chat.conversation_html)
+        self.assertIn("o_it_ai_chat_msg_bot", chat.conversation_html)
+
+        view_specs = [
+            ("nhan_vien", "kanban"),
+            ("nhan_vien", "form"),
+            ("don_vi", "form"),
+            ("chuc_vu", "form"),
+            ("chung_chi_bang_cap", "form"),
+            ("lich_su_cong_tac", "form"),
+            ("danh_sach_chung_chi_bang_cap", "form"),
+            ("it.solution.ai.assistant", "form"),
+            ("it.solution.ai.chat", "form"),
+            ("it.lead.distribution.wizard", "form"),
+            ("it.operation.log", "form"),
+            ("crm.lead", "form"),
+            ("project.task", "form"),
+        ]
+        for model_name, view_type in view_specs:
+            rendered = self.env[model_name].get_view(view_type=view_type)
+            self.assertIn("arch", rendered)
+
+    def test_qlcv_and_qlns_dashboards_and_menus(self):
+        base_user = self.env.ref("base.group_user")
+        presales_group = self.env.ref("it_solution_crm.group_it_solution_presales")
+        presales_a = self.env["res.users"].create(
+            {
+                "name": "Presales Dash A",
+                "login": "presales.dash.a@test.local",
+                "group_ids": [(6, 0, [base_user.id, presales_group.id])],
+            }
+        )
+        presales_b = self.env["res.users"].create(
+            {
+                "name": "Presales Dash B",
+                "login": "presales.dash.b@test.local",
+                "group_ids": [(6, 0, [base_user.id, presales_group.id])],
+            }
+        )
+        task_a = self.env["project.task"].create(
+            {
+                "name": "Khảo sát riêng Presales A",
+                "it_task_kind": "site_survey",
+                "user_ids": [(6, 0, [presales_a.id])],
+            }
+        )
+        task_b = self.env["project.task"].create(
+            {
+                "name": "Khảo sát riêng Presales B",
+                "it_task_kind": "solution_design",
+                "user_ids": [(6, 0, [presales_b.id])],
+            }
+        )
+
+        qlcv_mgr = self.env["project.task"]._get_qlcv_dashboard_summary()
+        self.assertTrue(qlcv_mgr["user"]["is_manager"])
+        self.assertGreaterEqual(qlcv_mgr["kpis"]["open_tasks"], 2)
+        self.assertEqual(len(qlcv_mgr["sla_breakdown"]), 4)
+        self.assertEqual(len(qlcv_mgr["kind_breakdown"]), 8)
+
+        qlcv_a = self.env["project.task"].with_user(presales_a)._get_qlcv_dashboard_summary()
+        self.assertFalse(qlcv_a["user"]["is_manager"])
+        task_ids_a = [row["id"] for row in qlcv_a["priority_tasks"]]
+        self.assertIn(task_a.id, task_ids_a)
+        self.assertNotIn(task_b.id, task_ids_a)
+        self.assertEqual(len(qlcv_a["assignee_workload"]), 1)
+
+        qlns = self.env["crm.lead"]._get_qlns_dashboard_summary()
+        self.assertGreaterEqual(qlns["kpis"]["employee_total"], 100)
+        self.assertGreaterEqual(qlns["kpis"]["unit_total"], 1)
+        self.assertTrue(qlns["linked_employees"])
+
+        menu_qlcv_overview = self.env.ref("it_solution_crm.menu_qlcv_overview")
+        menu_qlns_overview = self.env.ref("it_solution_crm.menu_qlns_overview")
+        menu_qlcv_tasks_group = self.env.ref("it_solution_crm.menu_qlcv_tasks_group")
+        menu_qlns_records_group = self.env.ref("it_solution_crm.menu_qlns_records_group")
+        self.assertEqual(
+            menu_qlcv_overview.action,
+            self.env.ref("it_solution_crm.action_it_solution_qlcv_dashboard"),
+        )
+        self.assertEqual(
+            menu_qlns_overview.action,
+            self.env.ref("it_solution_crm.action_it_solution_qlns_dashboard"),
+        )
+        self.assertEqual(
+            self.env.ref("it_solution_crm.menu_qlcv_tasks").parent_id,
+            menu_qlcv_tasks_group,
+        )
+        self.assertEqual(
+            self.env.ref("nhan_su.menu_lich_su_cong_tac").parent_id,
+            menu_qlns_records_group,
+        )
+
 
 
 

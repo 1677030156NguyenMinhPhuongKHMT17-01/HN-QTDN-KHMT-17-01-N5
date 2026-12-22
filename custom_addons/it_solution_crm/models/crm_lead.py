@@ -2284,3 +2284,151 @@ class CrmLead(models.Model):
             "top_leads": top_leads,
             "priority_tasks": priority_tasks,
         }
+
+    @api.model
+    def _get_qlns_dashboard_summary(self):
+        """Return RBAC-safe HR directory & competency summary for the QLNS workspace."""
+        user = self.env.user
+        Employee = self.env["nhan_vien"]
+        Unit = self.env["don_vi"]
+        Position = self.env["chuc_vu"]
+        History = self.env["lich_su_cong_tac"]
+        CertRecord = self.env["danh_sach_chung_chi_bang_cap"]
+        CertType = self.env["chung_chi_bang_cap"]
+
+        can_read_employee = Employee.has_access("read")
+        can_read_unit = Unit.has_access("read")
+        can_read_position = Position.has_access("read")
+        can_read_history = History.has_access("read")
+        can_read_cert = CertRecord.has_access("read")
+
+        employees = Employee.search([]) if can_read_employee else Employee.browse()
+        linked_employees_recs = employees.filtered(lambda emp: emp.user_id)
+        emp_total = len(employees)
+        linked_total = len(linked_employees_recs)
+        linked_pct = round(100.0 * linked_total / emp_total, 1) if emp_total else 0.0
+
+        unit_total = Unit.search_count([]) if can_read_unit else 0
+        position_total = Position.search_count([]) if can_read_position else 0
+        histories = History.search([]) if can_read_history else History.browse()
+        cert_records = CertRecord.search([]) if can_read_cert else CertRecord.browse()
+        cert_types_total = CertType.search_count([]) if CertType.has_access("read") else 0
+
+        # Unit breakdown from work histories
+        unit_counts = {}
+        for rec in histories:
+            if rec.don_vi_id:
+                uid = rec.don_vi_id.id
+                if uid not in unit_counts:
+                    unit_counts[uid] = {
+                        "id": uid,
+                        "label": rec.don_vi_id.ten_don_vi or rec.don_vi_id.ma_don_vi or _("Khác"),
+                        "count": 0,
+                    }
+                unit_counts[uid]["count"] += 1
+        unit_sorted = sorted(unit_counts.values(), key=lambda x: (-x["count"], x["id"]))[:8]
+        max_unit = max([x["count"] for x in unit_sorted] or [0])
+        hist_total = len(histories)
+        unit_breakdown = [
+            {
+                **row,
+                "share_pct": round(100.0 * row["count"] / hist_total, 1) if hist_total else 0.0,
+                "pct": round(100.0 * row["count"] / max_unit, 1) if max_unit else 0.0,
+            }
+            for row in unit_sorted
+        ]
+
+        # Certificate breakdown
+        cert_counts = {}
+        for rec in cert_records:
+            if rec.chung_chi_bang_cap_id:
+                cid = rec.chung_chi_bang_cap_id.id
+                if cid not in cert_counts:
+                    cert_counts[cid] = {
+                        "id": cid,
+                        "label": rec.chung_chi_bang_cap_id.ten_chung_chi_bang_cap or _("Khác"),
+                        "count": 0,
+                    }
+                cert_counts[cid]["count"] += 1
+        cert_sorted = sorted(cert_counts.values(), key=lambda x: (-x["count"], x["id"]))[:8]
+        max_cert = max([x["count"] for x in cert_sorted] or [0])
+        cert_total = len(cert_records)
+        cert_breakdown = [
+            {
+                **row,
+                "share_pct": round(100.0 * row["count"] / cert_total, 1) if cert_total else 0.0,
+                "pct": round(100.0 * row["count"] / max_cert, 1) if max_cert else 0.0,
+            }
+            for row in cert_sorted
+        ]
+
+        # Hometown distribution
+        hometown_counts = {}
+        for emp in employees:
+            town = (emp.que_quan or "").strip() or _("Chưa cập nhật")
+            hometown_counts[town] = hometown_counts.get(town, 0) + 1
+        hometown_sorted = sorted(
+            [{"label": k, "count": v} for k, v in hometown_counts.items()],
+            key=lambda x: (-x["count"], x["label"]),
+        )[:8]
+        max_town = max([x["count"] for x in hometown_sorted] or [0])
+        hometown_breakdown = [
+            {
+                **row,
+                "share_pct": round(100.0 * row["count"] / emp_total, 1) if emp_total else 0.0,
+                "pct": round(100.0 * row["count"] / max_town, 1) if max_town else 0.0,
+            }
+            for row in hometown_sorted
+        ]
+
+        linked_employees = [
+            {
+                "id": emp.id,
+                "name": emp.ho_va_ten,
+                "code": emp.ma_dinh_danh,
+                "user_name": emp.user_id.name or "",
+                "email": emp.email or "",
+                "hometown": emp.que_quan or _("Chưa cập nhật"),
+            }
+            for emp in linked_employees_recs[:8]
+        ]
+
+        recent_recs = employees.sorted(key=lambda e: -e.id)[:6]
+        recent_employees = [
+            {
+                "id": emp.id,
+                "name": emp.ho_va_ten,
+                "code": emp.ma_dinh_danh,
+                "email": emp.email or "",
+                "phone": emp.so_dien_thoai or "",
+                "hometown": emp.que_quan or _("Chưa cập nhật"),
+                "has_user": bool(emp.user_id),
+            }
+            for emp in recent_recs
+        ]
+
+        return {
+            "user": {
+                "name": user.name,
+                "can_read_employee": can_read_employee,
+                "can_read_unit": can_read_unit,
+                "can_read_position": can_read_position,
+                "can_read_history": can_read_history,
+                "can_read_cert": can_read_cert,
+            },
+            "kpis": {
+                "employee_total": emp_total,
+                "linked_account_total": linked_total,
+                "linked_pct": linked_pct,
+                "unit_total": unit_total,
+                "position_total": position_total,
+                "history_total": hist_total,
+                "cert_record_total": cert_total,
+                "cert_type_total": cert_types_total,
+            },
+            "unit_breakdown": unit_breakdown,
+            "cert_breakdown": cert_breakdown,
+            "hometown_breakdown": hometown_breakdown,
+            "linked_employees": linked_employees,
+            "recent_employees": recent_employees,
+        }

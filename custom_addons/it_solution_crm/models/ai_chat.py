@@ -913,10 +913,10 @@ class ItSolutionAiChat(models.TransientModel):
 
         history = Markup(self.conversation_html or "")
         history += Markup(
-            '<div class="alert alert-secondary"><b>Bạn:</b> %s</div>'
+            '<div class="o_it_ai_chat_msg_user"><b>Bạn:</b> %s</div>'
         ) % escape(question)
         history += Markup(
-            '<div class="alert alert-info"><b>Trợ lý:</b> %s</div>'
+            '<div class="o_it_ai_chat_msg_bot"><b>Trợ lý:</b> %s</div>'
         ) % Markup(answer)
         self.write(
             {

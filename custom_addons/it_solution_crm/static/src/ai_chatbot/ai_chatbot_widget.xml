@@ -3,17 +3,20 @@
     <t t-name="it_solution_crm.AiChatbotWidget">
         <div t-if="this.isVisible" class="o_it_ai_chatbot d-print-none">
             <div t-if="this.state.isOpen"
+                 id="o_it_ai_chatbot_dialog"
                  class="o_it_ai_chatbot_panel shadow-lg"
                  t-att-class="{ 'o_it_ai_chatbot_panel_expanded': this.state.isExpanded }"
                  role="dialog"
-                 aria-label="Trợ lý AI QLKH - QLCV - QLNS">
+                 aria-modal="false"
+                 aria-labelledby="o_it_ai_chatbot_heading"
+                 t-on-keydown="this.onDialogKeydown">
                 <div class="o_it_ai_chatbot_header">
                     <div class="o_it_ai_chatbot_title_wrap">
                         <span class="o_it_ai_chatbot_avatar">
                             <i class="oi" data-icon="forum" role="img" aria-hidden="true"/>
                         </span>
                         <div class="o_it_ai_chatbot_title_text">
-                            <div class="o_it_ai_chatbot_title">Trợ lý AI nội bộ</div>
+                            <div id="o_it_ai_chatbot_heading" class="o_it_ai_chatbot_title">Trợ lý AI nội bộ</div>
                             <div class="o_it_ai_chatbot_subtitle">
                                 QLKH · QLCV · QLNS
                                 <span class="o_it_ai_chatbot_mode_badge"
@@ -50,7 +53,7 @@
                         </button>
                         <button type="button"
                                 class="o_it_ai_chatbot_icon_btn"
-                                t-on-click="this.closePanel"
+                                t-on-click="() => this.closePanel(true)"
                                 title="Đóng"
                                 aria-label="Đóng Trợ lý AI">
                             <i class="oi" data-icon="close" role="img" aria-hidden="true"/>
@@ -58,7 +61,11 @@
                     </div>
                 </div>
 
-                <div class="o_it_ai_chatbot_messages" t-ref="this.messagesRef">
+                <div class="o_it_ai_chatbot_messages"
+                     t-ref="this.messagesRef"
+                     role="log"
+                     aria-live="polite"
+                     aria-relevant="additions text">
                     <div t-if="!this.state.messages.length and !this.state.isLoading"
                          class="o_it_ai_chatbot_welcome">
                         <div class="o_it_ai_chatbot_welcome_title">
@@ -102,7 +109,9 @@
                     </t>
 
                     <div t-if="this.state.isLoading"
-                         class="o_it_ai_chatbot_msg o_it_ai_chatbot_msg_assistant">
+                         class="o_it_ai_chatbot_msg o_it_ai_chatbot_msg_assistant"
+                         role="status"
+                         aria-label="Trợ lý AI đang soạn phản hồi">
                         <div class="o_it_ai_chatbot_bubble o_it_ai_chatbot_typing">
                             <span/>
                             <span/>
@@ -129,6 +138,7 @@
                     <textarea class="o_it_ai_chatbot_input"
                               t-ref="this.inputRef"
                               rows="2"
+                              aria-label="Nhập câu hỏi cho Trợ lý AI"
                               placeholder="Hỏi về quá hạn SLA, dự án, doanh thu, HRM..."
                               t-att-disabled="this.state.isLoading"
                               t-att-value="this.state.inputText"
@@ -147,10 +157,13 @@
             </div>
 
             <button type="button"
+                    t-ref="this.launcherRef"
                     class="o_it_ai_chatbot_launcher"
                     t-on-click="this.toggleOpen"
+                    t-att-aria-expanded="this.state.isOpen ? 'true' : 'false'"
+                    aria-controls="o_it_ai_chatbot_dialog"
                     title="Trợ lý AI QLKH - QLCV - QLNS"
-                    aria-label="Mở Trợ lý AI">
+                    t-att-aria-label="this.state.isOpen ? 'Đóng Trợ lý AI' : 'Mở Trợ lý AI'">
                 <i class="oi"
                    t-att-data-icon="this.state.isOpen ? 'close' : 'forum'"
                    role="img"

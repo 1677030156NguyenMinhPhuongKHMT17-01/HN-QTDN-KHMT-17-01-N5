@@ -7,6 +7,7 @@ class ItOperationLog(models.Model):
     _name = "it.operation.log"
     _description = "Nhật ký thao tác nghiệp vụ phòng tư vấn IT"
     _order = "occurred_at desc, id desc"
+    _rec_name = "record_name"
 
     occurred_at = fields.Datetime("Thời điểm", required=True, readonly=True, default=fields.Datetime.now)
     user_id = fields.Many2one("res.users", "Người thao tác", required=True, readonly=True)
@@ -60,6 +61,16 @@ class ItOperationLog(models.Model):
         "ai_provider_status": "AI API",
         "customer_rating": "Đánh giá",
         "probability": "Xác suất (%)",
+        "access_token": "Mã truy cập portal",
+        "stage_id": "Giai đoạn Kanban",
+        "user_ids": "Người phụ trách",
+        "date_deadline": "Hạn hoàn thành",
+        "partner_id": "Khách hàng",
+        "project_id": "Dự án",
+        "priority": "Mức ưu tiên",
+        "active": "Hiệu lực",
+        "kanban_state": "Trạng thái thẻ",
+        "sequence": "Thứ tự",
     }
 
     _STATIC_VALUE_LABELS = {
@@ -199,8 +210,11 @@ class ItOperationLog(models.Model):
                 elif key == "solution_summary" and value:
                     val_text = "Đã cập nhật"
                 elif isinstance(value, bool):
-                    val_text = "Đã bật" if value else "Tắt"
-                elif value in (False, None, ""):
+                    if value is False and key != "sla_alerted" and key != "active":
+                        val_text = "Trống"
+                    else:
+                        val_text = "Đã bật" if value else "Tắt"
+                elif value is None or value == "":
                     val_text = "Trống"
                 else:
                     text = str(value).strip().replace("\n", " ")

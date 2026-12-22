@@ -9,23 +9,37 @@
                     <button name="action_analyze" string="AI phân tích nhu cầu" type="object" class="btn-primary"/>
                 </header>
                 <sheet>
+                    <div class="oe_title">
+                        <h1>AI phân tích nhu cầu khách hàng</h1>
+                        <p class="text-muted">
+                            Trích xuất nhóm giải pháp IT, yêu cầu khảo sát và gợi ý phương án kỹ thuật từ ghi chú trao đổi.
+                        </p>
+                    </div>
                     <group string="Dữ liệu đầu vào">
-                        <field name="customer_note" placeholder="Dán nội dung gọi điện, email hoặc trao đổi với khách hàng..."/>
+                        <field name="customer_note" nolabel="1" placeholder="Dán nội dung gọi điện, email hoặc trao đổi với khách hàng..."/>
                     </group>
-                    <group string="Kết quả nghiệp vụ">
+                    <group string="Tổng hợp phân tích" invisible="not solution_type">
                         <group>
-                            <field name="solution_type"/>
+                            <field name="solution_type" widget="badge"/>
                             <field name="site_survey_required"/>
-                            <field name="confidence"/>
-                            <field name="provider_status"/>
                         </group>
                         <group>
-                            <field name="result_summary" nolabel="1"/>
+                            <field name="confidence" widget="percentage"/>
+                            <field name="provider_status"
+                                   widget="badge"
+                                   decoration-success="provider_status == 'success'"
+                                   decoration-info="provider_status == 'fallback'"
+                                   decoration-warning="provider_status == 'failed'"/>
                         </group>
                     </group>
-                    <group string="JSON để chứng minh AI/API mức 3" invisible="not raw_json">
-                        <field name="raw_json" nolabel="1"/>
-                    </group>
+                    <notebook invisible="not result_summary and not raw_json">
+                        <page string="Kết quả phân tích" name="analysis_result">
+                            <field name="result_summary" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="Dữ liệu kỹ thuật (JSON)" name="raw_json_tab" invisible="not raw_json">
+                            <field name="raw_json" nolabel="1" readonly="1"/>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

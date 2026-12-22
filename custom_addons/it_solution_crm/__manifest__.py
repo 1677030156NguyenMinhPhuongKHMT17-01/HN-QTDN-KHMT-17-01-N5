@@ -30,8 +30,12 @@
         "demo/demo_data.xml",
     ],
     "assets": {
+        "web._assets_primary_variables": [
+            ("prepend", "it_solution_crm/static/src/theme/primary_variables.scss"),
+        ],
         "web.assets_backend": [
-            "it_solution_crm/static/src/theme/**/*",
+            "it_solution_crm/static/src/theme/it_solution_theme.scss",
+            "it_solution_crm/static/src/navbar/**/*",
             "it_solution_crm/static/src/dashboard/**/*",
             "it_solution_crm/static/src/ai_chatbot/**/*",
         ],

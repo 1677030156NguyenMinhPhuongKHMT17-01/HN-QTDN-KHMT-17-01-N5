@@ -10,6 +10,7 @@ export class AiChatbotWidget extends Component {
 
     messagesRef = signal.ref();
     inputRef = signal.ref();
+    launcherRef = signal.ref();
 
     setup() {
         this.action = useService("action");
@@ -86,8 +87,21 @@ export class AiChatbotWidget extends Component {
         }
     }
 
-    closePanel() {
+    closePanel(restoreFocus = false) {
         this.state.isOpen = false;
+        if (restoreFocus) {
+            setTimeout(() => {
+                this.launcherRef()?.focus();
+            }, 0);
+        }
+    }
+
+    onDialogKeydown(ev) {
+        if (ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.closePanel(true);
+        }
     }
 
     toggleExpanded() {
@@ -104,7 +118,9 @@ export class AiChatbotWidget extends Component {
             ev.preventDefault();
             this.sendQuestion();
         } else if (ev.key === "Escape") {
-            this.closePanel();
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.closePanel(true);
         }
     }
 

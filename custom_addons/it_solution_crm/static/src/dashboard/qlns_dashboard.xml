@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="it_solution_crm.QlnsDashboard">
+        <div class="o_action o_it_dashboard overflow-auto h-100">
+            <div class="o_it_dashboard_shell">
+                <div class="o_it_dashboard_hero">
+                    <div class="o_it_dashboard_hero_copy">
+                        <div class="o_it_dashboard_eyebrow">
+                            <span class="o_it_dashboard_live_dot" aria-hidden="true"/>
+                            <span>Quản lý nhân sự · Danh bạ &amp; Năng lực HRM</span>
+                            <span t-if="this.state.lastUpdated" class="o_it_dashboard_timestamp">
+                                · Cập nhật <t t-out="this.state.lastUpdated"/>
+                            </span>
+                        </div>
+                        <h1 class="o_it_dashboard_title">
+                            Tổng quan Nhân sự &amp; Chứng chỉ CNTT
+                        </h1>
+                        <p class="o_it_dashboard_subtitle" t-if="this.state.data">
+                            Xin chào <strong t-out="this.state.data.user.name"/> ·
+                            Quản lý tập trung hồ sơ nhân sự, lịch sử công tác, chứng chỉ và liên kết tài khoản QLKH - QLCV
+                        </p>
+                    </div>
+                    <div class="o_it_dashboard_hero_actions">
+                        <button t-if="this.state.data and this.state.data.user.can_read_employee"
+                                type="button"
+                                class="btn o_it_dashboard_btn_primary"
+                                t-on-click="() => this.openActionXmlId('nhan_su.action_nhan_vien')">
+                            <i class="oi" data-icon="person" role="img" aria-hidden="true"/>
+                            <span>Danh bạ nhân viên</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_history"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('nhan_su.action_lich_su_cong_tac')">
+                            <i class="oi" data-icon="business" role="img" aria-hidden="true"/>
+                            <span>Lịch sử công tác</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_dashboard_btn_ghost"
+                                t-att-disabled="this.state.loading"
+                                t-on-click="this.refreshDashboard"
+                                title="Làm mới dữ liệu"
+                                aria-label="Làm mới bảng điều khiển Nhân sự">
+                            <i class="oi"
+                               t-att-class="{ 'oi-spin': this.state.loading }"
+                               data-icon="refresh"
+                               role="img"
+                               aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="this.state.error"
+                     class="alert alert-danger d-flex align-items-center justify-content-between mb-3"
+                     role="alert">
+                    <span t-out="this.state.error"/>
+                    <button type="button" class="btn btn-sm btn-outline-danger" t-on-click="this.refreshDashboard">
+                        Thử lại
+                    </button>
+                </div>
+
+                <div t-if="this.state.loading and !this.state.data"
+                     class="o_it_dashboard_skeleton_wrap"
+                     role="status"
+                     aria-busy="true"
+                     aria-label="Đang tải dữ liệu Nhân sự">
+                    <div class="o_it_dashboard_kpi_grid">
+                        <div class="o_it_dashboard_skeleton_kpi" aria-hidden="true"/>
+                        <div class="o_it_dashboard_skeleton_kpi" aria-hidden="true"/>
+                        <div class="o_it_dashboard_skeleton_kpi" aria-hidden="true"/>
+                        <div class="o_it_dashboard_skeleton_kpi" aria-hidden="true"/>
+                        <div class="o_it_dashboard_skeleton_kpi" aria-hidden="true"/>
+                        <div class="o_it_dashboard_skeleton_kpi" aria-hidden="true"/>
+                    </div>
+                    <div class="o_it_dashboard_main_grid">
+                        <div class="o_it_dashboard_skeleton_panel" aria-hidden="true"/>
+                        <div class="o_it_dashboard_skeleton_panel" aria-hidden="true"/>
+                    </div>
+                </div>
+
+                <t t-if="this.state.data">
+                    <div class="o_it_dashboard_kpi_grid">
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-att-disabled="!this.state.data.user.can_read_employee"
+                                t-on-click="() => this.openActionXmlId('nhan_su.action_nhan_vien')">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Tổng nhân sự HRM</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_ocean">
+                                    <i class="oi" data-icon="person" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.employee_total)"/>
+                            <div class="o_it_dashboard_kpi_progress" aria-hidden="true">
+                                <div class="o_it_dashboard_kpi_progress_fill is-ocean" style="width: 100%"/>
+                            </div>
+                            <div class="o_it_dashboard_kpi_meta_row">
+                                <span class="o_it_dashboard_kpi_meta">Hồ sơ đang hoạt động</span>
+                                <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-att-disabled="!this.state.data.user.can_read_employee"
+                                t-on-click="() => this.openEmployeesByDomain('Nhân sự gắn tài khoản Odoo', [['user_id', '!=', false]])">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Đã gắn tài khoản Odoo</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_emerald">
+                                    <i class="oi" data-icon="check_circle" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.linked_account_total)"/>
+                            <div class="o_it_dashboard_kpi_progress" aria-hidden="true">
+                                <div class="o_it_dashboard_kpi_progress_fill is-emerald" t-att-style="'width: ' + Math.min(100, this.state.data.kpis.linked_pct || 0) + '%'"/>
+                            </div>
+                            <div class="o_it_dashboard_kpi_meta_row">
+                                <span class="o_it_dashboard_kpi_meta">
+                                    Chiếm <strong t-out="this.state.data.kpis.linked_pct"/>% nhân sự vận hành
+                                </span>
+                                <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-att-disabled="!this.state.data.user.can_read_unit"
+                                t-on-click="() => this.openActionXmlId('nhan_su.action_don_vi')">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Đơn vị / Phòng ban</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_cyan">
+                                    <i class="oi" data-icon="business" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.unit_total)"/>
+                            <div class="o_it_dashboard_kpi_progress" aria-hidden="true">
+                                <div class="o_it_dashboard_kpi_progress_fill is-cyan" style="width: 100%"/>
+                            </div>
+                            <div class="o_it_dashboard_kpi_meta_row">
+                                <span class="o_it_dashboard_kpi_meta">Cơ cấu tổ chức hiện hành</span>
+                                <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-att-disabled="!this.state.data.user.can_read_position"
+                                t-on-click="() => this.openActionXmlId('nhan_su.action_chuc_vu')">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Chức danh / Chức vụ</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_amber">
+                                    <i class="oi" data-icon="star" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.position_total)"/>
+                            <div class="o_it_dashboard_kpi_progress" aria-hidden="true">
+                                <div class="o_it_dashboard_kpi_progress_fill is-amber" style="width: 100%"/>
+                            </div>
+                            <div class="o_it_dashboard_kpi_meta_row">
+                                <span class="o_it_dashboard_kpi_meta">Vị trí chuyên môn &amp; quản lý</span>
+                                <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-att-disabled="!this.state.data.user.can_read_history"
+                                t-on-click="() => this.openActionXmlId('nhan_su.action_lich_su_cong_tac')">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Lượt lịch sử công tác</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_ocean">
+                                    <i class="oi" data-icon="bar_chart" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.history_total)"/>
+                            <div class="o_it_dashboard_kpi_progress" aria-hidden="true">
+                                <div class="o_it_dashboard_kpi_progress_fill is-ocean" style="width: 100%"/>
+                            </div>
+                            <div class="o_it_dashboard_kpi_meta_row">
+                                <span class="o_it_dashboard_kpi_meta">Bổ nhiệm &amp; kiêm nhiệm</span>
+                                <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="o_it_dashboard_kpi_card"
+                                t-att-disabled="!this.state.data.user.can_read_cert"
+                                t-on-click="() => this.openActionXmlId('nhan_su.action_danh_sach_chung_chi_bang_cap')">
+                            <div class="o_it_dashboard_kpi_head">
+                                <span class="o_it_dashboard_kpi_label">Chứng chỉ đã cấp</span>
+                                <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_emerald">
+                                    <i class="oi" data-icon="assignment" role="img" aria-hidden="true"/>
+                                </span>
+                            </div>
+                            <div class="o_it_dashboard_kpi_val" t-out="this.formatNumber(this.state.data.kpis.cert_record_total)"/>
+                            <div class="o_it_dashboard_kpi_progress" aria-hidden="true">
+                                <div class="o_it_dashboard_kpi_progress_fill is-emerald" style="width: 100%"/>
+                            </div>
+                            <div class="o_it_dashboard_kpi_meta_row">
+                                <span class="o_it_dashboard_kpi_meta">
+                                    Thuộc <strong t-out="this.formatNumber(this.state.data.kpis.cert_type_total)"/> nhóm chứng chỉ
+                                </span>
+                                <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="o_it_dashboard_main_grid">
+                        <section class="o_it_dashboard_panel">
+                            <div class="o_it_dashboard_panel_head">
+                                <div>
+                                    <h2 class="o_it_dashboard_panel_title">Cơ cấu Nhân sự &amp; Chứng chỉ</h2>
+                                    <p class="o_it_dashboard_panel_sub">Thống kê phân bổ theo đơn vị, năng lực chuyên môn và khu vực</p>
+                                </div>
+                                <div class="o_it_dashboard_tabs" role="tablist" aria-label="Chế độ thống kê nhân sự">
+                                    <button type="button"
+                                            role="tab"
+                                            t-att-aria-selected="this.state.activeDimTab === 'unit' ? 'true' : 'false'"
+                                            class="o_it_dashboard_tab"
+                                            t-att-class="{ 'is-active': this.state.activeDimTab === 'unit' }"
+                                            t-on-click="() => this.setDimTab('unit')">
+                                        Đơn vị
+                                    </button>
+                                    <button type="button"
+                                            role="tab"
+                                            t-att-aria-selected="this.state.activeDimTab === 'cert' ? 'true' : 'false'"
+                                            class="o_it_dashboard_tab"
+                                            t-att-class="{ 'is-active': this.state.activeDimTab === 'cert' }"
+                                            t-on-click="() => this.setDimTab('cert')">
+                                        Chứng chỉ
+                                    </button>
+                                    <button type="button"
+                                            role="tab"
+                                            t-att-aria-selected="this.state.activeDimTab === 'hometown' ? 'true' : 'false'"
+                                            class="o_it_dashboard_tab"
+                                            t-att-class="{ 'is-active': this.state.activeDimTab === 'hometown' }"
+                                            t-on-click="() => this.setDimTab('hometown')">
+                                        Khu vực
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div t-if="!this.activeDimRows.length" class="o_it_dashboard_empty">
+                                Chưa có dữ liệu thống kê cho nhóm này.
+                            </div>
+                            <div t-else="" class="o_it_dashboard_bars">
+                                <t t-foreach="this.activeDimRows" t-as="item" t-key="item.label">
+                                    <div class="o_it_dashboard_bar_row">
+                                        <div class="o_it_dashboard_bar_top">
+                                            <span class="o_it_dashboard_bar_name" t-out="item.label"/>
+                                            <span class="o_it_dashboard_bar_stats">
+                                                <strong t-out="this.formatNumber(item.count)"/> hồ sơ · <t t-out="item.share_pct"/>%
+                                            </span>
+                                        </div>
+                                        <div class="o_it_dashboard_bar_track">
+                                            <div class="o_it_dashboard_bar_fill o_it_dashboard_bar_ocean"
+                                                 t-att-style="'width: ' + (item.count ? Math.max(item.pct, 6) : 0) + '%'"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </section>
+
+                        <section class="o_it_dashboard_panel">
+                            <div class="o_it_dashboard_panel_head">
+                                <div>
+                                    <h2 class="o_it_dashboard_panel_title">Nhân sự vận hành QLKH - QLCV</h2>
+                                    <p class="o_it_dashboard_panel_sub">Các hồ sơ đã liên kết trực tiếp với tài khoản Odoo</p>
+                                </div>
+                                <button t-if="this.state.data.user.can_read_employee"
+                                        type="button"
+                                        class="btn o_it_dashboard_link_btn"
+                                        t-on-click="() => this.openEmployeesByDomain('Nhân sự gắn tài khoản Odoo', [['user_id', '!=', false]])">
+                                    <span>Xem tất cả</span>
+                                    <i class="oi" data-icon="arrow_forward" role="img" aria-hidden="true"/>
+                                </button>
+                            </div>
+
+                            <div t-if="!this.state.data.linked_employees.length" class="o_it_dashboard_empty">
+                                Chưa có nhân viên nào được liên kết tài khoản Odoo.
+                            </div>
+                            <div t-else="" class="o_it_dashboard_item_list">
+                                <t t-foreach="this.state.data.linked_employees" t-as="emp" t-key="emp.id">
+                                    <button type="button"
+                                            class="o_it_dashboard_row_card"
+                                            t-on-click="() => this.openRecord('nhan_vien', emp.id)">
+                                        <div class="o_it_dashboard_row_main">
+                                            <div class="o_it_dashboard_row_title" t-out="emp.name" t-att-title="emp.name"/>
+                                            <div class="o_it_dashboard_row_meta">
+                                                <span t-out="emp.code"/> ·
+                                                <span t-out="emp.user_name"/> ·
+                                                <span t-out="emp.hometown"/>
+                                            </div>
+                                        </div>
+                                        <div class="o_it_dashboard_row_right">
+                                            <span class="o_it_dashboard_badge o_it_dashboard_badge_ok">Đã gắn TK</span>
+                                        </div>
+                                    </button>
+                                </t>
+                            </div>
+                        </section>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

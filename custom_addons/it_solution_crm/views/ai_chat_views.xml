@@ -16,37 +16,48 @@
                     <div class="oe_title">
                         <h1>Trợ lý dữ liệu QLKH - QLCV</h1>
                         <p class="text-muted">
-                            Hỏi nhanh về cơ hội, doanh thu, phân công HRM, công việc và SLA.
+                            Hỏi nhanh về cơ hội, doanh thu, phân công HRM, công việc và SLA theo quyền hạn của bạn.
                         </p>
                     </div>
                     <group>
                         <group>
-                            <field name="provider_status" widget="badge"/>
+                            <field name="provider_status"
+                                   widget="badge"
+                                   decoration-success="provider_status == 'success'"
+                                   decoration-info="provider_status == 'local'"
+                                   decoration-warning="provider_status == 'failed'"/>
                         </group>
                         <group>
                             <field name="message_count"/>
                         </group>
                     </group>
-                    <group string="Đặt câu hỏi">
-                        <field name="question"
-                               nolabel="1"
-                               placeholder="Ví dụ: Công việc nào đang quá hạn? Ai phụ trách GreenLake?"/>
+                    <div class="o_it_ai_chat_ask_bar">
+                        <div class="o_it_ai_chat_ask_input_wrap">
+                            <label for="question" string="Đặt câu hỏi" class="o_it_ai_chat_ask_label"/>
+                            <field name="question"
+                                   nolabel="1"
+                                   placeholder="Ví dụ: Công việc nào đang quá hạn? Ai phụ trách GreenLake?"/>
+                        </div>
                         <button name="action_ask"
                                 string="Hỏi trợ lý"
                                 type="object"
-                                class="btn-primary"
+                                class="btn btn-primary"
                                 icon="fa-paper-plane"/>
-                    </group>
-                    <group string="Câu trả lời gần nhất" invisible="not answer">
-                        <field name="answer" nolabel="1" widget="html"/>
-                    </group>
-                    <group string="Lịch sử hội thoại" invisible="not conversation_html">
-                        <field name="conversation_html" nolabel="1" widget="html"/>
-                    </group>
-                    <group string="Dữ liệu kiểm chứng" groups="it_solution_crm.group_it_solution_manager"
-                           invisible="not context_json">
-                        <field name="context_json" nolabel="1"/>
-                    </group>
+                    </div>
+                    <notebook invisible="not answer and not conversation_html and not context_json">
+                        <page string="Câu trả lời gần nhất" name="latest_answer" invisible="not answer">
+                            <field name="answer" nolabel="1" widget="html"/>
+                        </page>
+                        <page string="Lịch sử hội thoại" name="chat_history" invisible="not conversation_html">
+                            <field name="conversation_html" nolabel="1" widget="html"/>
+                        </page>
+                        <page string="Dữ liệu kiểm chứng"
+                              name="debug_context"
+                              groups="it_solution_crm.group_it_solution_manager"
+                              invisible="not context_json">
+                            <field name="context_json" nolabel="1" readonly="1"/>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

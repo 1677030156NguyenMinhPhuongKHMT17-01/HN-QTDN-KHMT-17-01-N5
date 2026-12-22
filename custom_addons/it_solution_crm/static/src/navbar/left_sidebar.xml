@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.WebClient" t-inherit-mode="extension">
+        <xpath expr="//NavBar" position="before">
+            <ItLeftSidebar/>
+        </xpath>
+    </t>
+
+    <t t-name="it_solution_crm.LeftSidebar">
+        <div class="o_it_left_sidebar_wrap"
+             t-att-class="{
+                 'is-collapsed': this.state.collapsed,
+                 'is-mobile-open': this.state.mobileOpen
+             }">
+            <div t-if="this.state.mobileOpen"
+                 class="o_it_sidebar_backdrop"
+                 t-on-click="this.closeMobile"
+                 aria-hidden="true"/>
+            <aside class="o_it_left_sidebar"
+                   role="navigation"
+                   aria-label="Điều hướng phân hệ">
+                <div class="o_it_sb_header">
+                    <div class="o_it_sb_brand" t-att-title="'IT Solution CRM · QLKH - QLCV - QLNS'">
+                        <span class="o_it_sb_brand_logo" aria-hidden="true">
+                            <i class="oi" data-icon="account_tree" role="img" aria-hidden="true"/>
+                        </span>
+                        <div class="o_it_sb_brand_text">
+                            <span class="o_it_sb_brand_name">IT Solution</span>
+                            <span class="o_it_sb_brand_sub">Quản trị CRM &amp; HRM</span>
+                        </div>
+                    </div>
+                    <button type="button"
+                            class="o_it_sb_toggle"
+                            t-on-click="this.onToggleButtonClick"
+                            t-att-title="this.state.mobileOpen ? 'Đóng menu' : (this.state.collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng')"
+                            t-att-aria-label="this.state.mobileOpen ? 'Đóng menu' : (this.state.collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng')">
+                        <i class="oi"
+                           t-att-data-icon="this.state.mobileOpen ? 'close' : (this.state.collapsed ? 'left_panel_open' : 'left_panel_close')"
+                           role="img"
+                           aria-hidden="true"/>
+                    </button>
+                </div>
+
+                <div class="o_it_sb_body">
+                    <t t-set="groups" t-value="this.getAppGroups()"/>
+                    <div t-if="groups.primaryApps.length" class="o_it_sb_section">
+                        <div class="o_it_sb_section_label">Phân hệ chính</div>
+                        <t t-foreach="groups.primaryApps" t-as="app" t-key="app.id">
+                            <t t-call="it_solution_crm.LeftSidebarApp" app="app"/>
+                        </t>
+                    </div>
+                    <div t-if="groups.systemApps.length" class="o_it_sb_section">
+                        <div class="o_it_sb_section_label">Hệ thống</div>
+                        <t t-foreach="groups.systemApps" t-as="app" t-key="app.id">
+                            <t t-call="it_solution_crm.LeftSidebarApp" app="app"/>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="o_it_sb_footer">
+                    <span class="o_it_sb_footer_dot" aria-hidden="true"/>
+                    <span>QLKH · QLCV · QLNS</span>
+                </div>
+            </aside>
+        </div>
+    </t>
+
+    <t t-name="it_solution_crm.LeftSidebarApp">
+        <t t-set="appMeta" t-value="this.getAppMeta(app)"/>
+        <t t-set="appActive" t-value="this.isAppActive(app)"/>
+        <t t-set="appExpanded" t-value="this.isAppExpanded(app)"/>
+        <div class="o_it_sb_app_block"
+             t-att-class="{ 'is-active': appActive, 'is-expanded': appExpanded }">
+            <button type="button"
+                    class="o_it_sb_app_btn"
+                    t-att-class="{ 'is-active': appActive, 'is-expanded': appExpanded }"
+                    t-att-aria-expanded="app.childrenTree.length ? (appExpanded ? 'true' : 'false') : false"
+                    t-att-data-menu-xmlid="app.xmlid"
+                    t-att-data-section="app.id"
+                    t-att-title="appMeta.desc ? app.name + ' — ' + appMeta.desc : app.name"
+                    t-on-click="() => this.onAppClick(app)">
+                <span t-attf-class="o_it_sb_app_icon is-{{ appMeta.tone }}" aria-hidden="true">
+                    <i class="oi" t-att-data-icon="appMeta.icon" role="img" aria-hidden="true"/>
+                </span>
+                <span class="o_it_sb_app_text" t-out="appMeta.shortName || app.name"/>
+                <span t-if="appMeta.tag"
+                      t-attf-class="o_it_sb_app_tag is-{{ appMeta.tone }}"
+                      t-out="appMeta.tag"/>
+                <i t-if="app.childrenTree.length"
+                   class="oi o_it_sb_app_chev"
+                   data-icon="keyboard_arrow_down"
+                   role="img"
+                   aria-hidden="true"/>
+            </button>
+            <div t-if="(this.state.mobileOpen or !this.state.collapsed) and appExpanded and app.childrenTree.length"
+                 class="o_it_sb_tree">
+                <t t-call="it_solution_crm.LeftSidebarNodes"
+                   nodes="app.childrenTree"
+                   depth="1"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="it_solution_crm.LeftSidebarNodes">
+        <t t-foreach="nodes" t-as="node" t-key="node.id">
+            <t t-if="!node.childrenTree.length">
+                <t t-set="leafMeta" t-value="this.getLeafMeta(node)"/>
+                <t t-set="leafActive" t-value="this.isLeafActive(node)"/>
+                <a class="o_it_sb_leaf"
+                   t-att-class="{ 'is-active': leafActive, 'is-deep': depth gt 1 }"
+                   t-att-aria-current="leafActive ? 'page' : false"
+                   t-att-href="this.getHref(node)"
+                   t-att-title="leafMeta.desc || node.name"
+                   t-att-data-menu-xmlid="node.xmlid"
+                   t-att-data-section="node.id"
+                   t-on-click.prevent="() => this.onLeafClick(node)">
+                    <span class="o_it_sb_dot" aria-hidden="true"/>
+                    <span class="o_it_sb_leaf_label" t-out="node.name"/>
+                    <span t-if="leafMeta.badge"
+                          t-attf-class="o_it_sb_badge is-{{ leafMeta.tone }}"
+                          t-out="leafMeta.badge"/>
+                </a>
+            </t>
+            <t t-else="">
+                <t t-set="groupMeta" t-value="this.getGroupMeta(node)"/>
+                <t t-set="groupActive" t-value="this.isGroupActive(node)"/>
+                <t t-set="groupExpanded" t-value="this.isGroupExpanded(node)"/>
+                <div class="o_it_sb_group"
+                     t-att-class="{ 'is-active': groupActive, 'is-expanded': groupExpanded }">
+                    <button type="button"
+                            class="o_it_sb_group_btn"
+                            t-att-class="{ 'is-active': groupActive, 'is-expanded': groupExpanded }"
+                            t-att-aria-expanded="groupExpanded ? 'true' : 'false'"
+                            t-att-data-menu-xmlid="node.xmlid"
+                            t-att-data-section="node.id"
+                            t-att-title="groupMeta.desc || node.name"
+                            t-on-click="() => this.onGroupClick(node)">
+                        <span t-attf-class="o_it_sb_group_icon is-{{ groupMeta.tone }}" aria-hidden="true">
+                            <i class="oi" t-att-data-icon="groupMeta.icon" role="img" aria-hidden="true"/>
+                        </span>
+                        <span class="o_it_sb_group_label" t-out="node.name"/>
+                        <i class="oi o_it_sb_group_chev"
+                           data-icon="keyboard_arrow_down"
+                           role="img"
+                           aria-hidden="true"/>
+                    </button>
+                    <div t-if="groupExpanded" class="o_it_sb_sublist">
+                        <t t-call="it_solution_crm.LeftSidebarNodes"
+                           nodes="node.childrenTree"
+                           depth="depth + 1"/>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </t>
+</templates>

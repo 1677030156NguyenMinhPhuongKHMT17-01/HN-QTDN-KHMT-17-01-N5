@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.NavBar" t-inherit-mode="extension">
+        <xpath expr="//t[@t-call='web.NavBar.AppsMenu']" position="replace">
+            <button type="button"
+                    class="o_it_topbar_mobile_btn"
+                    t-on-click="this.toggleItMobileSidebar"
+                    title="Mở menu điều hướng"
+                    aria-label="Mở menu điều hướng">
+                <i class="oi" data-icon="menu" role="img" aria-hidden="true"/>
+            </button>
+        </xpath>
+
+        <xpath expr="//DropdownItem[@t-if='!this.ui.isSmall and this.currentApp']" position="replace">
+            <t t-set="tbCtx" t-value="this.getTopbarContext()"/>
+            <div t-if="tbCtx" class="o_it_topbar_context" role="navigation" aria-label="Vị trí hiện tại">
+                <span t-attf-class="o_it_topbar_app_icon is-{{ tbCtx.appMeta.tone }}" aria-hidden="true">
+                    <i class="oi" t-att-data-icon="tbCtx.appMeta.icon" role="img" aria-hidden="true"/>
+                </span>
+                <span class="o_it_topbar_app_name" t-out="tbCtx.appLabel"/>
+                <t t-foreach="tbCtx.trail" t-as="crumb" t-key="crumb.id">
+                    <i class="oi o_it_topbar_sep" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                    <span class="o_it_topbar_crumb"
+                          t-att-class="{ 'is-current': crumb_last }"
+                          t-out="crumb.name"/>
+                </t>
+            </div>
+        </xpath>
+
+        <xpath expr="//t[@t-if='!this.ui.isSmall']" position="replace"/>
+    </t>
+</templates>

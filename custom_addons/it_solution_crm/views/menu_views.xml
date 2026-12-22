@@ -6,24 +6,40 @@
         <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
         <field name="domain">[('type', '=', 'opportunity'), ('solution_type', '!=', False)]</field>
         <field name="context">{'default_type': 'opportunity'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có cơ hội tư vấn giải pháp IT</p>
+            <p>Tạo mới hồ sơ khách hàng &amp; cơ hội hoặc sử dụng AI phân tích nhu cầu để khởi tạo quy trình tư vấn.</p>
+        </field>
     </record>
     <record id="action_it_solution_task_board" model="ir.actions.act_window">
         <field name="name">Công việc của tôi</field>
         <field name="res_model">project.task</field>
         <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
         <field name="domain">[('it_task_kind', '!=', False), ('user_ids', 'in', [uid])]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Bạn chưa có công việc kỹ thuật nào</p>
+            <p>Các công việc khảo sát, thiết kế giải pháp và bàn giao từ cơ hội QLKH sẽ tự động hiển thị tại đây.</p>
+        </field>
     </record>
     <record id="action_it_solution_task_board_manager" model="ir.actions.act_window">
         <field name="name">Công việc và SLA</field>
         <field name="res_model">project.task</field>
         <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
         <field name="domain">[('it_task_kind', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có công việc tư vấn IT nào</p>
+            <p>Tạo hoặc xác minh cơ hội ở QLKH để hệ thống sinh tự động các đầu việc theo SLA.</p>
+        </field>
     </record>
     <record id="action_it_solution_ai_leads" model="ir.actions.act_window">
         <field name="name">Hồ sơ đã phân tích AI</field>
         <field name="res_model">crm.lead</field>
         <field name="view_mode">list,form,graph,pivot</field>
         <field name="domain">[('solution_type', '!=', False), ('ai_provider_status', '!=', 'none')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có hồ sơ nào được AI phân tích</p>
+            <p>Chạy "AI phân tích nhu cầu" trong từng cơ hội hoặc từ menu Trợ lý AI để xem kết quả tại đây.</p>
+        </field>
     </record>
 
     <menuitem id="menu_qlkh_overview" name="Tổng quan" parent="menu_qlkh_root" action="action_it_solution_dashboard" sequence="5" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
@@ -43,7 +59,29 @@
         <field name="group_ids" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
     </record>
 
-    <menuitem id="menu_qlcv_projects" name="Dự án tư vấn IT" parent="menu_qlcv_root" action="action_it_consulting_projects" sequence="10" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
-    <menuitem id="menu_qlcv_tasks" name="Công việc của tôi" parent="menu_qlcv_root" action="action_it_solution_task_board" sequence="20" groups="it_solution_crm.group_it_solution_presales"/>
-    <menuitem id="menu_qlcv_tasks_manager" name="Công việc và SLA" parent="menu_qlcv_root" action="action_it_solution_task_board_manager" sequence="25" groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_overview" name="Tổng quan" parent="menu_qlcv_root" action="action_it_solution_qlcv_dashboard" sequence="5" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_projects" name="Dự án" parent="menu_qlcv_root" action="action_it_consulting_projects" sequence="15" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_tasks_group" name="Công việc" parent="menu_qlcv_root" sequence="25" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_tasks" name="Công việc của tôi" parent="menu_qlcv_tasks_group" action="action_it_solution_task_board" sequence="10" groups="it_solution_crm.group_it_solution_presales"/>
+    <menuitem id="menu_qlcv_tasks_manager" name="Công việc và SLA" parent="menu_qlcv_tasks_group" action="action_it_solution_task_board_manager" sequence="20" groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
+
+    <menuitem id="menu_qlns_overview" name="Tổng quan" parent="nhan_su.menu_root" action="action_it_solution_qlns_dashboard" sequence="5"/>
+    <record id="nhan_su.menu_nhan_vien" model="ir.ui.menu">
+        <field name="name">Nhân viên</field>
+        <field name="sequence">15</field>
+    </record>
+    <menuitem id="menu_qlns_records_group" name="Hồ sơ &amp; Năng lực" parent="nhan_su.menu_root" sequence="25"/>
+    <record id="nhan_su.menu_lich_su_cong_tac" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_qlns_records_group"/>
+        <field name="sequence">10</field>
+    </record>
+    <record id="nhan_su.menu_danh_sach_chung_chi_bang_cap" model="ir.ui.menu">
+        <field name="name">Chứng chỉ nhân viên</field>
+        <field name="parent_id" ref="menu_qlns_records_group"/>
+        <field name="sequence">20</field>
+    </record>
+    <record id="nhan_su.menu_danh_muc_chung" model="ir.ui.menu">
+        <field name="name">Danh mục</field>
+        <field name="sequence">35</field>
+    </record>
 </odoo>

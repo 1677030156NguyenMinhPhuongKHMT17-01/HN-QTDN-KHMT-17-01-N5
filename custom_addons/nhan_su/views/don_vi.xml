@@ -5,12 +5,21 @@
             <field name="name">don_vi</field>
             <field name="model">don_vi</field>
             <field name="arch" type="xml">
-                <form>
+                <form string="Đơn vị">
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Đơn vị</div>
-                        <group col="4" string="Thông tin chung">
-                            <field name="ma_don_vi"/>
-                            <field name="ten_don_vi"/>
+                        <div class="oe_title">
+                            <span class="text-muted small">Danh mục đơn vị</span>
+                            <h1>
+                                <field name="ten_don_vi" placeholder="Tên đơn vị"/>
+                            </h1>
+                        </div>
+                        <group string="Thông tin chung">
+                            <group>
+                                <field name="ma_don_vi"/>
+                            </group>
+                            <group>
+                                <field name="ten_don_vi"/>
+                            </group>
                         </group>
                     </sheet>
                 </form>
@@ -42,9 +51,11 @@
             <field name="name">Đơn vị</field>
             <field name="res_model">don_vi</field>
             <field name="view_mode">list,form</field>
-            <field name="search_view_id" ref = "don_vi_search"/>
+            <field name="search_view_id" ref="don_vi_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Chưa có danh mục đơn vị</p>
+                <p>Tạo các đơn vị/phòng ban để gán vào lịch sử công tác của nhân viên.</p>
+            </field>
         </record>
     </data>
 </odoo>
-        
-    

@@ -5,14 +5,23 @@
             <field name="name">danh_sach_chung_chi_bang_cap</field>
             <field name="model">danh_sach_chung_chi_bang_cap</field>
             <field name="arch" type="xml">
-                <form>
+                <form string="Danh sách chứng chỉ, bằng cấp">
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Danh sách chứng chỉ, bằng cấp</div>
-                        <group col="4" string="Thông tin chung">
-                            <field name="nhan_vien_id"/>
-                            <field name="ma_dinh_danh"/>
-                            <field name="chung_chi_bang_cap_id"/>
-                            <field name="ghi_chu"/>
+                        <div class="oe_title">
+                            <span class="text-muted small">Hồ sơ chứng chỉ, bằng cấp</span>
+                            <h1>
+                                <field name="chung_chi_bang_cap_id"/>
+                            </h1>
+                        </div>
+                        <group string="Thông tin chung">
+                            <group>
+                                <field name="nhan_vien_id"/>
+                                <field name="ma_dinh_danh" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="chung_chi_bang_cap_id"/>
+                                <field name="ghi_chu"/>
+                            </group>
                         </group>
                     </sheet>
                 </form>
@@ -27,7 +36,7 @@
                     <field name="nhan_vien_id"/>
                     <field name="ma_dinh_danh"/>
                     <field name="chung_chi_bang_cap_id"/>
-                    <field name="ghi_chu"/>
+                    <field name="ghi_chu" optional="show"/>
                 </list>
             </field>
         </record>
@@ -40,6 +49,10 @@
                     <field name="ma_dinh_danh"/>
                     <field name="chung_chi_bang_cap_id"/>
                     <field name="ghi_chu"/>
+                    <group>
+                        <filter string="Nhân viên" name="group_emp" context="{'group_by': 'nhan_vien_id'}"/>
+                        <filter string="Loại chứng chỉ" name="group_cert" context="{'group_by': 'chung_chi_bang_cap_id'}"/>
+                    </group>
                 </search>
             </field>
         </record>
@@ -48,9 +61,11 @@
             <field name="name">Danh sách chứng chỉ bằng cấp</field>
             <field name="res_model">danh_sach_chung_chi_bang_cap</field>
             <field name="view_mode">list,form</field>
-            <field name="search_view_id" ref = "danh_sach_chung_chi_bang_cap_search"/>
+            <field name="search_view_id" ref="danh_sach_chung_chi_bang_cap_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Chưa có bản ghi chứng chỉ, bằng cấp</p>
+                <p>Liên kết chứng chỉ chuyên môn với từng nhân viên để phục vụ tra cứu năng lực.</p>
+            </field>
         </record>
     </data>
 </odoo>
-        
-    

@@ -4,4 +4,14 @@
         <field name="name">Tổng quan QLKH</field>
         <field name="tag">it_solution_crm.dashboard</field>
     </record>
+
+    <record id="action_it_solution_qlcv_dashboard" model="ir.actions.client">
+        <field name="name">Tổng quan QLCV</field>
+        <field name="tag">it_solution_crm.qlcv_dashboard</field>
+    </record>
+
+    <record id="action_it_solution_qlns_dashboard" model="ir.actions.client">
+        <field name="name">Tổng quan Nhân sự</field>
+        <field name="tag">it_solution_crm.qlns_dashboard</field>
+    </record>
 </odoo>

@@ -116,25 +116,35 @@ class ItLeadDistributionWizard(models.TransientModel):
         hots = [workload_map[u.id]["hot"] for u in users]
         total_gap = (max(totals) - min(totals)) if totals else 0
         hot_gap = (max(hots) - min(hots)) if hots else 0
+        max_total = max(totals) if totals else 0
+        pill_cls = "o_it_dist_pill is-balanced" if total_gap <= 1 else "o_it_dist_pill is-skewed"
+        pill_label = "Cân bằng tối ưu" if total_gap <= 1 else ("Cần cân bằng (%s)" % total_gap)
 
         rows_html = []
         for user in users:
             stats = workload_map[user.id]
             avg_score = (stats["score_sum"] / stats["total"]) if stats["total"] else 0.0
+            bar_pct = round(100.0 * stats["total"] / max_total, 1) if max_total else 0.0
             rows_html.append(
                 Markup(
                     "<tr>"
-                    "<td>%s</td>"
+                    "<td>"
+                    "<div class='fw-semibold'>%s</div>"
+                    "<div class='o_it_dist_load_track'>"
+                    "<div class='o_it_dist_load_fill' style='width: %.1f%%'></div>"
+                    "</div>"
+                    "</td>"
                     "<td class='text-center fw-bold'>%s</td>"
-                    "<td class='text-center'><span class='badge text-bg-danger'>%s</span></td>"
-                    "<td class='text-center'><span class='badge text-bg-warning'>%s</span></td>"
-                    "<td class='text-center'><span class='badge text-bg-info'>%s</span></td>"
+                    "<td class='text-center'><span class='badge bg-danger-subtle text-danger-emphasis border border-danger-subtle'>%s</span></td>"
+                    "<td class='text-center'><span class='badge bg-warning-subtle text-warning-emphasis border border-warning-subtle'>%s</span></td>"
+                    "<td class='text-center'><span class='badge bg-info-subtle text-info-emphasis border border-info-subtle'>%s</span></td>"
                     "<td class='text-end'>%.1f</td>"
                     "<td class='text-end'>%s</td>"
                     "</tr>"
                 )
                 % (
                     escape(user.name),
+                    bar_pct,
                     stats["total"],
                     stats["hot"],
                     stats["warm"],
@@ -146,11 +156,15 @@ class ItLeadDistributionWizard(models.TransientModel):
 
         return Markup(
             '<div class="mb-4">'
-            '<div class="d-flex justify-content-between align-items-center mb-2">'
+            '<div class="o_it_dist_summary_bar">'
             '<h5 class="mb-0">%s</h5>'
+            '<div class="d-flex flex-wrap align-items-center gap-2">'
+            '<span class="%s">%s</span>'
             '<span class="text-muted small">Chênh lệch tổng (max-min): <b>%s</b> · Chênh lệch Hạng A: <b>%s</b></span>'
             "</div>"
-            '<table class="table table-sm table-bordered table-striped mb-0">'
+            "</div>"
+            '<div class="table-responsive">'
+            '<table class="table table-sm table-bordered table-striped o_it_dist_table mb-0">'
             "<thead><tr>"
             "<th>Nhân sự</th>"
             "<th class='text-center'>Đang mở</th>"
@@ -163,7 +177,15 @@ class ItLeadDistributionWizard(models.TransientModel):
             "<tbody>%s</tbody>"
             "</table>"
             "</div>"
-        ) % (escape(title), total_gap, hot_gap, Markup("").join(rows_html))
+            "</div>"
+        ) % (
+            escape(title),
+            pill_cls,
+            escape(pill_label),
+            total_gap,
+            hot_gap,
+            Markup("").join(rows_html),
+        )
 
     @api.depends(
         "scope",

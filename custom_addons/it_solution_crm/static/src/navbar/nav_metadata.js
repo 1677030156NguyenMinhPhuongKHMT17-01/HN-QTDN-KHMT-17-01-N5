@@ -1,0 +1,319 @@
+export const PRIMARY_APP_ORDER = {
+    "it_solution_crm.menu_qlkh_root": 1,
+    "it_solution_crm.menu_qlcv_root": 2,
+    "nhan_su.menu_root": 3,
+};
+
+export const APP_META = {
+    "it_solution_crm.menu_qlkh_root": {
+        shortName: "QLKH",
+        icon: "bar_chart",
+        tone: "ocean",
+        tag: "CRM",
+        desc: "Phễu cơ hội, phiên tư vấn, chấm điểm A/B/C và AI",
+    },
+    "it_solution_crm.menu_qlcv_root": {
+        shortName: "QLCV",
+        icon: "assignment",
+        tone: "cyan",
+        tag: "SLA",
+        desc: "Dự án tư vấn IT, bảng công việc kỹ thuật & cảnh báo SLA",
+    },
+    "nhan_su.menu_root": {
+        shortName: "QLNS",
+        icon: "group",
+        tone: "emerald",
+        tag: "HRM",
+        desc: "Danh bạ nhân sự, lịch sử công tác & chứng chỉ CNTT",
+    },
+    "base.menu_administration": {
+        shortName: "Cài đặt",
+        icon: "settings",
+        tone: "slate",
+        tag: "Admin",
+        desc: "Cấu hình hệ thống, phân quyền người dùng & tích hợp",
+    },
+};
+
+export const DEFAULT_APP_META = {
+    shortName: "",
+    icon: "apps",
+    tone: "slate",
+    tag: "",
+    desc: "Mở phân hệ trong hệ thống",
+};
+
+export const SECTION_META = {
+    "it_solution_crm.menu_qlkh_business": {
+        icon: "business",
+        tone: "ocean",
+        desc: "Điều phối cơ hội, phiên tư vấn & phân bổ tải",
+    },
+    "it_solution_crm.menu_qlkh_ai_group": {
+        icon: "wand_stars",
+        tone: "violet",
+        desc: "Phân tích nhu cầu & hỏi đáp dữ liệu đa phân hệ",
+    },
+    "it_solution_crm.menu_qlkh_reports_group": {
+        icon: "bar_chart",
+        tone: "amber",
+        desc: "Đo lường hiệu suất tư vấn & chuyển đổi cơ hội",
+    },
+    "it_solution_crm.menu_qlcv_tasks_group": {
+        icon: "checklist",
+        tone: "cyan",
+        desc: "Quản lý đầu việc kỹ thuật và theo dõi hạn SLA",
+    },
+    "it_solution_crm.menu_it_solution_reports_root": {
+        icon: "area_chart",
+        tone: "amber",
+        desc: "Theo dõi năng suất dự án và tuân thủ cam kết SLA",
+    },
+    "it_solution_crm.menu_qlns_records_group": {
+        icon: "badge",
+        tone: "emerald",
+        desc: "Quá trình công tác và chứng chỉ chuyên môn CNTT",
+    },
+    "nhan_su.menu_danh_muc_chung": {
+        icon: "folder",
+        tone: "slate",
+        desc: "Thiết lập dữ liệu nền tảng cho cơ cấu tổ chức",
+    },
+    "base.menu_users": {
+        icon: "group",
+        tone: "ocean",
+        desc: "Quản lý người dùng, nhóm quyền và công ty",
+    },
+    "base.menu_translation": {
+        icon: "public",
+        tone: "cyan",
+        desc: "Quản lý ngôn ngữ và bản dịch hệ thống",
+    },
+    "base.menu_custom": {
+        icon: "build",
+        tone: "amber",
+        desc: "Công cụ cấu hình kỹ thuật hệ thống",
+    },
+    "base.menu_config": {
+        icon: "tune",
+        tone: "slate",
+        desc: "Thiết lập chung và tùy chọn hệ thống",
+    },
+};
+
+export const DEFAULT_SECTION_META = {
+    icon: "folder",
+    tone: "slate",
+    desc: "",
+};
+
+export const MENU_ITEM_META = {
+    "it_solution_crm.menu_qlkh_overview": {
+        icon: "grid_view",
+        tone: "ocean",
+        badge: "",
+        desc: "Bảng điều khiển chỉ số & cân bằng tải QLKH",
+    },
+    "it_solution_crm.menu_qlkh_pipeline": {
+        icon: "view_column",
+        tone: "ocean",
+        badge: "",
+        desc: "Bảng Kanban & danh sách toàn bộ cơ hội giải pháp IT",
+    },
+    "it_solution_crm.menu_qlkh_consultations": {
+        icon: "forum",
+        tone: "cyan",
+        badge: "",
+        desc: "Lịch sử khảo sát, ghi chú & kết quả buổi tư vấn",
+    },
+    "it_solution_crm.menu_qlkh_lead_distribution": {
+        icon: "tune",
+        tone: "emerald",
+        badge: "Auto",
+        desc: "Chấm điểm A/B/C & cân bằng tải Sales – Presales",
+    },
+    "it_solution_crm.menu_qlkh_ai": {
+        icon: "wand_stars",
+        tone: "violet",
+        badge: "AI",
+        desc: "Trích xuất yêu cầu IT & gợi ý gói giải pháp tự động",
+    },
+    "it_solution_crm.menu_qlkh_ai_chat": {
+        icon: "chat_bubble",
+        tone: "ocean",
+        badge: "Live",
+        desc: "Hội thoại trực tiếp về cơ hội, SLA và nhân sự",
+    },
+    "it_solution_crm.menu_qlkh_ai_history": {
+        icon: "assignment_turned_in",
+        tone: "emerald",
+        badge: "",
+        desc: "Tra cứu các cơ hội đã được AI đánh giá và lưu kết quả",
+    },
+    "it_solution_crm.menu_it_consultation_report": {
+        icon: "show_chart",
+        tone: "emerald",
+        badge: "",
+        desc: "So sánh tỷ lệ chuyển đổi và năng suất tư vấn viên",
+    },
+    "it_solution_crm.menu_it_solution_crm_report": {
+        icon: "pie_chart",
+        tone: "amber",
+        badge: "",
+        desc: "Phân tích doanh thu kỳ vọng, phễu giai đoạn & hạng A/B/C",
+    },
+    "it_solution_crm.menu_qlkh_audit": {
+        icon: "description",
+        tone: "slate",
+        badge: "",
+        desc: "Theo dõi nhật ký thao tác hệ thống",
+    },
+    "it_solution_crm.menu_qlcv_overview": {
+        icon: "grid_view",
+        tone: "cyan",
+        badge: "",
+        desc: "Bảng điều khiển dự án, tiến độ & cảnh báo SLA",
+    },
+    "it_solution_crm.menu_qlcv_projects": {
+        icon: "business",
+        tone: "cyan",
+        badge: "",
+        desc: "Danh sách toàn bộ dự án tư vấn & triển khai IT",
+    },
+    "it_solution_crm.menu_qlcv_tasks": {
+        icon: "assignment",
+        tone: "ocean",
+        badge: "",
+        desc: "Danh sách đầu việc kỹ thuật được giao trực tiếp cho bạn",
+    },
+    "it_solution_crm.menu_qlcv_tasks_manager": {
+        icon: "schedule",
+        tone: "rose",
+        badge: "SLA",
+        desc: "Toàn bộ đầu việc Presales, tiến độ & cảnh báo trễ hạn",
+    },
+    "it_solution_crm.menu_it_solution_task_report": {
+        icon: "bar_chart",
+        tone: "cyan",
+        badge: "",
+        desc: "Thống kê khối lượng đầu việc theo dự án và kỹ sư",
+    },
+    "it_solution_crm.menu_it_solution_sla_report": {
+        icon: "warning",
+        tone: "rose",
+        badge: "SLA",
+        desc: "Tỷ lệ hoàn thành đúng hạn & phân tích quá hạn SLA",
+    },
+    "it_solution_crm.menu_qlcv_audit": {
+        icon: "description",
+        tone: "slate",
+        badge: "",
+        desc: "Theo dõi nhật ký thao tác hệ thống",
+    },
+    "it_solution_crm.menu_qlns_overview": {
+        icon: "grid_view",
+        tone: "emerald",
+        badge: "",
+        desc: "Tổng quan nhân sự HRM & chứng chỉ CNTT",
+    },
+    "nhan_su.menu_nhan_vien": {
+        icon: "group",
+        tone: "emerald",
+        badge: "",
+        desc: "Danh bạ hồ sơ nhân sự và tài khoản liên kết",
+    },
+    "nhan_su.menu_lich_su_cong_tac": {
+        icon: "work",
+        tone: "ocean",
+        badge: "",
+        desc: "Quá trình bổ nhiệm, luân chuyển phòng ban & kiêm nhiệm",
+    },
+    "nhan_su.menu_danh_sach_chung_chi_bang_cap": {
+        icon: "school",
+        tone: "emerald",
+        badge: "",
+        desc: "Danh sách chứng chỉ, bằng cấp CNTT đã cấp cho nhân sự",
+    },
+    "nhan_su.menu_don_vi": {
+        icon: "business",
+        tone: "ocean",
+        badge: "",
+        desc: "Cơ cấu phòng ban và trung tâm chuyên môn",
+    },
+    "nhan_su.menu_chuc_vu": {
+        icon: "badge",
+        tone: "amber",
+        badge: "",
+        desc: "Danh sách vị trí quản lý, Sales IT và kỹ sư Presales",
+    },
+    "nhan_su.menu_chung_chi_bang_cap": {
+        icon: "article",
+        tone: "violet",
+        badge: "",
+        desc: "Chuẩn hóa nhóm chứng chỉ chuyên môn và học vị",
+    },
+    "base_setup.menu_config": {
+        icon: "settings",
+        tone: "slate",
+        badge: "",
+        desc: "Cấu hình chung toàn hệ thống Odoo",
+    },
+};
+
+export const DEFAULT_ITEM_META = {
+    icon: "article",
+    tone: "slate",
+    badge: "",
+    desc: "",
+};
+
+export function getNavAppMeta(app) {
+    return APP_META[app?.xmlid] || DEFAULT_APP_META;
+}
+
+export function getNavSectionMeta(section) {
+    return SECTION_META[section?.xmlid] || DEFAULT_SECTION_META;
+}
+
+export function getNavItemMeta(item) {
+    return MENU_ITEM_META[item?.xmlid] || DEFAULT_ITEM_META;
+}
+
+export function isPrimaryApp(app) {
+    return Boolean(app?.xmlid && PRIMARY_APP_ORDER[app.xmlid]);
+}
+
+export function getAppOrder(app) {
+    return PRIMARY_APP_ORDER[app?.xmlid] || 999;
+}
+
+export function treeContainsAction(node, actionId) {
+    if (!node || !actionId) {
+        return false;
+    }
+    if (node.actionID === actionId) {
+        return true;
+    }
+    return (node.childrenTree || []).some((child) =>
+        treeContainsAction(child, actionId)
+    );
+}
+
+export function findActiveMenuPath(tree, actionId) {
+    if (!tree || !actionId) {
+        return [];
+    }
+    for (const child of tree.childrenTree || []) {
+        if (child.actionID === actionId) {
+            return [child];
+        }
+        if (child.childrenTree && child.childrenTree.length) {
+            const subPath = findActiveMenuPath(child, actionId);
+            if (subPath.length) {
+                return [child, ...subPath];
+            }
+        }
+    }
+    return [];
+}
+

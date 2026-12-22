@@ -5,14 +5,23 @@
             <field name="name">lich_su_cong_tac</field>
             <field name="model">lich_su_cong_tac</field>
             <field name="arch" type="xml">
-                <form>
+                <form string="Lịch sử công tác">
                     <sheet>
-                        <div class="oe_read_only" style="font-size:25px">Lịch sử công tác</div>
-                        <group col="4" string="Thông tin chung">
-                            <field name="nhan_vien_id"/>
-                            <field name="chuc_vu_id"/>
-                            <field name="don_vi_id"/>
-                            <field name="loai_chuc_vu"/>
+                        <div class="oe_title">
+                            <span class="text-muted small">Hồ sơ công tác</span>
+                            <h1>
+                                <field name="nhan_vien_id"/>
+                            </h1>
+                        </div>
+                        <group string="Thông tin chung">
+                            <group>
+                                <field name="nhan_vien_id"/>
+                                <field name="don_vi_id"/>
+                            </group>
+                            <group>
+                                <field name="chuc_vu_id"/>
+                                <field name="loai_chuc_vu" widget="badge" decoration-info="loai_chuc_vu == 'Chính'" decoration-warning="loai_chuc_vu == 'Kiêm nhiệm'"/>
+                            </group>
                         </group>
                     </sheet>
                 </form>
@@ -27,7 +36,7 @@
                     <field name="nhan_vien_id"/>
                     <field name="chuc_vu_id"/>
                     <field name="don_vi_id"/>
-                    <field name="loai_chuc_vu"/>
+                    <field name="loai_chuc_vu" widget="badge" decoration-info="loai_chuc_vu == 'Chính'" decoration-warning="loai_chuc_vu == 'Kiêm nhiệm'"/>
                 </list>
             </field>
         </record>
@@ -40,6 +49,13 @@
                     <field name="chuc_vu_id"/>
                     <field name="don_vi_id"/>
                     <field name="loai_chuc_vu"/>
+                    <filter string="Chức vụ chính" name="filter_main" domain="[('loai_chuc_vu', '=', 'Chính')]"/>
+                    <filter string="Kiêm nhiệm" name="filter_secondary" domain="[('loai_chuc_vu', '=', 'Kiêm nhiệm')]"/>
+                    <group>
+                        <filter string="Nhân viên" name="group_emp" context="{'group_by': 'nhan_vien_id'}"/>
+                        <filter string="Đơn vị" name="group_unit" context="{'group_by': 'don_vi_id'}"/>
+                        <filter string="Chức vụ" name="group_pos" context="{'group_by': 'chuc_vu_id'}"/>
+                    </group>
                 </search>
             </field>
         </record>
@@ -48,9 +64,11 @@
             <field name="name">Lịch sử công tác</field>
             <field name="res_model">lich_su_cong_tac</field>
             <field name="view_mode">list,form</field>
-            <field name="search_view_id" ref = "lich_su_cong_tac_search"/>
+            <field name="search_view_id" ref="lich_su_cong_tac_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Chưa có lịch sử công tác</p>
+                <p>Ghi nhận quá trình điều động, bổ nhiệm đơn vị và chức vụ cho từng nhân viên.</p>
+            </field>
         </record>
     </data>
 </odoo>
-        
-    

@@ -9,7 +9,10 @@
                     <sheet>
                         <div class="d-flex align-items-start justify-content-between gap-3">
                             <div class="oe_title">
-                                <h1>Hồ sơ nhân viên</h1>
+                                <span class="text-muted small">Hồ sơ nhân viên</span>
+                                <h1>
+                                    <field name="ho_va_ten" readonly="1" placeholder="Họ và tên nhân viên"/>
+                                </h1>
                             </div>
                             <field name="anh" widget="image" class="oe_avatar flex-shrink-0"/>
                         </div>
@@ -57,8 +60,8 @@
                     <field name="que_quan"/>
                     <field name="user_id"/>
                     <templates>
-                        <t t-name="card" class="flex-row">
-                            <aside class="o_card_aside_full">
+                        <t t-name="card" class="flex-row o_it_emp_card">
+                            <aside class="o_it_emp_aside flex-shrink-0">
                                 <t t-if="record.anh.raw_value">
                                     <field name="anh" widget="image" class="w-100 h-100 object-fit-cover"/>
                                 </t>
@@ -66,22 +69,33 @@
                                     <i class="oi text-muted fs-2" data-icon="account_circle" role="img" aria-hidden="true"/>
                                 </div>
                             </aside>
-                            <main class="ms-2">
+                            <main class="ms-3 min-w-0 flex-grow-1">
                                 <div class="d-flex align-items-center justify-content-between gap-2">
-                                    <field name="ho_va_ten" class="fw-bold fs-5 text-truncate"/>
-                                    <span class="badge text-bg-light border">
+                                    <field name="ho_va_ten" class="fw-bold fs-6 text-truncate"/>
+                                    <span class="badge text-bg-light border o_it_emp_code">
                                         <field name="ma_dinh_danh"/>
                                     </span>
                                 </div>
-                                <div t-if="record.email.raw_value" class="small text-muted text-truncate mt-1">
-                                    <field name="email"/>
+                                <div t-if="record.email.raw_value" class="o_it_emp_meta_row text-truncate mt-1">
+                                    <i class="oi" data-icon="mail" role="img" aria-hidden="true"/>
+                                    <span class="text-truncate"><field name="email"/></span>
                                 </div>
-                                <div t-if="record.so_dien_thoai.raw_value" class="small text-muted">
+                                <div t-if="record.so_dien_thoai.raw_value" class="o_it_emp_meta_row mt-1">
+                                    <i class="oi" data-icon="phone" role="img" aria-hidden="true"/>
                                     <field name="so_dien_thoai"/>
                                 </div>
-                                <footer class="pt-2 mt-auto d-flex align-items-center justify-content-between">
+                                <div t-if="record.que_quan.raw_value" class="o_it_emp_meta_row mt-1">
+                                    <i class="oi" data-icon="location_on" role="img" aria-hidden="true"/>
+                                    <field name="que_quan"/>
+                                </div>
+                                <footer class="pt-2 mt-2 border-top d-flex align-items-center justify-content-between gap-2">
                                     <field name="user_id" widget="many2one_avatar_user"/>
-                                    <field name="que_quan" class="ms-auto text-muted small"/>
+                                    <span t-if="record.user_id.raw_value" class="o_it_emp_status_pill is-linked">
+                                        Đã gắn tài khoản
+                                    </span>
+                                    <span t-else="" class="o_it_emp_status_pill is-local">
+                                        Hồ sơ nội bộ
+                                    </span>
                                 </footer>
                             </main>
                         </t>

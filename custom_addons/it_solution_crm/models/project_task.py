@@ -213,3 +213,227 @@ class ProjectTask(models.Model):
                 _("Công việc tư vấn IT quá hạn: %s") % task.display_name
             )
             task.sla_alerted = True
+
+    @api.model
+    def _get_qlcv_dashboard_summary(self):
+        """Return RBAC-safe operational metrics for the QLCV workspace."""
+        user = self.env.user
+        is_manager = (
+            user.has_group("it_solution_crm.group_it_solution_manager")
+            or user.has_group("base.group_system")
+        )
+        Project = self.env["project.project"]
+        can_read_project = Project.has_access("read")
+        can_read_task = self.has_access("read")
+
+        projects = (
+            Project.search([("is_it_consulting_project", "=", True)])
+            if can_read_project
+            else Project.browse()
+        )
+        all_tasks = (
+            self.search([("it_task_kind", "!=", False)])
+            if can_read_task
+            else self.browse()
+        )
+        open_tasks = all_tasks.filtered(
+            lambda task: task.it_status in ("pending", "in_progress")
+        )
+        overdue_tasks = open_tasks.filtered(
+            lambda task: task.sla_status in ("overdue", "late")
+        )
+        done_tasks = all_tasks.filtered(lambda task: task.it_status == "done")
+        on_time_done = done_tasks.filtered(lambda task: task.sla_status == "on_time")
+
+        avg_completion = (
+            round(
+                sum((proj.completion_rate or 0.0) for proj in projects) / len(projects),
+                1,
+            )
+            if projects
+            else 0.0
+        )
+        on_time_rate = (
+            round(100.0 * len(on_time_done) / len(done_tasks), 1)
+            if done_tasks
+            else 100.0
+        )
+
+        sla_selection = list(self._fields["sla_status"].selection)
+        sla_labels = dict(sla_selection)
+        sla_counts = {key: 0 for key, _label in sla_selection}
+        for task in all_tasks:
+            key = task.sla_status or "pending"
+            if key in sla_counts:
+                sla_counts[key] += 1
+        max_sla = max(list(sla_counts.values()) or [0])
+        total_tasks = len(all_tasks)
+        sla_breakdown = [
+            {
+                "key": key,
+                "label": label,
+                "count": sla_counts[key],
+                "share_pct": (
+                    round(100.0 * sla_counts[key] / total_tasks, 1)
+                    if total_tasks
+                    else 0.0
+                ),
+                "pct": (
+                    round(100.0 * sla_counts[key] / max_sla, 1)
+                    if max_sla
+                    else 0.0
+                ),
+            }
+            for key, label in sla_selection
+        ]
+
+        kind_selection = list(self._fields["it_task_kind"].selection)
+        kind_labels = dict(kind_selection)
+        kind_counts = {key: 0 for key, _label in kind_selection}
+        for task in open_tasks:
+            key = task.it_task_kind
+            if key in kind_counts:
+                kind_counts[key] += 1
+        max_kind = max(list(kind_counts.values()) or [0])
+        open_total = len(open_tasks)
+        kind_breakdown = [
+            {
+                "key": key,
+                "label": label,
+                "count": kind_counts[key],
+                "share_pct": (
+                    round(100.0 * kind_counts[key] / open_total, 1)
+                    if open_total
+                    else 0.0
+                ),
+                "pct": (
+                    round(100.0 * kind_counts[key] / max_kind, 1)
+                    if max_kind
+                    else 0.0
+                ),
+            }
+            for key, label in kind_selection
+        ]
+
+        # Assignee workload: team-wide for managers, self-only for non-managers
+        if is_manager:
+            pool = self.env["crm.lead"]._get_eligible_presales_users()
+            buckets = {
+                u.id: {
+                    "user_id": u.id,
+                    "name": u.name,
+                    "total": 0,
+                    "overdue": 0,
+                    "in_progress": 0,
+                    "pending": 0,
+                }
+                for u in pool
+            }
+        else:
+            buckets = {
+                user.id: {
+                    "user_id": user.id,
+                    "name": user.name,
+                    "total": 0,
+                    "overdue": 0,
+                    "in_progress": 0,
+                    "pending": 0,
+                }
+            }
+
+        for task in open_tasks:
+            targets = task.user_ids if is_manager else task.user_ids.filtered(lambda u: u.id == user.id)
+            for assignee in targets:
+                bucket = buckets.get(assignee.id)
+                if not bucket:
+                    if not is_manager:
+                        continue
+                    bucket = {
+                        "user_id": assignee.id,
+                        "name": assignee.name,
+                        "total": 0,
+                        "overdue": 0,
+                        "in_progress": 0,
+                        "pending": 0,
+                    }
+                    buckets[assignee.id] = bucket
+                bucket["total"] += 1
+                if task.sla_status in ("overdue", "late"):
+                    bucket["overdue"] += 1
+                elif task.it_status == "in_progress":
+                    bucket["in_progress"] += 1
+                else:
+                    bucket["pending"] += 1
+
+        max_assignee = max([b["total"] for b in buckets.values()] or [0])
+        assignee_workload = []
+        for b in buckets.values():
+            assignee_workload.append(
+                {
+                    **b,
+                    "bar_pct": round(100.0 * b["total"] / max_assignee, 1) if max_assignee else 0.0,
+                }
+            )
+        assignee_workload.sort(key=lambda row: (-row["total"], -row["overdue"], row["user_id"]))
+        totals = [row["total"] for row in assignee_workload]
+        workload_gap = (max(totals) - min(totals)) if len(totals) > 1 else 0
+
+        ordered_overdue = overdue_tasks.sorted(key=lambda t: (t.date_deadline or fields.Datetime.now(), t.id))
+        ordered_other = (open_tasks - overdue_tasks).sorted(
+            key=lambda t: (t.date_deadline or fields.Datetime.now(), t.id)
+        )
+        priority_list = (ordered_overdue | ordered_other)[:6]
+        priority_tasks = [
+            {
+                "id": task.id,
+                "name": task.name,
+                "project_name": task.project_id.name or "",
+                "kind_label": kind_labels.get(task.it_task_kind, ""),
+                "sla_status": task.sla_status or "pending",
+                "sla_label": sla_labels.get(task.sla_status, _("Trong hạn")),
+                "deadline": fields.Date.to_string(task.date_deadline) if task.date_deadline else "",
+                "assignees": ", ".join(task.user_ids.mapped("name")) or _("Chưa phân công"),
+            }
+            for task in priority_list
+        ]
+
+        risk_projects_sorted = projects.sorted(
+            key=lambda p: (-p.it_task_overdue, p.completion_rate or 0.0, p.id)
+        )[:6]
+        risk_projects = [
+            {
+                "id": proj.id,
+                "name": proj.name,
+                "lead_name": proj.crm_lead_id.name or _("Chưa gắn cơ hội"),
+                "task_total": proj.it_task_total,
+                "task_done": proj.it_task_done,
+                "task_overdue": proj.it_task_overdue,
+                "completion_rate": round(proj.completion_rate or 0.0, 0),
+                "member_count": proj.member_count,
+            }
+            for proj in risk_projects_sorted
+        ]
+
+        return {
+            "user": {
+                "name": user.name,
+                "is_manager": is_manager,
+                "can_read_project": can_read_project,
+                "can_read_task": can_read_task,
+            },
+            "kpis": {
+                "project_total": len(projects),
+                "avg_completion": avg_completion,
+                "open_tasks": len(open_tasks),
+                "overdue_tasks": len(overdue_tasks),
+                "done_tasks": len(done_tasks),
+                "total_tasks": total_tasks,
+                "on_time_rate": on_time_rate,
+            },
+            "sla_breakdown": sla_breakdown,
+            "kind_breakdown": kind_breakdown,
+            "assignee_workload": assignee_workload,
+            "workload_gap": workload_gap,
+            "priority_tasks": priority_tasks,
+            "risk_projects": risk_projects,
+        }

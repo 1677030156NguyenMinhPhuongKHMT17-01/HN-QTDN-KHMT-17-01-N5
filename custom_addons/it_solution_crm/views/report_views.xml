@@ -89,8 +89,8 @@
                     <filter name="group_grade" string="Nhóm theo hạng tiềm năng" context="{'group_by': 'lead_grade'}"/>
                     <filter name="group_state" string="Nhóm theo trạng thái tư vấn" context="{'group_by': 'consulting_state'}"/>
                     <filter name="group_solution" string="Nhóm theo nhóm giải pháp" context="{'group_by': 'solution_type'}"/>
-                    <filter name="group_sales" string="Nhom theo Sales IT" context="{'group_by': 'user_id'}"/>
-                    <filter name="group_presales" string="Nhom theo Presales" context="{'group_by': 'presales_user_id'}"/>
+                    <filter name="group_sales" string="Nhóm theo Sales IT" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_presales" string="Nhóm theo Presales" context="{'group_by': 'presales_user_id'}"/>
                     <filter name="group_ai" string="Nhóm theo trạng thái AI" context="{'group_by': 'ai_provider_status'}"/>
                 </group>
             </search>

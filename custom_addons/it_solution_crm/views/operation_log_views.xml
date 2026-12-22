@@ -105,7 +105,7 @@
     </record>
 
     <menuitem id="menu_qlkh_audit" name="Nhật ký" parent="menu_qlkh_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
-    <menuitem id="menu_qlcv_audit" name="Nhật ký thao tác" parent="menu_qlcv_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
+    <menuitem id="menu_qlcv_audit" name="Nhật ký" parent="menu_qlcv_root" action="action_it_operation_log" sequence="90" groups="base.group_system"/>
     <record id="menu_qlkh_audit" model="ir.ui.menu">
         <field name="group_ids" eval="[(6, 0, [ref('base.group_system')])]"/>
     </record>

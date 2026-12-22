@@ -1,43 +1,291 @@
-.o_web_client .o_main_navbar {
-    background: linear-gradient(90deg, #312e81 0%, #4338ca 55%, #3730a3 100%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+.o_web_client .o_control_panel {
+    padding: 12px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
-.o_web_client .o_main_navbar .o_menu_sections .o-dropdown,
-.o_web_client .o_main_navbar .o_menu_sections .o_nav_entry {
+.o_web_client .o_control_panel .o_breadcrumb .active,
+.o_web_client .o_control_panel .o_breadcrumb li:last-child {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.o_web_client .o_control_panel .o_control_panel_main_buttons {
+    gap: 6px;
+}
+
+.o_web_client .o_control_panel .btn {
     border-radius: 8px;
-    transition: background-color 0.14s ease;
-}
-
-.o_web_client .o_main_navbar .o_menu_sections .o-dropdown:hover,
-.o_web_client .o_main_navbar .o_menu_sections .o_nav_entry:hover {
-    background-color: rgba(255, 255, 255, 0.14);
-}
-
-.o_web_client .o_list_view .o_list_table thead th {
-    background-color: #f8fafc;
-    color: #334155;
     font-weight: 600;
 }
 
+.o_web_client .o_control_panel .btn:focus-visible,
+.o_web_client .o_form_view .btn:focus-visible {
+    outline: 2px solid #0369a1;
+    outline-offset: 2px;
+}
+
+.o_web_client .o_control_panel .o_searchview {
+    border-radius: 10px;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+
+    &:focus-within {
+        border-color: #0369a1;
+        box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.16);
+    }
+}
+
+.o_web_client .o_control_panel .o_cp_switch_buttons {
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+
+    .btn {
+        border: 0;
+        border-radius: 7px;
+
+        &.active {
+            background-color: #e0f2fe;
+            color: #0369a1;
+        }
+    }
+}
+
+.o_web_client .o_list_view .o_list_table thead th {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
 .o_web_client .o_list_view .o_list_table tbody tr.o_data_row:hover {
-    background-color: #f5f7ff;
+    background-color: rgba(3, 105, 161, 0.055);
+}
+
+.o_web_client .o_list_view .o_list_table .o_list_number {
+    font-variant-numeric: tabular-nums;
+}
+
+.o_web_client .o_list_view .o_list_table td .badge {
+    white-space: nowrap;
 }
 
 .o_web_client .o_kanban_renderer .o_kanban_record {
     border-radius: 12px;
-    border-color: #e2e8f0;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+
+    &:hover {
+        border-color: rgba(3, 105, 161, 0.45);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
 }
 
-.o_web_client .o_kanban_renderer .o_kanban_record:hover {
-    border-color: #a5b4fc;
-    box-shadow: 0 8px 18px rgba(67, 56, 202, 0.1);
+.o_it_emp_card {
+    padding: 12px 14px;
+}
+
+.o_it_emp_aside {
+    width: 68px;
+    height: 68px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.o_it_emp_code {
+    flex-shrink: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.o_it_emp_meta_row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #475569;
+    font-size: 12px;
+
+    .oi {
+        flex-shrink: 0;
+        color: #64748b;
+        font-size: 14px;
+    }
+}
+
+.o_it_emp_status_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &.is-linked {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    &.is-local {
+        background-color: #f1f5f9;
+        color: #475569;
+    }
+}
+
+.o_web_client .o_form_view .o_form_statusbar {
+    padding: 8px 20px;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .o_web_client .o_form_view .o_form_sheet_bg > .o_form_sheet {
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+}
+
+.o_web_client .o_form_view .o_horizontal_separator {
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.o_web_client .o_form_view .nav-tabs .nav-link.active {
+    border-bottom: 2px solid #0369a1;
+    color: #0369a1;
+    font-weight: 700;
+}
+
+.o_web_client .o_form_view .oe_stat_button {
+    transition: background-color 0.14s ease;
+
+    &:hover {
+        background-color: rgba(3, 105, 161, 0.05);
+    }
+}
+
+.o_web_client .o_graph_renderer,
+.o_web_client .o_pivot_renderer {
+    padding: 16px;
+}
+
+.o_it_ai_chat_ask_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 14px 0 18px;
+    padding: 14px 16px;
+    border: 1px solid #cbd5e1;
     border-radius: 12px;
-    border-color: #e2e8f0;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    background-color: #f8fafc;
+}
+
+.o_it_ai_chat_ask_input_wrap {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.o_it_ai_chat_ask_label {
+    display: block;
+    margin-bottom: 6px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.o_it_ai_chat_msg_user,
+.o_it_ai_chat_msg_bot {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.o_it_ai_chat_msg_user {
+    border-left: 3px solid #0f172a;
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+.o_it_ai_chat_msg_bot {
+    border: 1px solid #bae6fd;
+    border-left: 3px solid #0369a1;
+    background-color: #f0f9ff;
+    color: #0f172a;
+}
+
+.o_it_dist_summary_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+}
+
+.o_it_dist_pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &.is-balanced {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    &.is-skewed {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+}
+
+.o_it_dist_table {
+    font-variant-numeric: tabular-nums;
+
+    th {
+        background-color: #f8fafc;
+        color: #0f172a;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    td {
+        vertical-align: middle;
+    }
+}
+
+.o_it_dist_load_track {
+    width: 100%;
+    min-width: 72px;
+    height: 6px;
+    margin-top: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: #e2e8f0;
+}
+
+.o_it_dist_load_fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: #0369a1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_web_client .o_control_panel .o_searchview,
+    .o_web_client .o_kanban_renderer .o_kanban_record,
+    .o_web_client .o_form_view .oe_stat_button {
+        transition: none;
+    }
 }

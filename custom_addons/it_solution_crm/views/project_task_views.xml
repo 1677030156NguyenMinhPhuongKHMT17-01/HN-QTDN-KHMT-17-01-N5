@@ -14,7 +14,7 @@
                 <field name="crm_lead_id"/>
                 <field name="it_task_kind"/>
                 <field name="hr_employee_ids" widget="many2many_tags" readonly="1"/>
-                <field name="sla_status" readonly="1"/>
+                <field name="sla_status" widget="badge" decoration-danger="sla_status in ('overdue', 'late')" decoration-success="sla_status == 'on_time'" decoration-info="sla_status == 'pending'" readonly="1"/>
                 <field name="it_completed_at" readonly="1" invisible="not it_completed_at"/>
                 <field name="telegram_notified_at" readonly="1" invisible="not telegram_notified_at"/>
                 <field name="telegram_last_error" readonly="1" invisible="not telegram_last_error"/>

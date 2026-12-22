@@ -16,6 +16,7 @@ export class ItSolutionDashboard extends Component {
         this.state = proxy({
             loading: true,
             error: "",
+            lastUpdated: "",
             activeChartTab: "pipeline",
             activeTeamTab: "sales",
             data: null,
@@ -34,6 +35,11 @@ export class ItSolutionDashboard extends Component {
                 rpc("/it_solution_crm/dashboard/summary", {})
             );
             this.state.data = payload || null;
+            const now = new Date();
+            this.state.lastUpdated = now.toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+            });
             if (payload?.user?.is_presales && !payload?.user?.is_manager) {
                 this.state.activeTeamTab = "presales";
             }
@@ -95,6 +101,34 @@ export class ItSolutionDashboard extends Component {
         return `${Math.round(num).toLocaleString("vi-VN")} đ`;
     }
 
+    getStageSharePct(count) {
+        const total = Number(this.state.data?.kpis?.total_leads || 0);
+        if (!total) {
+            return "0";
+        }
+        return ((Number(count || 0) * 100) / total).toFixed(1).replace(/\.0$/, "");
+    }
+
+    getMemberGradePct(member, key) {
+        const total = Number(member?.total || 0);
+        if (!total) {
+            return 0;
+        }
+        return Math.round(((Number(member?.[key] || 0) * 100) / total) * 10) / 10;
+    }
+
+    get openSharePct() {
+        const total = Number(this.state.data?.kpis?.total_leads || 0);
+        const open = Number(this.state.data?.kpis?.open_leads || 0);
+        return total ? Math.min(100, Math.round((open * 100) / total)) : 0;
+    }
+
+    get hotSharePct() {
+        const open = Number(this.state.data?.kpis?.open_leads || 0);
+        const hot = Number(this.state.data?.kpis?.hot_open_leads || 0);
+        return open ? Math.min(100, Math.round((hot * 100) / open)) : 0;
+    }
+
     getStageToneClass(stageKey) {
         const tones = {
             new: "o_it_dashboard_bar_slate",
@@ -119,10 +153,16 @@ export class ItSolutionDashboard extends Component {
     }
 
     openActionXmlId(xmlId) {
+        if (!xmlId) {
+            return;
+        }
         this.action.doAction(xmlId);
     }
 
     openLeadsByFilter(title, extraDomain = []) {
+        if (!this.state.data?.user?.can_read_lead) {
+            return;
+        }
         const baseDomain = [
             ["type", "=", "opportunity"],
             ["solution_type", "!=", false],
