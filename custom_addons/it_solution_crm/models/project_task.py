@@ -51,6 +51,13 @@ class ProjectTask(models.Model):
         required=True,
         tracking=True,
     )
+    consulting_hours = fields.Float(
+        "Giờ tư vấn thực tế", digits=(12, 2), copy=False,
+        help="Tổng số giờ tư vấn thực tế của tất cả người tham gia công việc.",
+    )
+    _consulting_hours_nonnegative = models.Constraint(
+        "CHECK(consulting_hours >= 0)", "Giờ tư vấn thực tế phải từ 0 trở lên."
+    )
     it_completed_at = fields.Datetime("Hoàn thành lúc", readonly=True, tracking=True)
     sla_status = fields.Selection(
         [

@@ -42,6 +42,8 @@
                             <field name="manager_user_id"/>
                             <field name="site_survey_required"/>
                             <field name="site_survey_at" invisible="not site_survey_required"/>
+                            <field name="source_id" string="Nguồn khách"/>
+                            <field name="quotation_due_date"/>
                             <field name="quotation_sent_at"/>
                             <field name="approval_state" readonly="1"/>
                             <field name="approval_note"/>
@@ -78,6 +80,7 @@
                             <field name="name"/>
                             <field name="it_task_kind"/>
                             <field name="user_ids" widget="many2many_tags"/>
+                            <field name="consulting_hours"/>
                             <field name="date_deadline"/>
                             <field name="it_status" widget="badge" decoration-success="it_status == 'done'" decoration-info="it_status == 'in_progress'" decoration-warning="it_status == 'pending'" decoration-muted="it_status == 'cancelled'"/>
                             <field name="sla_status" widget="badge" decoration-danger="sla_status in ('overdue', 'late')" decoration-success="sla_status == 'on_time'" decoration-info="sla_status == 'pending'"/>

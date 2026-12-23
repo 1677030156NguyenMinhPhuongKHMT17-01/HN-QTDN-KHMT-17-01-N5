@@ -83,6 +83,31 @@
                     </div>
                 </div>
 
+                <section t-if="this.state.data and this.state.data.user.can_read_lead" class="card card-body mb-3">
+                    <h2 class="h5">Nguy cơ trễ hẹn báo giá</h2>
+                    <p t-if="!this.state.data.quotation_alerts.length" class="mb-0">Chưa có cơ hội có ngày hẹn cần cảnh báo.</p>
+                    <div t-foreach="this.state.data.quotation_alerts" t-as="alert" t-key="alert.id" class="border-top py-2">
+                        <button class="btn btn-link p-0" t-on-click="() => this.openRecord('crm.lead', alert.id)" t-out="alert.name"/>
+                        <span> · Hẹn <t t-out="alert.due"/> · <t t-out="alert.reason"/></span>
+                        <button t-if="alert.task_id" class="btn btn-sm btn-outline-secondary ms-2"
+                                t-on-click="() => this.openRecord('project.task', alert.task_id)">Mở công việc</button>
+                    </div>
+                </section>
+                <section t-if="this.state.data and this.state.data.source_effort.all" class="card card-body mb-3">
+                    <h2 class="h5">Hiệu quả nguồn khách theo giờ tư vấn</h2>
+                    <select class="form-select w-auto align-self-start mb-2" aria-label="Kỳ báo cáo"
+                            t-on-change="(ev) => this.state.effortPeriod = ev.target.value">
+                        <option value="all">Toàn bộ thời gian</option><option value="quarter">Quý hiện tại (theo ngày đóng)</option>
+                    </select>
+                    <div class="table-responsive"><table class="table mb-0">
+                        <thead><tr><th>Nguồn khách</th><th>Thắng</th><th>Thua</th><th>Giờ đã ghi</th><th>Giờ / hợp đồng thắng</th></tr></thead>
+                        <tbody><tr t-foreach="this.state.data.source_effort[this.state.effortPeriod]" t-as="row" t-key="row.id">
+                            <td t-out="row.name"/><td t-out="row.won"/><td t-out="row.lost"/><td t-out="row.hours"/>
+                            <td t-out="row.per_win === null ? '—' : row.per_win"/>
+                        </tr></tbody>
+                    </table></div>
+                    <p t-if="!this.state.data.source_effort[this.state.effortPeriod].length" class="mb-0">Chưa có cơ hội đã đóng trong kỳ.</p>
+                </section>
                 <t t-if="this.state.data">
                     <div class="o_it_dashboard_kpi_grid">
                         <button type="button"

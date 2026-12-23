@@ -17,6 +17,7 @@ export class ItSolutionDashboard extends Component {
             loading: true,
             error: "",
             lastUpdated: "",
+            effortPeriod: "all",
             activeChartTab: "pipeline",
             activeTeamTab: "sales",
             data: null,

@@ -26,6 +26,7 @@ class CrmLead(models.Model):
     site_address = fields.Char("Địa điểm khảo sát")
     site_survey_required = fields.Boolean("Cần khảo sát hiện trạng", tracking=True)
     site_survey_at = fields.Datetime("Lịch khảo sát", tracking=True)
+    quotation_due_date = fields.Date("Ngày hẹn gửi báo giá", tracking=True, copy=False)
     quotation_sent_at = fields.Datetime("Thời điểm gửi báo giá", tracking=True)
     consulting_state = fields.Selection(
         [
@@ -2047,6 +2048,77 @@ class CrmLead(models.Model):
         gap = (max(totals) - min(totals)) if len(totals) > 1 else 0
         return rows, gap, unassigned_count
 
+    def _quotation_alerts(self):
+        today = fields.Date.context_today(self)
+        leads = self.filtered(lambda lead: lead.active and lead.quotation_due_date
+                              and not lead.quotation_sent_at and lead.won_status == "pending"
+                              and lead.consulting_state not in ("quotation", "won", "lost"))
+        Task = self.env["project.task"]
+        tasks = Task.search([("crm_lead_id", "in", leads.ids)]) if leads and Task.has_access("read") else Task.browse()
+        by_step = {(task.crm_lead_id.id, task.it_task_kind): task for task in tasks}
+        alerts = []
+        for lead in leads.sorted("quotation_due_date"):
+            steps = []
+            if lead.approval_state not in ("pending", "approved"):
+                if lead.site_survey_required and lead.consulting_state in ("new", "qualified", "survey"):
+                    steps.append(("site_survey", "Khảo sát"))
+                steps.append(("solution_design", "Thiết kế"))
+            if lead.approval_state != "approved":
+                steps.append(("approval", "Phê duyệt"))
+            steps.append(("quotation", "Lập và gửi báo giá"))
+            remaining = []
+            for kind, label in steps:
+                task = by_step.get((lead.id, kind))
+                if kind != "quotation" and task and task.it_status == "done":
+                    continue
+                remaining.append((label, task.id if task and task.it_status not in ("done", "cancelled") else False))
+            # Count weekdays after today through the promised date, one working day per step.
+            span = max(0, (lead.quotation_due_date - today).days)
+            weeks, extra = divmod(span, 7)
+            days = weeks * 5 + sum((today.weekday() + offset) % 7 < 5 for offset in range(1, extra + 1))
+            if days < len(remaining):
+                label, task_id = remaining[0]
+                timing = _("Đã quá hẹn") if lead.quotation_due_date < today else _("Còn %s ngày làm việc") % days
+                alerts.append({
+                    "id": lead.id, "name": lead.name, "due": lead.quotation_due_date.isoformat(),
+                    "reason": _("%s · bước cần xử lý: %s · ước tính còn %s ngày") % (timing, label, len(remaining)),
+                    "task_id": task_id,
+                })
+        return alerts
+
+    @api.model
+    def _source_effort_summary(self):
+        closed = self.with_context(active_test=False).search([
+            ("type", "=", "opportunity"), ("solution_type", "!=", False),
+            "|", ("consulting_state", "in", ("won", "lost")), ("won_status", "in", ("won", "lost")),
+        ])
+        hours = dict(self.env["project.task"].with_context(active_test=False)._read_group(
+            [("crm_lead_id", "in", closed.ids), ("it_task_kind", "!=", "handover")],
+            ["crm_lead_id"], ["consulting_hours:sum"],
+        ))
+        today = fields.Date.context_today(self)
+        periods = {"all": {}, "quarter": {}}
+        for lead in closed:
+            keys = ["all"]
+            if lead.date_closed:
+                day = fields.Datetime.context_timestamp(lead, lead.date_closed).date()
+                if day.year == today.year and (day.month - 1) // 3 == (today.month - 1) // 3:
+                    keys.append("quarter")
+            outcome = lead.won_status if lead.won_status != "pending" else lead.consulting_state
+            for key in keys:
+                row = periods[key].setdefault(lead.source_id.id, {
+                    "id": lead.source_id.id or 0, "name": lead.source_id.name or _("Chưa ghi nguồn"),
+                    "won": 0, "lost": 0, "hours": 0.0,
+                })
+                row[outcome] += 1
+                row["hours"] += hours.get(lead, 0.0)
+        for key, sources in periods.items():
+            for row in sources.values():
+                row["per_win"] = round(row["hours"] / row["won"], 2) if row["won"] else None
+                row["hours"] = round(row["hours"], 2)
+            periods[key] = sorted(sources.values(), key=lambda row: row["name"])
+        return periods
+
     @api.model
     def _get_dashboard_summary(self):
         """Return RBAC-safe executive overview metrics for the QLKH dashboard."""
@@ -2246,6 +2318,8 @@ class CrmLead(models.Model):
         employee_total = Employee.search_count([]) if can_read_employee else 0
 
         return {
+            "quotation_alerts": open_leads._quotation_alerts(),
+            "source_effort": self._source_effort_summary() if is_manager and can_read_task and can_read_lead else {},
             "user": {
                 "name": user.name,
                 "is_manager": is_manager,
