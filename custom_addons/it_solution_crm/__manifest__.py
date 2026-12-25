@@ -10,6 +10,7 @@
         "security/it_solution_crm_security.xml",
         "security/ir.access.csv",
         "data/sequence_data.xml",
+        "data/crm_stage_data.xml",
         "data/ir_cron_data.xml",
         "views/root_menu_views.xml",
         "views/dashboard_views.xml",

@@ -1007,6 +1007,74 @@ class TestCrmAutomation(TransactionCase):
         ):
             calendar_lead.action_sync_site_survey_calendar()
 
+    def test_demo_dataset_quality_and_completeness(self):
+        leads = self.env["crm.lead"].search(
+            [("type", "=", "opportunity"), ("solution_type", "!=", False)]
+        )
+        self.assertEqual(len(leads), 100)
+        self.assertTrue(all(lead.source_id for lead in leads))
+        self.assertTrue(all(lead.email_from for lead in leads))
+        self.assertTrue(all(lead.partner_id.email for lead in leads))
+        self.assertFalse(any("Demo #" in (lead.name or "") for lead in leads))
+
+        tasks = self.env["project.task"].search([("it_task_kind", "!=", False)])
+        self.assertEqual(len(tasks), 100)
+        self.assertFalse(any("Demo #" in (task.name or "") for task in tasks))
+
+        summary = self.env["crm.lead"]._source_effort_summary()
+        for period_key in ("all", "quarter"):
+            rows = summary[period_key]
+            self.assertGreaterEqual(len(rows), 4)
+            self.assertFalse(any(row["name"] == "Chưa ghi nguồn" for row in rows))
+            self.assertTrue(any(row["hours"] > 0 for row in rows))
+            self.assertTrue(any((row["per_win"] or 0) > 0 for row in rows))
+
+        alerts = leads._quotation_alerts()
+        self.assertGreaterEqual(len(alerts), 3)
+
+        lost_stage = self.env.ref("it_solution_crm.stage_it_lost")
+        self.assertTrue(lost_stage.fold)
+        lost_leads = leads.filtered(lambda item: item.consulting_state == "lost")
+        self.assertTrue(lost_leads)
+        self.assertTrue(all(item.stage_id == lost_stage for item in lost_leads))
+        self.assertTrue(all(item.date_closed for item in lost_leads))
+
+        open_cold_leads = leads.filtered(
+            lambda item: item.consulting_state not in ("won", "lost")
+            and item.lead_grade == "cold"
+        )
+        self.assertGreaterEqual(len(open_cold_leads), 5)
+
+        ai_leads = leads.filtered(
+            lambda item: item.ai_provider_status in ("success", "fallback")
+        )
+        self.assertTrue(ai_leads)
+        self.assertTrue(all((item.ai_requirement_input or "").strip() for item in ai_leads))
+
+        docs = self.env["it.customer.document"].search([])
+        self.assertGreaterEqual(len(docs), 10)
+        self.assertTrue({"solution", "quote", "acceptance"}.issubset(set(docs.mapped("kind"))))
+
+        sessions = self.env["it.consultation.session"].search([])
+        self.assertEqual(len(sessions), 100)
+        self.assertIn("done", set(sessions.mapped("state")))
+        self.assertIn("draft", set(sessions.mapped("state")))
+
+        doc_count_before = len(docs)
+        self.env["crm.lead"]._create_it_solution_demo_data()
+        self.assertEqual(self.env["it.customer.document"].search_count([]), doc_count_before)
+        self.assertEqual(
+            self.env["crm.lead"].search_count(
+                [("type", "=", "opportunity"), ("solution_type", "!=", False)]
+            ),
+            100,
+        )
+        self.assertEqual(self.env["it.consultation.session"].search_count([]), 100)
+        self.assertEqual(
+            self.env["project.task"].search_count([("it_task_kind", "!=", False)]),
+            100,
+        )
+
 
 
 

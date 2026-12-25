@@ -739,6 +739,7 @@ class CrmLead(models.Model):
             "approval": "crm.stage_lead3",
             "quotation": "crm.stage_lead3",
             "won": "crm.stage_lead4",
+            "lost": "it_solution_crm.stage_it_lost",
         }
         xmlid = mapping.get(consulting_state)
         if not xmlid:
@@ -989,8 +990,57 @@ class CrmLead(models.Model):
         return True
 
     @api.model
+    def _ensure_demo_sources(self):
+        source_names = [
+            "Website doanh nghiệp",
+            "Giới thiệu đối tác",
+            "Hội thảo & Sự kiện CNTT",
+            "Mạng xã hội (Facebook/LinkedIn)",
+            "Hotline & Telesales",
+        ]
+        source_model = self.env["utm.source"].sudo()
+        existing = source_model.search([("name", "in", source_names)])
+        by_name = {rec.name: rec for rec in existing}
+        missing_vals = [{"name": name} for name in source_names if name not in by_name]
+        if missing_vals:
+            for rec in source_model.create(missing_vals):
+                by_name[rec.name] = rec
+        return [by_name[name] for name in source_names]
+
+    @staticmethod
+    def _default_demo_consulting_hours(kind, status, idx=0):
+        if status == "pending":
+            return 0.0
+        if status == "in_progress":
+            return {
+                "site_survey": 2.0,
+                "solution_design": 3.5,
+                "approval": 1.0,
+                "handover": 1.5,
+                "initial_contact": 0.75,
+                "quotation": 1.5,
+                "quotation_followup": 0.5,
+            }.get(kind, 1.0)
+        if kind == "initial_contact":
+            return 1.5
+        if kind == "site_survey":
+            return 4.0 + (idx % 3) * 0.5
+        if kind == "solution_design":
+            return 6.0 + (idx % 4) * 1.0
+        if kind == "approval":
+            return 2.0 + (idx % 2) * 0.5
+        if kind == "quotation":
+            return 2.5 + (idx % 3) * 0.5
+        if kind == "quotation_followup":
+            return 1.5
+        if kind == "handover":
+            return 3.5
+        return 1.5
+
+    @api.model
     def _create_it_solution_demo_data(self):
         self._apply_vietnamese_locale()
+        demo_sources = self._ensure_demo_sources()
         project = self.env["project.project"].search(
             [
                 (
@@ -1207,11 +1257,13 @@ class CrmLead(models.Model):
         today = fields.Date.context_today(self)
         now = fields.Datetime.now()
 
-        def partner(name, phone):
+        def partner(name, phone, email=None):
             record = self.env["res.partner"].search([("phone", "=", phone)], limit=1)
             if not record:
                 record = self.env["res.partner"].search([("name", "=", name)], limit=1)
             values = {"name": name, "phone": phone, "is_company": True}
+            if email:
+                values["email"] = email
             if record:
                 record.write(values)
                 return record
@@ -1255,6 +1307,7 @@ class CrmLead(models.Model):
                     else ("1_canceled" if status == "cancelled" else "01_in_progress")
                 ),
                 "it_completed_at": completed or False,
+                "consulting_hours": self._default_demo_consulting_hours(kind, status, 1),
             }
             fast_ctx = {
                 "skip_operation_log": True,
@@ -1267,7 +1320,7 @@ class CrmLead(models.Model):
                 return record
             return self.env["project.task"].with_context(**fast_ctx).create(values)
 
-        vietcare = partner("Công ty Cổ phần Phòng khám ViệtCare", "02873000001")
+        vietcare = partner("Công ty Cổ phần Phòng khám ViệtCare", "02873000001", "lienhe@vietcare.vn")
         lead_vietcare = lead(
             {
                 "name": "Wi-Fi 6 cho chuỗi phòng khám ViệtCare",
@@ -1278,10 +1331,13 @@ class CrmLead(models.Model):
                 "type": "opportunity",
                 "expected_revenue": 185000000,
                 "partner_id": vietcare.id,
+                "email_from": "lienhe@vietcare.vn",
+                "source_id": demo_sources[0].id,
                 "user_id": sales.id,
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
                 "solution_type": "network",
+                "ai_requirement_input": "Hệ thống 4 phòng khám đa khoa ViệtCare có khoảng 120 nhân sự và bệnh nhân truy cập mỗi ngày, cần phủ sóng Wi-Fi 6 toàn bộ tầng và tách riêng mạng nội bộ với mạng khách.",
                 "requirements_summary": "4 phòng khám, 120 người dùng, cần Wi-Fi khách riêng và chuyển vùng ổn định.",
                 "site_address": "Quận 3, TP.HCM",
                 "site_survey_required": True,
@@ -1291,6 +1347,7 @@ class CrmLead(models.Model):
                 "consulting_state": "won",
                 "probability": 100,
                 "quotation_sent_at": now - timedelta(days=13),
+                "date_closed": now - timedelta(days=10),
                 "ai_provider_status": "success",
                 "ai_confidence": 0.89,
                 "ai_last_analyzed_at": now - timedelta(days=21),
@@ -1307,7 +1364,7 @@ class CrmLead(models.Model):
         ]:
             task(lead_vietcare, kind, title, owner, today + timedelta(days=due), "done", now + timedelta(days=done))
 
-        anphu = partner("Nhà máy Thực phẩm An Phú", "02743700002")
+        anphu = partner("Nhà máy Thực phẩm An Phú", "02743700002", "muahang@thucphamanphu.vn")
         lead_anphu = lead(
             {
                 "name": "Camera giám sát nhà xưởng Thực phẩm An Phú",
@@ -1318,10 +1375,13 @@ class CrmLead(models.Model):
                 "type": "opportunity",
                 "expected_revenue": 140000000,
                 "partner_id": anphu.id,
+                "email_from": "muahang@thucphamanphu.vn",
+                "source_id": demo_sources[1].id,
                 "user_id": sales_2.id,
                 "presales_user_id": presales_2.id,
                 "manager_user_id": manager.id,
                 "solution_type": "camera",
+                "ai_requirement_input": "Nhà xưởng Thực phẩm An Phú 2 tầng tại KCN VSIP 2 cần lắp đặt khoảng 32 camera IP, lưu trữ dữ liệu tối thiểu 30 ngày và theo dõi tập trung về văn phòng điều hành.",
                 "requirements_summary": "Nhà xưởng 2 tầng, 32 camera, lưu trữ 30 ngày, xem tập trung từ văn phòng.",
                 "site_address": "KCN VSIP 2, Bình Dương",
                 "site_survey_required": True,
@@ -1345,7 +1405,7 @@ class CrmLead(models.Model):
         ]:
             task(lead_anphu, kind, title, owner, today + timedelta(days=due), status, now + timedelta(days=done) if done else False)
 
-        logistics = partner("Công ty Vận tải Minh Long", "02873000003")
+        logistics = partner("Công ty Vận tải Minh Long", "02873000003", "it@vantaiminhlong.vn")
         lead_logistics = lead(
             {
                 "name": "Máy chủ và lưu trữ sao lưu NAS cho Logistics Minh Long",
@@ -1356,10 +1416,13 @@ class CrmLead(models.Model):
                 "type": "opportunity",
                 "expected_revenue": 220000000,
                 "partner_id": logistics.id,
+                "email_from": "it@vantaiminhlong.vn",
+                "source_id": demo_sources[2].id,
                 "user_id": sales_3.id,
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
                 "solution_type": "server",
+                "ai_requirement_input": "Công ty Vận tải Minh Long cần đầu tư máy chủ ứng dụng nội bộ kèm hệ thống NAS dung lượng 20TB, phân quyền thư mục theo từng phòng ban và sao lưu tự động hằng đêm.",
                 "requirements_summary": "Cần máy chủ dữ liệu, thiết bị lưu trữ sao lưu 20TB, phân quyền theo phòng ban và lịch sao lưu hằng đêm.",
                 "site_address": "Quận Bình Thạnh, TP.HCM",
                 "site_survey_required": True,
@@ -1367,6 +1430,7 @@ class CrmLead(models.Model):
                 "solution_summary": "<p>01 máy chủ dữ liệu, 01 thiết bị lưu trữ RAID6, chính sách sao lưu 3-2-1 và phân quyền thư mục tập trung.</p>",
                 "approval_state": "pending",
                 "consulting_state": "approval",
+                "quotation_due_date": today,
                 "ai_provider_status": "success",
                 "ai_confidence": 0.93,
                 "ai_last_analyzed_at": now - timedelta(days=5),
@@ -1380,7 +1444,7 @@ class CrmLead(models.Model):
         ]:
             task(lead_logistics, kind, title, owner, today + timedelta(days=due), status, now + timedelta(days=done) if done else False)
 
-        greenlake = partner("Khách sạn Hồ Xanh Nha Trang", "02583700004")
+        greenlake = partner("Khách sạn Hồ Xanh Nha Trang", "02583700004", "qlht@hoxanhnhatrang.vn")
         lead_greenlake = lead(
             {
                 "name": "Nâng cấp Wi-Fi khách sạn Hồ Xanh",
@@ -1391,16 +1455,20 @@ class CrmLead(models.Model):
                 "type": "opportunity",
                 "expected_revenue": 165000000,
                 "partner_id": greenlake.id,
+                "email_from": "qlht@hoxanhnhatrang.vn",
+                "source_id": demo_sources[3].id,
                 "user_id": sales_2.id,
                 "presales_user_id": presales_2.id,
                 "manager_user_id": manager.id,
                 "solution_type": "network",
+                "ai_requirement_input": "Khách sạn Hồ Xanh quy mô 80 phòng phản ánh tình trạng sóng Wi-Fi yếu tại tầng 5-7, cần thiết kế lại vùng phủ sóng, bổ sung trang chào khách lưu trú và tách VLAN nội bộ.",
                 "requirements_summary": "Khách sạn 80 phòng, Wi-Fi yếu ở tầng 5-7, cần trang chào khách và tách mạng nội bộ.",
                 "site_address": "Nha Trang, Khánh Hòa",
                 "site_survey_required": True,
                 "site_survey_at": now - timedelta(days=2),
                 "approval_state": "draft",
                 "consulting_state": "survey",
+                "quotation_due_date": today + timedelta(days=2),
                 "ai_provider_status": "fallback",
                 "ai_confidence": 0.58,
                 "ai_last_analyzed_at": now - timedelta(days=4),
@@ -1409,7 +1477,7 @@ class CrmLead(models.Model):
         task(lead_greenlake, "initial_contact", "Liên hệ xác minh nhu cầu - Hồ Xanh", sales_2, today - timedelta(days=4), "done", now - timedelta(days=4))
         task(lead_greenlake, "site_survey", "Khảo sát Wi-Fi khách sạn - Hồ Xanh", presales_2, today - timedelta(days=2), "pending", False)
 
-        dainam = partner("Công ty Văn phòng Đại Nam", "02873000005")
+        dainam = partner("Công ty Văn phòng Đại Nam", "02873000005", "vanhanh@vanphongdainam.vn")
         lead_dainam = lead(
             {
                 "name": "Gói bảo trì CNTT định kỳ Văn phòng Đại Nam",
@@ -1420,14 +1488,18 @@ class CrmLead(models.Model):
                 "type": "opportunity",
                 "expected_revenue": 96000000,
                 "partner_id": dainam.id,
+                "email_from": "vanhanh@vanphongdainam.vn",
+                "source_id": demo_sources[4].id,
                 "user_id": sales_3.id,
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
                 "solution_type": "maintenance",
+                "ai_requirement_input": "Văn phòng Đại Nam đang vận hành 50 máy tính làm việc, mong muốn thuê gói bảo trì CNTT định kỳ có đường dây nóng hỗ trợ từ xa và cam kết SLA xử lý sự cố.",
                 "requirements_summary": "50 máy tính văn phòng, cần bảo trì định kỳ, đường dây nóng hỗ trợ và cam kết SLA xử lý sự cố.",
                 "site_survey_required": False,
                 "approval_state": "draft",
                 "consulting_state": "solution",
+                "quotation_due_date": today + timedelta(days=1),
                 "solution_summary": "<p>Gói bảo trì 2 lần/tháng, hỗ trợ từ xa giờ hành chính, xử lý trực tiếp tại chỗ trong 8 giờ.</p>",
                 "ai_provider_status": "fallback",
                 "ai_confidence": 0.57,
@@ -1437,7 +1509,7 @@ class CrmLead(models.Model):
         task(lead_dainam, "initial_contact", "Liên hệ xác minh nhu cầu - Đại Nam", sales_3, today - timedelta(days=2), "done", now - timedelta(days=2))
         task(lead_dainam, "solution_design", "Thiết kế gói bảo trì - Đại Nam", presales, today + timedelta(days=1), "in_progress", False)
 
-        startup = partner("Công ty Công nghệ Sao Xanh", "02873000006")
+        startup = partner("Công ty Công nghệ Sao Xanh", "02873000006", "muasam@congnghesaoxanh.vn")
         lead_startup = lead(
             {
                 "name": "Thiết bị văn phòng Công ty Công nghệ Sao Xanh",
@@ -1448,6 +1520,8 @@ class CrmLead(models.Model):
                 "type": "opportunity",
                 "expected_revenue": 310000000,
                 "partner_id": startup.id,
+                "email_from": "muasam@congnghesaoxanh.vn",
+                "source_id": demo_sources[0].id,
                 "user_id": sales.id,
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
@@ -1495,7 +1569,7 @@ class CrmLead(models.Model):
         consultation("TV-DEMO-004", lead_anphu, sales_2, 3, "phone", "followup", "pending", False, "Cần làm rõ tiến độ phê duyệt.", "Hẹn gọi lại sau cuộc họp ban giám đốc.")
         consultation("TV-DEMO-005", lead_logistics, sales_3, 7, "onsite", "successful", "not_ordered", "5", "NAS 20TB và backup đêm.", "Khách xác nhận giải pháp kỹ thuật, chờ so sánh báo giá.")
         consultation("TV-DEMO-006", lead_greenlake, sales_2, 6, "phone", "followup", "pending", False, "Wi-Fi yếu tầng 5-7.", "Hẹn khảo sát đo phủ sóng tại khách sạn.")
-        consultation("TV-DEMO-007", lead_greenlake, sales_2, 2, "onsite", "successful", "pending", "4", "Xác nhận vùng chết sóng và tải đồng thời.", "Đề xuất bố trí lại AP và captive portal.")
+        consultation("TV-DEMO-007", lead_greenlake, presales_2, 2, "onsite", "successful", "pending", "4", "Xác nhận vùng chết sóng và tải đồng thời.", "Đề xuất bố trí lại AP và captive portal.")
         consultation("TV-DEMO-008", lead_dainam, sales_3, 4, "online", "successful", "not_ordered", "5", "Gói bảo trì 50 máy và SLA.", "Khách hài lòng phạm vi dịch vụ nhưng chưa chốt ngân sách.")
         consultation("TV-DEMO-009", lead_startup, sales, 3, "email", "unsuitable", "rejected", "2", "20 laptop cấu hình cao trong ngân sách thấp.", "Giải thích chênh lệch cấu hình và đề xuất phương án thuê thiết bị.")
 
@@ -1531,6 +1605,15 @@ class CrmLead(models.Model):
                 "don_vi": [don_vi_kinh_doanh, don_vi_ky_thuat],
                 "chuc_vu": [chuc_vu_sales, chuc_vu_presales, chuc_vu_manager],
                 "certs": [cert_sales, cert_network],
+                "sources": demo_sources,
+                "flagship_leads": [
+                    lead_vietcare,
+                    lead_anphu,
+                    lead_logistics,
+                    lead_greenlake,
+                    lead_dainam,
+                    lead_startup,
+                ],
             },
             today,
             now,
@@ -1664,6 +1747,8 @@ class CrmLead(models.Model):
         sales_users = roles["sales"]
         presales_users = roles["presales"]
         manager = roles["manager"]
+        demo_sources = roles.get("sources") or self._ensure_demo_sources()
+        stage_it_lost = self.env.ref("it_solution_crm.stage_it_lost", raise_if_not_found=False)
 
         prefixes = [
             "Công ty Cổ phần", "Công ty TNHH", "Tập đoàn", "Hệ thống",
@@ -1673,6 +1758,10 @@ class CrmLead(models.Model):
         brands = [
             "Sao Mai", "Hoàng Long", "Ánh Dương", "Phương Nam", "Thiên Phú",
             "Quốc Bảo", "Đông Hải", "Việt Hưng", "Tín Phát", "Thành Công",
+        ]
+        brand_slugs = [
+            "saomai", "hoanglong", "anhduong", "phuongnam", "thienphu",
+            "quocbao", "donghai", "viethung", "tinphat", "thanhcong",
         ]
         cities = [
             "Hà Nội", "TP.HCM", "Đà Nẵng", "Bình Dương", "Đồng Nai",
@@ -1706,11 +1795,14 @@ class CrmLead(models.Model):
         partner_specs = []
         for offset, idx in enumerate(range(7, 101)):
             prefix = prefixes[offset % len(prefixes)]
-            brand = brands[(offset // len(prefixes)) % len(brands)]
+            brand_idx = (offset // len(prefixes)) % len(brands)
+            brand = brands[brand_idx]
+            brand_slug = brand_slugs[brand_idx]
             city = cities[(offset * 3) % len(cities)]
             partner_name = "%s %s - %s (#%03d)" % (prefix, brand, city, idx)
             partner_phone = "0287300%04d" % idx
-            partner_specs.append((idx, offset, partner_name, partner_phone, city))
+            partner_email = "lienhe@%s%03d.vn" % (brand_slug, idx)
+            partner_specs.append((idx, offset, partner_name, partner_phone, partner_email, city))
 
         legacy_partner_specs = [
             (
@@ -1723,7 +1815,7 @@ class CrmLead(models.Model):
                     idx,
                 ),
             )
-            for idx, offset, _pn, _ph, _c in partner_specs
+            for idx, offset, _pn, _ph, _em, _c in partner_specs
         ]
         legacy_partner_by_idx = {idx: old_pn for idx, _o, old_pn in legacy_partner_specs}
 
@@ -1731,12 +1823,19 @@ class CrmLead(models.Model):
         phones = [item[3] for item in partner_specs]
         existing_partners = partner_model.search([("phone", "in", phones)])
         partner_by_phone = {p.phone: p for p in existing_partners}
-        for _idx, _off, name, phone, _city in partner_specs:
-            if phone in partner_by_phone and partner_by_phone[phone].name != name:
-                partner_by_phone[phone].write({"name": name})
+        for _idx, _off, name, phone, email, _city in partner_specs:
+            if phone in partner_by_phone:
+                p_rec = partner_by_phone[phone]
+                p_updates = {}
+                if p_rec.name != name:
+                    p_updates["name"] = name
+                if not p_rec.email:
+                    p_updates["email"] = email
+                if p_updates:
+                    p_rec.write(p_updates)
         missing_partner_vals = [
-            {"name": name, "phone": phone, "is_company": True}
-            for _idx, _off, name, phone, _city in partner_specs
+            {"name": name, "phone": phone, "email": email, "is_company": True}
+            for _idx, _off, name, phone, email, _city in partner_specs
             if phone not in partner_by_phone
         ]
         if missing_partner_vals:
@@ -1745,7 +1844,7 @@ class CrmLead(models.Model):
 
         lead_specs = []
         legacy_lead_name_to_spec_name = {}
-        for idx, offset, partner_name, partner_phone, city in partner_specs:
+        for idx, offset, partner_name, partner_phone, partner_email, city in partner_specs:
             sol_type, sol_title, req_summary, base_rev, needs_survey, legacy_title = solution_specs[
                 offset % len(solution_specs)
             ]
@@ -1757,48 +1856,88 @@ class CrmLead(models.Model):
                 c_state, a_state, prob = ("lost", "rejected", 0)
             sales_u = sales_users[offset % len(sales_users)]
             presales_u = presales_users[offset % len(presales_users)]
-            revenue = base_rev + ((offset % 7) * 18000000)
-            ai_status = "none" if idx > 90 else ("success" if idx % 3 == 0 else "fallback")
+            is_starter_cold = 85 <= idx <= 92
+            if is_starter_cold:
+                revenue = 35000000 + ((idx - 85) % 4) * 10000000
+                ai_status = "none"
+                ai_conf = 0.0
+            else:
+                revenue = base_rev + ((offset % 7) * 18000000)
+                ai_status = "none" if idx > 90 else ("success" if idx % 3 == 0 else "fallback")
+                ai_conf = 0.9 if ai_status == "success" else (0.58 if ai_status == "fallback" else 0.0)
+            ai_req_input = (
+                "Khách hàng %s liên hệ trao đổi: %s Khu vực %s, ngân sách dự kiến khoảng %s triệu đồng."
+                % (partner_name, req_summary, city, int(revenue / 1000000))
+                if ai_status != "none"
+                else False
+            )
+            if c_state in ("survey", "solution", "approval"):
+                if idx == 9:
+                    quote_due_dt = today - timedelta(days=1)
+                elif idx in (10, 11):
+                    quote_due_dt = today + timedelta(days=1)
+                else:
+                    quote_due_dt = today + timedelta(days=8 + (offset % 7))
+            else:
+                quote_due_dt = False
+
+            if c_state == "won":
+                closed_dt = (
+                    now - timedelta(days=6 + (offset % 30))
+                    if idx <= 66
+                    else now - timedelta(days=105 + (offset % 20))
+                )
+            elif c_state == "lost":
+                closed_dt = now - timedelta(days=8 + (idx - 93) * 14)
+            else:
+                closed_dt = False
+
             lead_name = "Cơ hội #%03d - %s (%s)" % (idx, sol_title, partner_name)
             old_pn = legacy_partner_by_idx[idx]
             for old_partner in {partner_name, old_pn}:
                 for old_title in {sol_title, legacy_title}:
                     legacy_lead_name_to_spec_name["Demo #%03d - %s (%s)" % (idx, old_title, old_partner)] = lead_name
-            lead_specs.append(
-                {
-                    "idx": idx,
-                    "offset": offset,
-                    "name": lead_name,
-                    "type": "opportunity",
-                    "expected_revenue": revenue,
-                    "partner_id": partner_by_phone[partner_phone].id,
-                    "partner_name": partner_name,
-                    "user_id": sales_u.id,
-                    "presales_user_id": presales_u.id,
-                    "manager_user_id": manager.id,
-                    "solution_type": sol_type,
-                    "requirements_summary": "%s Khu vực triển khai: %s." % (req_summary, city),
-                    "site_address": city,
-                    "site_survey_required": needs_survey,
-                    "site_survey_at": (now - timedelta(days=5 + (offset % 15)))
-                    if needs_survey and c_state not in ("new", "qualified")
-                    else False,
-                    "solution_summary": "<p>Phương án đề xuất #%03d: %s</p>" % (idx, req_summary)
-                    if c_state in ("solution", "approval", "quotation", "won")
-                    else False,
-                    "approval_state": a_state,
-                    "consulting_state": c_state,
-                    "probability": prob,
-                    "quotation_sent_at": (now - timedelta(days=2 + (offset % 10)))
-                    if c_state in ("quotation", "won")
-                    else False,
-                    "ai_provider_status": ai_status,
-                    "ai_confidence": 0.9 if ai_status == "success" else (0.58 if ai_status == "fallback" else 0.0),
-                    "ai_last_analyzed_at": (now - timedelta(days=3 + (offset % 12)))
-                    if ai_status != "none"
-                    else False,
-                }
-            )
+            spec_item = {
+                "idx": idx,
+                "offset": offset,
+                "name": lead_name,
+                "type": "opportunity",
+                "expected_revenue": revenue,
+                "partner_id": partner_by_phone[partner_phone].id,
+                "email_from": partner_email,
+                "source_id": demo_sources[offset % len(demo_sources)].id,
+                "partner_name": partner_name,
+                "user_id": sales_u.id,
+                "presales_user_id": presales_u.id,
+                "manager_user_id": manager.id,
+                "solution_type": sol_type,
+                "ai_requirement_input": ai_req_input,
+                "requirements_summary": "%s Khu vực triển khai: %s." % (req_summary, city),
+                "site_address": city,
+                "site_survey_required": needs_survey,
+                "site_survey_at": (now - timedelta(days=5 + (offset % 15)))
+                if needs_survey and c_state not in ("new", "qualified")
+                else False,
+                "solution_summary": "<p>Phương án đề xuất #%03d: %s</p>" % (idx, req_summary)
+                if c_state in ("solution", "approval", "quotation", "won")
+                else False,
+                "approval_state": a_state,
+                "consulting_state": c_state,
+                "probability": prob,
+                "quotation_due_date": quote_due_dt,
+                "quotation_sent_at": (now - timedelta(days=2 + (offset % 10)))
+                if c_state in ("quotation", "won")
+                else False,
+                "date_closed": closed_dt,
+                "ai_provider_status": ai_status,
+                "ai_confidence": ai_conf,
+                "ai_last_analyzed_at": (now - timedelta(days=3 + (offset % 12)))
+                if ai_status != "none"
+                else False,
+            }
+            if c_state == "lost" and stage_it_lost:
+                spec_item["stage_id"] = stage_it_lost.id
+            lead_specs.append(spec_item)
 
         lead_names = [spec["name"] for spec in lead_specs]
         legacy_names = list(legacy_lead_name_to_spec_name.keys())
@@ -1809,8 +1948,48 @@ class CrmLead(models.Model):
             lead_by_name[canonical_name] = rec
         for spec in lead_specs:
             existing_rec = lead_by_name.get(spec["name"])
-            if existing_rec and existing_rec.name != spec["name"]:
-                existing_rec.write({"name": spec["name"], "requirements_summary": spec["requirements_summary"]})
+            if not existing_rec:
+                continue
+            l_updates = {}
+            if existing_rec.name != spec["name"]:
+                l_updates["name"] = spec["name"]
+                l_updates["requirements_summary"] = spec["requirements_summary"]
+            if not existing_rec.email_from:
+                l_updates["email_from"] = spec["email_from"]
+            if not existing_rec.source_id:
+                l_updates["source_id"] = spec["source_id"]
+            if spec["ai_requirement_input"] and not existing_rec.ai_requirement_input:
+                l_updates["ai_requirement_input"] = spec["ai_requirement_input"]
+            if (
+                spec["quotation_due_date"]
+                and not existing_rec.quotation_due_date
+                and existing_rec.consulting_state in ("survey", "solution", "approval")
+            ):
+                l_updates["quotation_due_date"] = spec["quotation_due_date"]
+            if (
+                (spec["date_closed"] or existing_rec.consulting_state in ("won", "lost"))
+                and not existing_rec.date_closed
+            ):
+                l_updates["date_closed"] = spec["date_closed"] or (now - timedelta(days=12))
+            if (
+                existing_rec.consulting_state == "lost"
+                and stage_it_lost
+                and existing_rec.stage_id != stage_it_lost
+            ):
+                l_updates["stage_id"] = stage_it_lost.id
+                l_updates["approval_state"] = "rejected"
+                l_updates["probability"] = 0
+            if 85 <= spec["idx"] <= 92 and existing_rec.consulting_state == "new":
+                if existing_rec.expected_revenue != spec["expected_revenue"]:
+                    l_updates["expected_revenue"] = spec["expected_revenue"]
+                if existing_rec.ai_provider_status != "none":
+                    l_updates["ai_provider_status"] = "none"
+                    l_updates["ai_confidence"] = 0.0
+                    l_updates["ai_last_analyzed_at"] = False
+                    l_updates["ai_requirement_input"] = False
+            if l_updates:
+                existing_rec.write(l_updates)
+
         missing_lead_vals = []
         for spec in lead_specs:
             if spec["name"] not in lead_by_name:
@@ -1829,9 +2008,10 @@ class CrmLead(models.Model):
         # Seed 91 additional consultations: TV-DEMO-010..TV-DEMO-100 (on leads #7..#97)
         session_codes = ["TV-DEMO-%03d" % (idx + 3) for idx in range(7, 98)]
         sess_model = self.env["it.consultation.session"].with_context(**fast_ctx)
-        existing_sessions = set(
-            sess_model.search([("name", "in", session_codes)]).mapped("name")
-        )
+        sess_by_name = {
+            s.name: s
+            for s in sess_model.search([("name", "in", session_codes)])
+        }
         channels = ["phone", "email", "online", "onsite", "chat"]
         durations = [20, 30, 45, 60]
         outcomes = ["successful", "followup", "successful", "unsuitable", "successful"]
@@ -1842,30 +2022,72 @@ class CrmLead(models.Model):
         }
         missing_session_vals = []
         for pos, (lead_rec, spec) in enumerate(zip(lead_records[:91], lead_specs[:91])):
-            code = "TV-DEMO-%03d" % (spec["idx"] + 3)
-            if code in existing_sessions:
-                continue
-            outcome = outcomes[pos % len(outcomes)]
-            purchase_opts = purchases[outcome]
-            purchase = purchase_opts[pos % len(purchase_opts)]
-            rating = ("5" if pos % 2 == 0 else "4") if outcome == "successful" else ("3" if outcome == "followup" else "2")
-            missing_session_vals.append(
-                {
-                    "name": code,
-                    "lead_id": lead_rec.id,
-                    "consultant_user_id": spec["user_id"],
-                    "consulted_at": now - timedelta(days=1 + (pos % 25)),
-                    "channel": channels[pos % len(channels)],
-                    "duration_minutes": durations[pos % len(durations)],
-                    "customer_need": spec["requirements_summary"],
-                    "advice_summary": "Tư vấn phương án kỹ thuật, chi phí và lộ trình triển khai cho %s." % spec["partner_name"],
-                    "outcome": outcome,
-                    "purchase_outcome": purchase,
-                    "customer_rating": rating,
-                    "feedback_note": "Phản hồi phiên tư vấn %s." % code,
-                    "state": "done",
-                }
+            idx = spec["idx"]
+            code = "TV-DEMO-%03d" % (idx + 3)
+            channel = channels[pos % len(channels)]
+            consultant_uid = (
+                presales_users[pos % len(presales_users)].id
+                if pos in (8, 18, 28, 38) and channel in ("onsite", "online")
+                else spec["user_id"]
             )
+            if 85 <= idx <= 92:
+                outcome = "followup"
+                purchase = "pending"
+                rating = False
+                if idx <= 90:
+                    sess_state = "draft"
+                    consulted_dt = now + timedelta(days=1 + (idx - 85))
+                    next_dt = now + timedelta(days=2 + (idx - 85))
+                else:
+                    sess_state = "done"
+                    consulted_dt = now - timedelta(days=1 + (pos % 25))
+                    next_dt = False
+            else:
+                outcome = outcomes[pos % len(outcomes)]
+                purchase_opts = purchases[outcome]
+                purchase = purchase_opts[pos % len(purchase_opts)]
+                rating = (
+                    ("5" if pos % 2 == 0 else "4")
+                    if outcome == "successful"
+                    else ("3" if outcome == "followup" else "2")
+                )
+                sess_state = "done"
+                consulted_dt = now - timedelta(days=1 + (pos % 25))
+                next_dt = False
+
+            sess_vals = {
+                "name": code,
+                "lead_id": lead_rec.id,
+                "consultant_user_id": consultant_uid,
+                "consulted_at": consulted_dt,
+                "next_action_at": next_dt,
+                "channel": channel,
+                "duration_minutes": durations[pos % len(durations)],
+                "customer_need": spec["requirements_summary"],
+                "advice_summary": "Tư vấn phương án kỹ thuật, chi phí và lộ trình triển khai cho %s." % spec["partner_name"],
+                "outcome": outcome,
+                "purchase_outcome": purchase,
+                "customer_rating": rating,
+                "feedback_note": "Phản hồi phiên tư vấn %s." % code,
+                "state": sess_state,
+            }
+            if code not in sess_by_name:
+                missing_session_vals.append(sess_vals)
+            elif 85 <= idx <= 92 or pos in (8, 18, 28, 38):
+                existing_sess = sess_by_name[code]
+                s_updates = {
+                    key: sess_vals[key]
+                    for key in (
+                        "consultant_user_id",
+                        "consulted_at",
+                        "next_action_at",
+                        "outcome",
+                        "purchase_outcome",
+                        "customer_rating",
+                        "state",
+                    )
+                }
+                existing_sess.write(s_updates)
         if missing_session_vals:
             sess_model.create(missing_session_vals)
 
@@ -1896,79 +2118,246 @@ class CrmLead(models.Model):
             for rec in proj_model.create(missing_proj_vals):
                 proj_by_lead_id[rec.crm_lead_id.id] = rec
 
-        # Seed 78 IT tasks (1 per lead #7..#84 -> 22 + 78 = 100 IT tasks)
-        task_leads = lead_records[:78]
-        task_specs = lead_specs[:78]
-        task_lead_ids = [rec.id for rec in task_leads]
+        # Seed/upgrade 78 scaled IT tasks so lost deals and source hours stay realistic.
         task_model = self.env["project.task"].with_context(**fast_ctx)
-        existing_task_lead_ids = set(
-            task_model.search(
-                [("crm_lead_id", "in", task_lead_ids), ("it_task_kind", "!=", False)]
-            )
-            .mapped("crm_lead_id")
-            .ids
-        )
+        for old_task in task_model.search([("it_task_kind", "!=", False), ("name", "=ilike", "%Demo #%")]):
+            cleaned_name = (old_task.name or "").replace(
+                "Demo #062 - Hệ thống Camera CCTV",
+                "Cơ hội #062 - Hệ thống Camera giám sát",
+            ).replace("Demo #", "Cơ hội #")
+            if cleaned_name != old_task.name:
+                old_task.write({"name": cleaned_name})
+
+        priority_states = ("won", "quotation", "approval", "solution", "survey")
+        primary_specs = [s for s in lead_specs if s["idx"] <= 84 and s["consulting_state"] in priority_states]
+        lost_specs = [s for s in lead_specs if s["consulting_state"] == "lost"]
+        qualified_specs = [s for s in lead_specs if s["idx"] <= 84 and s["consulting_state"] == "qualified"]
+        priority_specs = (primary_specs + lost_specs + qualified_specs)[:78]
+        won_specs = [s for s in lead_specs if s["idx"] <= 84 and s["consulting_state"] == "won"]
+        won_idx_pos = {s["idx"]: pos for pos, s in enumerate(won_specs)}
+        non_priority_qualified_lead_ids = [lead_by_name[s["name"]].id for s in qualified_specs[5:]]
+
         task_kinds_by_state = {
-            "won": ("handover", "Bàn giao kỹ thuật"),
             "quotation": ("quotation_followup", "Theo dõi báo giá"),
             "approval": ("approval", "Phê duyệt phương án"),
             "solution": ("solution_design", "Thiết kế giải pháp"),
             "survey": ("site_survey", "Khảo sát hiện trạng"),
             "qualified": ("initial_contact", "Liên hệ xác minh nhu cầu"),
         }
+        lost_kind_rotation = [
+            ("site_survey", "Khảo sát hiện trạng", "presales"),
+            ("solution_design", "Thiết kế giải pháp", "presales"),
+            ("initial_contact", "Liên hệ xác minh nhu cầu", "sales"),
+        ]
+
+        def build_task_vals(spec_item):
+            t_idx = spec_item["idx"]
+            c_st = spec_item["consulting_state"]
+            if c_st == "won":
+                w_pos = won_idx_pos[t_idx]
+                if w_pos < 6:
+                    t_kind, prefix_title, t_assignee = ("quotation", "Lập và gửi báo giá", spec_item["user_id"])
+                elif w_pos < 10:
+                    t_kind, prefix_title, t_assignee = ("solution_design", "Thiết kế giải pháp", spec_item["presales_user_id"])
+                else:
+                    t_kind, prefix_title, t_assignee = ("handover", "Bàn giao kỹ thuật", spec_item["presales_user_id"])
+            elif c_st == "lost":
+                t_kind, prefix_title, role_key = lost_kind_rotation[(t_idx - 93) % len(lost_kind_rotation)]
+                t_assignee = spec_item["presales_user_id"] if role_key == "presales" else spec_item["user_id"]
+            else:
+                t_kind, prefix_title = task_kinds_by_state.get(c_st, ("initial_contact", "Liên hệ xác minh nhu cầu"))
+                if t_kind in ("site_survey", "solution_design", "handover"):
+                    t_assignee = spec_item["presales_user_id"]
+                elif t_kind == "approval":
+                    t_assignee = spec_item["manager_user_id"]
+                else:
+                    t_assignee = spec_item["user_id"]
+
+            if c_st == "lost":
+                it_st = "done"
+                o_st = "1_done"
+                dl_dt = fields.Datetime.to_datetime(today - timedelta(days=12 + (t_idx - 93) * 10))
+                comp_dt = now - timedelta(days=13 + (t_idx - 93) * 10)
+            elif t_idx == 7:
+                it_st = "in_progress"
+                o_st = "01_in_progress"
+                dl_dt = fields.Datetime.to_datetime(today - timedelta(days=1))
+                comp_dt = False
+            elif 8 <= t_idx <= 19:
+                it_st = "done"
+                o_st = "1_done"
+                dl_dt = fields.Datetime.to_datetime(today - timedelta(days=5))
+                comp_dt = now - timedelta(days=3)
+            elif 20 <= t_idx <= 64:
+                it_st = "done"
+                o_st = "1_done"
+                dl_dt = fields.Datetime.to_datetime(today - timedelta(days=2))
+                comp_dt = now - timedelta(days=4)
+            else:
+                it_st = "pending" if t_idx % 2 == 0 else "in_progress"
+                o_st = "01_in_progress"
+                dl_dt = fields.Datetime.to_datetime(today + timedelta(days=2 + (t_idx % 10)))
+                comp_dt = False
+
+            lead_id = lead_by_name[spec_item["name"]].id
+            return {
+                "name": "%s - %s" % (prefix_title, spec_item["partner_name"]),
+                "project_id": proj_by_lead_id[lead_id].id,
+                "crm_lead_id": lead_id,
+                "it_task_kind": t_kind,
+                "partner_id": spec_item["partner_id"],
+                "date_deadline": dl_dt,
+                "user_ids": [(6, 0, [t_assignee])],
+                "it_status": it_st,
+                "state": o_st,
+                "it_completed_at": comp_dt,
+                "consulting_hours": self._default_demo_consulting_hours(t_kind, it_st, t_idx),
+            }
+
+        existing_tasks_by_lead = {}
+        for t_rec in task_model.search([("crm_lead_id", "in", lead_ids), ("it_task_kind", "!=", False)]):
+            existing_tasks_by_lead.setdefault(t_rec.crm_lead_id.id, self.env["project.task"])
+            existing_tasks_by_lead[t_rec.crm_lead_id.id] |= t_rec
+
+        # Backfill non-handover kinds on first 10 won leads & consulting_hours on existing IT tasks.
+        for won_spec in won_specs[:10]:
+            won_lead = lead_by_name[won_spec["name"]]
+            won_tasks = existing_tasks_by_lead.get(won_lead.id)
+            if won_tasks and all(t.it_task_kind == "handover" for t in won_tasks):
+                target_vals = build_task_vals(won_spec)
+                won_tasks[0].write({
+                    "it_task_kind": target_vals["it_task_kind"],
+                    "name": target_vals["name"],
+                    "user_ids": target_vals["user_ids"],
+                    "consulting_hours": target_vals["consulting_hours"],
+                })
+
+        for t_rec in task_model.search([("it_task_kind", "!=", False), ("consulting_hours", "<=", 0.0)]):
+            if t_rec.it_status != "pending":
+                t_rec.write({
+                    "consulting_hours": self._default_demo_consulting_hours(
+                        t_rec.it_task_kind, t_rec.it_status, t_rec.id
+                    )
+                })
+
+        existing_total_it_tasks = task_model.search_count([("it_task_kind", "!=", False)])
+        reclaim_pool = []
+        if existing_total_it_tasks >= 100 and non_priority_qualified_lead_ids:
+            reclaim_pool = list(
+                task_model.search([
+                    ("crm_lead_id", "in", non_priority_qualified_lead_ids),
+                    ("it_task_kind", "=", "initial_contact"),
+                    ("name", "=like", "Liên hệ xác minh nhu cầu - %"),
+                ], order="id asc")
+            )
+
         missing_task_vals = []
-        for lead_rec, spec in zip(task_leads, task_specs):
-            if lead_rec.id in existing_task_lead_ids:
+        for spec_item in priority_specs:
+            lead_rec = lead_by_name[spec_item["name"]]
+            if lead_rec.id in existing_tasks_by_lead:
                 continue
-            idx = spec["idx"]
-            kind, prefix_title = task_kinds_by_state.get(
-                spec["consulting_state"], ("initial_contact", "Liên hệ xác minh nhu cầu")
-            )
-            if kind in ("site_survey", "solution_design", "handover"):
-                assignee_id = spec["presales_user_id"]
-            elif kind == "approval":
-                assignee_id = spec["manager_user_id"]
-            else:
-                assignee_id = spec["user_id"]
-
-            if idx == 7:
-                # Single additional overdue demo task so total overdue remains bounded cleanly.
-                it_status = "in_progress"
-                o_state = "01_in_progress"
-                deadline_dt = fields.Datetime.to_datetime(today - timedelta(days=1))
-                completed_dt = False
-            elif 8 <= idx <= 19:
-                it_status = "done"
-                o_state = "1_done"
-                deadline_dt = fields.Datetime.to_datetime(today - timedelta(days=5))
-                completed_dt = now - timedelta(days=3)
-            elif 20 <= idx <= 64:
-                it_status = "done"
-                o_state = "1_done"
-                deadline_dt = fields.Datetime.to_datetime(today - timedelta(days=2))
-                completed_dt = now - timedelta(days=4)
-            else:
-                it_status = "pending" if idx % 2 == 0 else "in_progress"
-                o_state = "01_in_progress"
-                deadline_dt = fields.Datetime.to_datetime(today + timedelta(days=2 + (idx % 10)))
-                completed_dt = False
-
-            missing_task_vals.append(
-                {
-                    "name": "%s - %s" % (prefix_title, spec["partner_name"]),
-                    "project_id": proj_by_lead_id[lead_rec.id].id,
-                    "crm_lead_id": lead_rec.id,
-                    "it_task_kind": kind,
-                    "partner_id": spec["partner_id"],
-                    "date_deadline": deadline_dt,
-                    "user_ids": [(6, 0, [assignee_id])],
-                    "it_status": it_status,
-                    "state": o_state,
-                    "it_completed_at": completed_dt,
-                }
-            )
+            t_vals = build_task_vals(spec_item)
+            if spec_item["consulting_state"] == "lost" and existing_total_it_tasks >= 100 and reclaim_pool:
+                reused_task = reclaim_pool.pop(0)
+                reused_task.write(t_vals)
+                existing_tasks_by_lead[lead_rec.id] = reused_task
+            elif existing_total_it_tasks < 100:
+                missing_task_vals.append(t_vals)
         if missing_task_vals:
             task_model.create(missing_task_vals)
+        return lead_records
+
+    @api.model
+    def _seed_demo_customer_documents(self, flagship_leads, scaled_leads, today, now):
+        Document = self.env["it.customer.document"].sudo()
+        vnd = self.env.ref("base.VND", raise_if_not_found=False) or self.env.company.currency_id
+        if not vnd:
+            return
+        fast_ctx = {
+            "skip_operation_log": True,
+            "tracking_disable": True,
+            "mail_create_nolog": True,
+            "mail_notrack": True,
+        }
+        flagship_by_type = {lead.partner_id.phone: lead for lead in flagship_leads}
+        vietcare = flagship_by_type.get("02873000001")
+        anphu = flagship_by_type.get("02743700002")
+        logistics = flagship_by_type.get("02873000003")
+        dainam = flagship_by_type.get("02873000005")
+
+        scaled_won = [l for l in scaled_leads if l.consulting_state == "won"][:2]
+        scaled_quote = [l for l in scaled_leads if l.consulting_state == "quotation"][:2]
+        scaled_approval = [l for l in scaled_leads if l.consulting_state == "approval"][:1]
+
+        doc_specs = []
+        if vietcare:
+            doc_specs.extend([
+                (vietcare, "solution", 1, "Phương án triển khai 12 Access Point Wi-Fi 6 tách VLAN nội bộ & khách cho 4 phòng khám ViệtCare.", 0.0, now - timedelta(days=15), "confirmed", "Đã thống nhất kiến trúc và tiến độ thi công ngoài giờ.", now - timedelta(days=14)),
+                (vietcare, "quote", 1, "Báo giá thiết bị mạng Wi-Fi 6, bộ điều khiển đám mây, vật tư và nhân công lắp đặt cho ViệtCare.", 185000000.0, now - timedelta(days=13), "confirmed", "Đồng ý báo giá theo 2 đợt thanh toán.", now - timedelta(days=12)),
+                (vietcare, "acceptance", 1, "Biên bản nghiệm thu đo kiểm vùng phủ sóng và chuyển vùng Wi-Fi tại 4 chi nhánh ViệtCare.", 0.0, now - timedelta(days=10), "confirmed", "Hệ thống vận hành ổn định, đạt KPI kỹ thuật.", now - timedelta(days=9)),
+            ])
+        if anphu:
+            doc_specs.extend([
+                (anphu, "solution", 1, "Phương án lắp đặt 32 camera IP PoE, 2 đầu ghi hình NVR lưu trữ 30 ngày cho Nhà máy Thực phẩm An Phú.", 0.0, now - timedelta(days=5), "confirmed", "Khách hàng đồng ý vị trí đặt camera tại 2 tầng xưởng.", now - timedelta(days=4)),
+                (anphu, "quote", 1, "Báo giá trọn gói 32 camera IP PoE, switch PoE công nghiệp và thi công cáp chống nhiễu.", 140000000.0, now - timedelta(days=3), False, False, False),
+            ])
+        if logistics:
+            doc_specs.append(
+                (logistics, "solution", 1, "Phương án 01 máy chủ dữ liệu và 01 thiết bị lưu trữ NAS RAID6 20TB cho Công ty Vận tải Minh Long.", 0.0, now - timedelta(days=1), "revision", "Đề nghị bổ sung ổ cứng dự phòng nóng (hot spare) và lịch sao lưu lên đám mây.", now - timedelta(hours=10)),
+            )
+        if dainam:
+            doc_specs.append(
+                (dainam, "solution", 1, "Đề xuất gói bảo trì CNTT định kỳ 50 máy trạm kèm SLA hỗ trợ từ xa và tại chỗ trong 8 giờ.", 0.0, now - timedelta(hours=12), False, False, False),
+            )
+        for w_lead in scaled_won:
+            doc_specs.extend([
+                (w_lead, "quote", 1, "Báo giá triển khai %s." % w_lead.name, w_lead.expected_revenue or 180000000.0, now - timedelta(days=12), "confirmed", "Xác nhận triển khai theo tiến độ cam kết.", now - timedelta(days=11)),
+                (w_lead, "acceptance", 1, "Biên bản nghiệm thu bàn giao hệ thống kỹ thuật cho %s." % (w_lead.partner_id.name or w_lead.name), 0.0, now - timedelta(days=6), "confirmed", "Đã nghiệm thu đầy đủ hạng mục.", now - timedelta(days=5)),
+            ])
+        for q_idx, q_lead in enumerate(scaled_quote):
+            if q_idx == 0:
+                doc_specs.append(
+                    (q_lead, "quote", 1, "Báo giá giải pháp kỹ thuật chi tiết cho %s." % q_lead.name, q_lead.expected_revenue or 190000000.0, now - timedelta(days=4), False, False, False),
+                )
+            else:
+                doc_specs.append(
+                    (q_lead, "quote", 1, "Báo giá triển khai hạ tầng cho %s." % q_lead.name, q_lead.expected_revenue or 210000000.0, now - timedelta(days=2), "revision", "Cần điều chỉnh tiến độ giao hàng theo 2 đợt.", now - timedelta(days=1)),
+                )
+        for ap_lead in scaled_approval:
+            doc_specs.append(
+                (ap_lead, "solution", 1, "Phương án kỹ thuật dự kiến trình duyệt cho %s." % ap_lead.name, 0.0, now - timedelta(days=2), "confirmed", "Đã xác nhận mặt bằng triển khai.", now - timedelta(days=1)),
+            )
+
+        portal_leads = self.browse({item[0].id for item in doc_specs})
+        to_enable = portal_leads.filtered(lambda l: not l.customer_portal_enabled)
+        if to_enable:
+            to_enable.with_context(**fast_ctx).write({"customer_portal_enabled": True})
+
+        missing_docs = []
+        for l_rec, kind, ver, content, amount, viewed_at, resp, note, resp_at in doc_specs:
+            if not l_rec.partner_id:
+                continue
+            existing_doc = Document.search(
+                [("lead_id", "=", l_rec.id), ("kind", "=", kind), ("version", "=", ver)],
+                limit=1,
+            )
+            if existing_doc:
+                continue
+            missing_docs.append({
+                "lead_id": l_rec.id,
+                "partner_id": l_rec.partner_id.id,
+                "kind": kind,
+                "version": ver,
+                "content": content,
+                "amount": amount if kind == "quote" else 0.0,
+                "currency_id": (l_rec.company_currency or vnd).id,
+                "viewed_at": viewed_at,
+                "response": resp,
+                "note": note,
+                "responded_at": resp_at,
+            })
+        if missing_docs:
+            Document.create(missing_docs)
 
     @api.model
     def _seed_scaled_it_solution_demo_data(self, base_data, today, now):
@@ -2006,7 +2395,8 @@ class CrmLead(models.Model):
             ],
         )
         self._seed_scaled_hr_employees(don_vi_list, chuc_vu_list, cert_list)
-        self._seed_scaled_crm_projects_tasks_consultations(base_data, today, now)
+        scaled_leads = self._seed_scaled_crm_projects_tasks_consultations(base_data, today, now)
+        self._seed_demo_customer_documents(base_data.get("flagship_leads", []), scaled_leads, today, now)
 
         return True
 
