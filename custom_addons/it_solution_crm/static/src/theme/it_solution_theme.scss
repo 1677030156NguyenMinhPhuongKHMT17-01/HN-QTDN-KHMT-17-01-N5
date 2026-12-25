@@ -290,8 +290,8 @@
     }
 }
 
-// Consultation cards in the customer workspace.
-.o_it_consultations {
+// Shared card layout in the customer workspace.
+.o_it_consultations, .o_it_ai_history {
     .o_kanban_renderer.o_kanban_ungrouped, &.o_kanban_renderer.o_kanban_ungrouped {
         display: grid !important;
         grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -310,6 +310,9 @@
         box-shadow: 0 2px 5px rgba(22, 54, 82, .06);
         &:hover, &:focus-within { border-color: #619ab9; }
     }
+}
+
+.o_it_consultations {
     .it_session_header, .it_session_footer, .it_session_meta {
         display: flex;
         align-items: center;
@@ -361,4 +364,20 @@
     .it_opp_grade[data-grade="warm"] { background: #fff2d7; color: #785013; }
     .it_opp_due { margin-bottom: 7px; }
     footer { border-top: 1px solid var(--border-color, #d7e2eb); padding-top: 9px !important; }
+}
+
+.o_it_ai_history {
+    .it_ai_card_head, .it_ai_footer {
+        display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+    }
+    .it_ai_source {
+        padding: 3px 8px; border-radius: 6px; background: #e8f0fa; color: #214f79; font-size: .85rem;
+        &[data-source="success"] { background: #e2f3e9; color: #116044; }
+        &[data-source="failed"] { background: #fff2d7; color: #785013; }
+    }
+    .it_ai_title { margin: 12px 0 3px; font-size: 1.1rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .it_ai_subject { font-size: .88rem; }
+    .it_ai_need { border-inline-start: 3px solid #82b9d4; padding-inline-start: 10px; margin: 14px 0; }
+    .it_ai_excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .it_ai_footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border-color, #d7e2eb); font-size: .88rem; }
 }

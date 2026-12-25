@@ -32,10 +32,40 @@
             <p>Tạo hoặc xác minh cơ hội ở QLKH để hệ thống sinh tự động các đầu việc theo SLA.</p>
         </field>
     </record>
+    <record id="view_it_ai_history_cards" model="ir.ui.view">
+        <field name="name">crm.lead.ai.history.cards</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban class="o_it_ai_history" default_order="ai_last_analyzed_at desc, id desc" quick_create="false">
+                <templates>
+                    <t t-name="card">
+                        <div class="it_ai_card_head">
+                            <span class="it_ai_source" t-att-data-source="record.ai_provider_status.raw_value">
+                                <field name="ai_provider_status"/>
+                            </span>
+                            <field name="ai_last_analyzed_at" class="text-muted small"/>
+                        </div>
+                        <h3 class="it_ai_title"><field name="partner_id" t-if="record.partner_id.raw_value"/><field name="name" t-else=""/></h3>
+                        <div t-if="record.partner_id.raw_value" class="it_ai_subject text-muted"><field name="name"/></div>
+                        <div class="it_ai_need"><strong><field name="solution_type"/></strong>
+                            <div t-if="record.requirements_summary.raw_value" class="it_ai_excerpt"><field name="requirements_summary"/></div>
+                        </div>
+                        <footer class="it_ai_footer">
+                            <span>Độ tin cậy AI <strong><t t-out="Math.round(record.ai_confidence.raw_value * 100)"/>%</strong></span>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                        </footer>
+                        <field name="ai_confidence" invisible="1"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
     <record id="action_it_solution_ai_leads" model="ir.actions.act_window">
         <field name="name">Hồ sơ đã phân tích AI</field>
         <field name="res_model">crm.lead</field>
-        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="view_mode">kanban,list,form,graph,pivot</field>
+        <field name="view_id" ref="view_it_ai_history_cards"/>
         <field name="domain">[('solution_type', '!=', False), ('ai_provider_status', '!=', 'none')]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Chưa có hồ sơ nào được AI phân tích</p>
