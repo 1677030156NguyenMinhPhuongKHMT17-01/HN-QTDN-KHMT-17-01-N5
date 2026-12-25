@@ -4,6 +4,7 @@
         <field name="name">Hồ sơ khách hàng và cơ hội</field>
         <field name="res_model">crm.lead</field>
         <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
+        <field name="view_id" ref="crm_opportunity_customer_cards"/>
         <field name="domain">[('type', '=', 'opportunity'), ('solution_type', '!=', False)]</field>
         <field name="context">{'default_type': 'opportunity'}</field>
         <field name="help" type="html">

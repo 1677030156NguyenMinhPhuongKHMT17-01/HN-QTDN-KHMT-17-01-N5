@@ -145,4 +145,41 @@
             </xpath>
         </field>
     </record>
+    <record id="crm_opportunity_customer_cards" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.customer.cards</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm_lead_view_kanban_it_solution"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="class" add="o_it_customer_pipeline" separator=" "/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']/field[@name='name']" position="replace">
+                <div class="it_opp_heading">
+                    <h3 class="it_opp_customer">
+                        <field name="partner_id" t-if="record.partner_id.raw_value"/>
+                        <field name="name" t-else=""/>
+                    </h3>
+                    <div class="it_opp_subject" t-if="record.partner_id.raw_value"><field name="name"/></div>
+                </div>
+            </xpath>
+            <xpath expr="//t[@t-name='card']/div[field[@widget='many2one_avatar']]" position="replace"/>
+            <xpath expr="//div[hasclass('o_kanban_card_crm_lead_revenue')]" position="before">
+                <span class="it_opp_label" invisible="not expected_revenue and not recurring_revenue_monthly">Doanh thu dự kiến</span>
+            </xpath>
+            <xpath expr="//t[@t-name='card']/div[field[@name='lead_grade']]" position="replace">
+                <div class="it_opp_signals">
+                    <span class="it_opp_grade" t-att-data-grade="record.lead_grade.raw_value" t-if="record.lead_grade.raw_value">
+                        <field name="lead_grade"/> · <t t-out="Math.round(record.lead_score.raw_value || 0)"/> điểm
+                    </span>
+                    <span class="it_opp_state"><field name="consulting_state"/></span>
+                </div>
+                <div class="it_opp_due" invisible="not quotation_due_date or quotation_sent_at or consulting_state in ('won','lost','quotation')">
+                    Hẹn báo giá · <field name="quotation_due_date"/>
+                </div>
+                <field name="quotation_sent_at" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

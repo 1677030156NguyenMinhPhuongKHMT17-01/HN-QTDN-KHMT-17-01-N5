@@ -289,3 +289,76 @@
         transition: none;
     }
 }
+
+// Consultation cards in the customer workspace.
+.o_it_consultations {
+    .o_kanban_renderer.o_kanban_ungrouped, &.o_kanban_renderer.o_kanban_ungrouped {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        @media (max-width: 767px) { grid-template-columns: minmax(0, 1fr); }
+        align-content: start;
+        gap: 14px;
+        padding: 16px;
+        .o_kanban_record { width: auto; margin: 0; }
+        .o_kanban_ghost { display: none; }
+    }
+    .o_kanban_record:not(.o_kanban_ghost) {
+        min-width: 0;
+        padding: 16px 18px;
+        border: 1px solid var(--border-color, #d7e2eb);
+        border-radius: 12px;
+        box-shadow: 0 2px 5px rgba(22, 54, 82, .06);
+        &:hover, &:focus-within { border-color: #619ab9; }
+    }
+    .it_session_header, .it_session_footer, .it_session_meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .it_session_header, .it_session_meta, .it_session_topic {
+        color: var(--text-muted, #566775);
+        font-size: .875rem;
+    }
+    .it_session_header { font-variant-numeric: tabular-nums; }
+    .it_session_customer { margin: 12px 0 3px; font-size: 1.1rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .it_session_meta { flex-wrap: wrap; justify-content: flex-start; margin: 12px 0 8px; }
+    .it_session_outcome {
+        align-self: flex-start;
+        color: #374c60; background: #eef2f5;
+        border-radius: 6px; padding: 3px 9px; font-size: .86rem; font-weight: 600;
+        &[data-outcome="successful"] { color: #116044; background: #e2f3e9; }
+        &[data-outcome="followup"] { color: #785013; background: #fff2d7; }
+        &[data-outcome="unsuitable"] { color: #963d41; background: #fae8e8; }
+    }
+    .it_session_next { font-size: .88rem; margin-top: 6px; }
+    .it_session_footer { margin-top: auto; padding-top: 12px; }
+    .it_session_rating { white-space: nowrap; span:first-child { color: #a26a11; } }
+}
+
+.o_it_customer_pipeline {
+    .o_kanban_record:not(.o_kanban_ghost):not(.o_record_selected) {
+        background-color: var(--o-view-background-color, var(--body-bg, white));
+    }
+    .o_kanban_record:not(.o_kanban_ghost) {
+        padding: 15px 17px 12px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border-color, #d7e2eb);
+        border-radius: 12px;
+    }
+    .it_opp_heading { padding-inline-end: 18px; }
+    .it_opp_customer { font-size: 1.1rem; font-weight: 650; line-height: 1.4; margin: 0 0 4px; overflow-wrap: anywhere; }
+    .it_opp_subject, .it_opp_label, .it_opp_due { color: var(--text-muted, #566775); font-size: .88rem; }
+    .it_opp_subject { line-height: 1.4; }
+    .it_opp_label { margin-top: 12px; }
+    .o_kanban_card_crm_lead_revenue { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .it_opp_signals { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; margin: 10px 0; }
+    .it_opp_grade, .it_opp_state {
+        padding: 3px 7px; border-radius: 6px; font-size: .84rem;
+        background: #eef2f5; color: #374c60; font-weight: 600;
+    }
+    .it_opp_grade[data-grade="hot"] { background: #e2f3e9; color: #116044; }
+    .it_opp_grade[data-grade="warm"] { background: #fff2d7; color: #785013; }
+    .it_opp_due { margin-bottom: 7px; }
+    footer { border-top: 1px solid var(--border-color, #d7e2eb); padding-top: 9px !important; }
+}
