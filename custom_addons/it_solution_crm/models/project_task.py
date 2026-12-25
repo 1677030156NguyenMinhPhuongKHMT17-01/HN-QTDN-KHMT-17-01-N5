@@ -9,7 +9,7 @@ class ProjectTask(models.Model):
 
     crm_lead_id = fields.Many2one(
         "crm.lead",
-        string="Cơ hội CRM",
+        string="Cơ hội QLKH",
         ondelete="set null",
         index=True,
         tracking=True,
@@ -31,13 +31,13 @@ class ProjectTask(models.Model):
     )
     crm_customer_id = fields.Many2one(
         related="crm_lead_id.partner_id",
-        string="Khách hàng CRM",
+        string="Khách hàng",
         store=True,
     )
     hr_employee_ids = fields.Many2many(
         "nhan_vien",
         compute="_compute_hr_employee_ids",
-        string="Nhân viên HRM",
+        string="Nhân sự phụ trách",
     )
     it_status = fields.Selection(
         [

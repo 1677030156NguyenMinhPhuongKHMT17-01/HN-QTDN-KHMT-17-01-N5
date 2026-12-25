@@ -36,7 +36,7 @@
                             <label for="question" string="Đặt câu hỏi" class="o_it_ai_chat_ask_label"/>
                             <field name="question"
                                    nolabel="1"
-                                   placeholder="Ví dụ: Công việc nào đang quá hạn? Ai phụ trách GreenLake?"/>
+                                   placeholder="Ví dụ: Công việc nào đang quá hạn? Ai phụ trách khách sạn Hồ Xanh?"/>
                         </div>
                         <button name="action_ask"
                                 string="Hỏi trợ lý"

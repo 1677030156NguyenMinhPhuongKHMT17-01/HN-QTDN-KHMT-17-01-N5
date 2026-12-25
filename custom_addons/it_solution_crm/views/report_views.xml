@@ -80,17 +80,17 @@
                 <filter name="grade_hot" string="Hạng A - Rất tiềm năng" domain="[('lead_grade', '=', 'hot')]"/>
                 <filter name="grade_warm" string="Hạng B - Tiềm năng" domain="[('lead_grade', '=', 'warm')]"/>
                 <filter name="grade_cold" string="Hạng C - Cần nuôi dưỡng" domain="[('lead_grade', '=', 'cold')]"/>
-                <filter name="unassigned_staff" string="Chưa đủ Sales/Presales" domain="[('consulting_state', 'not in', ('won', 'lost')), '|', ('user_id', '=', False), ('presales_user_id', '=', False)]"/>
+                <filter name="unassigned_staff" string="Chưa đủ nhân sự phụ trách" domain="[('consulting_state', 'not in', ('won', 'lost')), '|', ('user_id', '=', False), ('presales_user_id', '=', False)]"/>
                 <filter name="won" string="Thành công" domain="[('consulting_state', '=', 'won')]"/>
                 <filter name="approval" string="Chờ phê duyệt" domain="[('consulting_state', '=', 'approval')]"/>
                 <filter name="quotation" string="Đã gửi báo giá" domain="[('consulting_state', '=', 'quotation')]"/>
-                <filter name="ai_success" string="AI/API thành công" domain="[('ai_provider_status', '=', 'success')]"/>
+                <filter name="ai_success" string="AI kết nối ngoài thành công" domain="[('ai_provider_status', '=', 'success')]"/>
                 <group>
                     <filter name="group_grade" string="Nhóm theo hạng tiềm năng" context="{'group_by': 'lead_grade'}"/>
                     <filter name="group_state" string="Nhóm theo trạng thái tư vấn" context="{'group_by': 'consulting_state'}"/>
                     <filter name="group_solution" string="Nhóm theo nhóm giải pháp" context="{'group_by': 'solution_type'}"/>
-                    <filter name="group_sales" string="Nhóm theo Sales IT" context="{'group_by': 'user_id'}"/>
-                    <filter name="group_presales" string="Nhóm theo Presales" context="{'group_by': 'presales_user_id'}"/>
+                    <filter name="group_sales" string="Nhóm theo nhân viên kinh doanh" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_presales" string="Nhóm theo kỹ sư giải pháp" context="{'group_by': 'presales_user_id'}"/>
                     <filter name="group_ai" string="Nhóm theo trạng thái AI" context="{'group_by': 'ai_provider_status'}"/>
                 </group>
             </search>

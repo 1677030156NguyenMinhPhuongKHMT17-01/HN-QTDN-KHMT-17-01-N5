@@ -3,20 +3,20 @@
     'name': "Quản lý nhân sự",
 
     'summary': """
-        Short (1 phrase/line) summary of the module's purpose, used as
-        subtitle on modules listing or apps.openerp.com""",
+        Quản lý hồ sơ nhân viên, đơn vị, chức vụ, lịch sử công tác và chứng chỉ chuyên môn""",
 
     'description': """
-        Long description of module's purpose
+        Phân hệ Quản lý nhân sự (QLNS) dùng để quản lý tập trung thông tin nhân viên,
+        cơ cấu phòng ban, chức danh, quá trình công tác và bằng cấp/chứng chỉ.
     """,
 
-    'author': "My Company",
-    'website': "http://www.yourcompany.com",
+    'author': "Nhóm sinh viên FIT-DNU",
+    'website': "https://dainam.edu.vn",
 
     # Categories can be used to filter modules in modules listing
     # Check https://github.com/odoo/odoo/blob/20.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
-    'category': 'Uncategorized',
+    'category': 'Human Resources',
     'version': '20.0.1.0.0',
     'license': 'LGPL-3',
 

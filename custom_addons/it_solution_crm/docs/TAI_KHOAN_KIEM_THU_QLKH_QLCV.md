@@ -14,12 +14,12 @@ Module nghiệp vụ chính: `it_solution_crm` - quản lý khách hàng, cơ h�
 
 | STT | Tài khoản đăng nhập | Mật khẩu | Nhân sự / Tên hiển thị | Chức vụ nghiệp vụ | Nhóm quyền chính | Vai trò khi kiểm thử |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `demo.sales.it@itsolution.local` | `123456` | Nguyễn Minh Anh - Sales IT | Nhân viên tư vấn IT | QLKH - Nhân viên tư vấn | Tiếp nhận khách hàng, tạo/cập nhật cơ hội, ghi nhu cầu, theo dõi lịch sử tư vấn |
-| 2 | `demo.sales2.it@itsolution.local` | `123456` | Phạm Quỳnh Trang - Tư vấn IT | Nhân viên tư vấn IT | QLKH - Nhân viên tư vấn | Kiểm thử tình huống nhân viên tư vấn thứ hai, phân biệt người phụ trách và lịch sử trao đổi |
-| 3 | `demo.sales3.it@itsolution.local` | `123456` | Vũ Đức Huy - Tư vấn IT | Nhân viên tư vấn IT | QLKH - Nhân viên tư vấn | Gửi báo cáo/ghi chú cho trưởng phòng trên hồ sơ cơ hội, theo dõi công việc liên quan |
-| 4 | `demo.presales@itsolution.local` | `123456` | Trần Hoàng Nam - Presales | Kỹ sư Presales | QLCV - Kỹ sư Presales | Nhận công việc khảo sát, lập phương án kỹ thuật, cập nhật tiến độ và SLA |
-| 5 | `demo.presales2@itsolution.local` | `123456` | Đặng Quốc Bảo - Presales | Kỹ sư Presales | QLCV - Kỹ sư Presales | Kiểm thử phân công công việc cho nhân sự Presales khác nhau |
-| 6 | `demo.manager@itsolution.local` | `123456` | Lê Thu Hà - Trưởng phòng | Trưởng phòng tư vấn giải pháp IT | Quản lý tư vấn giải pháp IT | Duyệt phương án, xem báo cáo, theo dõi hiệu quả nhân viên, giám sát toàn bộ hồ sơ/công việc |
+| 1 | `demo.sales.it@itsolution.local` | `123456` | Nguyễn Minh Anh - Kinh doanh CNTT | Nhân viên kinh doanh CNTT | QLKH - Nhân viên tư vấn | Tiếp nhận khách hàng, tạo/cập nhật cơ hội, ghi nhu cầu, theo dõi lịch sử tư vấn |
+| 2 | `demo.sales2.it@itsolution.local` | `123456` | Phạm Quỳnh Trang - Tư vấn giải pháp | Nhân viên tư vấn giải pháp | QLKH - Nhân viên tư vấn | Kiểm thử tình huống nhân viên tư vấn thứ hai, phân biệt người phụ trách và lịch sử trao đổi |
+| 3 | `demo.sales3.it@itsolution.local` | `123456` | Vũ Đức Huy - Tư vấn giải pháp | Nhân viên tư vấn giải pháp | QLKH - Nhân viên tư vấn | Gửi báo cáo/ghi chú cho trưởng phòng trên hồ sơ cơ hội, theo dõi công việc liên quan |
+| 4 | `demo.presales@itsolution.local` | `123456` | Trần Hoàng Nam - Kỹ sư giải pháp | Kỹ sư giải pháp | QLCV - Kỹ sư giải pháp | Nhận công việc khảo sát, lập phương án kỹ thuật, cập nhật tiến độ và SLA |
+| 5 | `demo.presales2@itsolution.local` | `123456` | Đặng Quốc Bảo - Kỹ sư giải pháp | Kỹ sư giải pháp | QLCV - Kỹ sư giải pháp | Kiểm thử phân công công việc cho nhân sự kỹ sư giải pháp khác nhau |
+| 6 | `demo.manager@itsolution.local` | `123456` | Lê Thu Hà - Trưởng phòng | Trưởng phòng tư vấn giải pháp CNTT | Quản lý tư vấn giải pháp CNTT | Duyệt phương án, xem báo cáo, theo dõi hiệu quả nhân viên, giám sát toàn bộ hồ sơ/công việc |
 
 ## Ý nghĩa phân quyền
 
@@ -73,8 +73,8 @@ Trưởng phòng không dùng để xem nhật ký hệ thống. Nhật ký thao
 | Nhóm quyền | Mã kỹ thuật | Dùng cho |
 | --- | --- | --- |
 | QLKH - Nhân viên tư vấn | `it_solution_crm.group_it_solution_user` | Nhân viên sales/tư vấn IT |
-| QLCV - Kỹ sư Presales | `it_solution_crm.group_it_solution_presales` | Kỹ sư phân tích, khảo sát, thiết kế giải pháp |
-| Quản lý tư vấn giải pháp IT | `it_solution_crm.group_it_solution_manager` | Trưởng phòng/quản lý nghiệp vụ |
+| QLCV - Kỹ sư giải pháp | `it_solution_crm.group_it_solution_presales` | Kỹ sư phân tích, khảo sát, thiết kế giải pháp |
+| Quản lý tư vấn giải pháp CNTT | `it_solution_crm.group_it_solution_manager` | Trưởng phòng/quản lý nghiệp vụ |
 
 ## Kịch bản kiểm thử nhanh với 2 trình duyệt
 
@@ -82,7 +82,7 @@ Trưởng phòng không dùng để xem nhật ký hệ thống. Nhật ký thao
 
 1. Trình duyệt 1 đăng nhập: `demo.sales3.it@itsolution.local` / `123456`.
 2. Mở module QLKH.
-3. Vào hồ sơ cơ hội: `Demo - Server và NAS backup cho Logistics Minh Long`.
+3. Vào hồ sơ cơ hội: `Máy chủ và lưu trữ sao lưu NAS cho Logistics Minh Long`.
 4. Ghi log note/chatter: nội dung báo cáo nhu cầu, tình trạng tư vấn và đề nghị trưởng phòng duyệt.
 5. Trình duyệt 2 đăng nhập: `demo.manager@itsolution.local` / `123456`.
 6. Mở cùng hồ sơ hoặc vào QLCV để xem công việc phê duyệt.
@@ -93,9 +93,9 @@ Kết quả cần đạt: chứng minh hai tài khoản nhân viên và quản l
 ### Kịch bản 2: QLKH ánh xạ sang QLCV
 
 1. Đăng nhập nhân viên tư vấn.
-2. Mở một cơ hội QLKH có nhu cầu thiết bị IT.
-3. Kiểm tra tab tư vấn giải pháp IT: nhóm giải pháp, nhu cầu kỹ thuật, nhân viên HRM phụ trách, Presales, trưởng phòng duyệt.
-4. Đăng nhập Presales.
+2. Mở một cơ hội QLKH có nhu cầu giải pháp CNTT.
+3. Kiểm tra tab tư vấn giải pháp CNTT: nhóm giải pháp, nhu cầu kỹ thuật, nhân sự phụ trách, kỹ sư giải pháp, trưởng phòng duyệt.
+4. Đăng nhập tài khoản kỹ sư giải pháp.
 5. Mở QLCV và tìm công việc liên quan đến cơ hội.
 6. Cập nhật trạng thái công việc, tiến độ, SLA hoặc ghi chú xử lý.
 
@@ -114,10 +114,10 @@ Kết quả cần đạt: chứng minh cấp quản lý có chức năng giám s
 
 ## Cách giải thích ngắn khi thầy hỏi
 
-Đề tài xây dựng hai module QLKH và QLCV cho phòng tư vấn bán giải pháp/thết bị IT.
+Đề tài xây dựng hai module QLKH và QLCV cho phòng tư vấn bán giải pháp/thiết bị CNTT.
 QLKH quản lý đầu vào kinh doanh: khách hàng, cơ hội, nhu cầu, AI phân tích và lịch sử trao đổi.
-QLCV quản lý phần xử lý nội bộ: giao việc cho Presales, theo dõi tiến độ, SLA, phê duyệt và nhật ký thao tác.
+QLCV quản lý phần xử lý nội bộ: giao việc cho kỹ sư giải pháp, theo dõi tiến độ, cam kết SLA, phê duyệt và nhật ký thao tác.
 
 QLNS là nền tảng nhân sự ban đầu, dùng để biết mỗi công việc/cơ hội thuộc về nhân viên nào và tài khoản Odoo nào.
-Admin chỉ dùng để cấu hình hệ thống; khi demo nghiệp vụ phải dùng tài khoản nhân viên tư vấn, Presales và trưởng phòng.
+Quản trị viên chỉ dùng để cấu hình hệ thống; khi trình diễn nghiệp vụ phải dùng tài khoản nhân viên tư vấn, kỹ sư giải pháp và trưởng phòng.
 

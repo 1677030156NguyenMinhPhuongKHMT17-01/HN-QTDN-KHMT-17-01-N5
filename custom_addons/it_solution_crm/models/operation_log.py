@@ -11,7 +11,7 @@ class ItOperationLog(models.Model):
 
     occurred_at = fields.Datetime("Thời điểm", required=True, readonly=True, default=fields.Datetime.now)
     user_id = fields.Many2one("res.users", "Người thao tác", required=True, readonly=True)
-    employee_id = fields.Many2one("nhan_vien", "Nhân viên HRM", readonly=True)
+    employee_id = fields.Many2one("nhan_vien", "Nhân viên phụ trách", readonly=True)
     action = fields.Selection(
         [
             ("create", "Tạo mới"),
@@ -46,8 +46,8 @@ class ItOperationLog(models.Model):
         "state": "Trạng thái",
         "outcome": "Kết quả tư vấn",
         "purchase_outcome": "Mua hàng",
-        "user_id": "Sales",
-        "presales_user_id": "Presales",
+        "user_id": "Kinh doanh",
+        "presales_user_id": "Kỹ sư giải pháp",
         "manager_user_id": "Trưởng phòng",
         "lead_id": "Cơ hội",
         "it_task_kind": "Loại công việc",
@@ -175,9 +175,9 @@ class ItOperationLog(models.Model):
                 )
                 parts = [f"Phân bổ tự động ({strategy})" if strategy else "Phân bổ tự động"]
                 if payload.get("user_id") in user_names:
-                    parts.append(f"Sales: {user_names[payload['user_id']]}")
+                    parts.append(f"Kinh doanh: {user_names[payload['user_id']]}")
                 if payload.get("presales_user_id") in user_names:
-                    parts.append(f"Presales: {user_names[payload['presales_user_id']]}")
+                    parts.append(f"Kỹ sư giải pháp: {user_names[payload['presales_user_id']]}")
                 score = payload.get("lead_score")
                 if score is not None:
                     score_txt = f"{score:.0f}đ ({grade})" if grade else f"{score:.0f}đ"

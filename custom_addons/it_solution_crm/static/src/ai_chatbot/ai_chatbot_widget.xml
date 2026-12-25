@@ -20,7 +20,7 @@
                             <div class="o_it_ai_chatbot_subtitle">
                                 QLKH · QLCV · QLNS
                                 <span class="o_it_ai_chatbot_mode_badge"
-                                      t-out="this.state.providerConfigured ? 'LLM/API' : 'Dữ liệu live'"/>
+                                      t-out="this.state.providerConfigured ? 'AI kết nối ngoài' : 'Dữ liệu trực tiếp'"/>
                             </div>
                         </div>
                     </div>
@@ -29,7 +29,7 @@
                                 class="o_it_ai_chatbot_icon_btn"
                                 t-on-click="this.toggleExpanded"
                                 title="Phóng to / Thu nhỏ"
-                                aria-label="Phóng to hoặc thu nhỏ khung chat">
+                                aria-label="Phóng to hoặc thu nhỏ khung trò chuyện">
                             <i class="oi"
                                t-att-data-icon="this.state.isExpanded ? 'close_fullscreen' : 'expand_content'"
                                role="img"
@@ -72,7 +72,7 @@
                             Xin chào <t t-out="this.state.userName || 'bạn'"/>!
                         </div>
                         <p class="o_it_ai_chatbot_welcome_desc">
-                            Tôi có thể tra cứu nhanh cơ hội QLKH, công việc/SLA QLCV, tiến độ dự án và nhân sự HRM theo đúng quyền hạn của bạn.
+                            Tôi có thể tra cứu nhanh cơ hội QLKH, công việc/SLA QLCV, tiến độ dự án và nhân sự theo đúng quyền hạn của bạn.
                         </p>
                     </div>
 
@@ -139,7 +139,7 @@
                               t-ref="this.inputRef"
                               rows="2"
                               aria-label="Nhập câu hỏi cho Trợ lý AI"
-                              placeholder="Hỏi về quá hạn SLA, dự án, doanh thu, HRM..."
+                              placeholder="Hỏi về quá hạn SLA, dự án, doanh thu, nhân sự..."
                               t-att-disabled="this.state.isLoading"
                               t-att-value="this.state.inputText"
                               t-on-input="this.onInput"

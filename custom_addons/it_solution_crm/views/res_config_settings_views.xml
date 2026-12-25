@@ -6,25 +6,25 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app data-string="IT Solution CRM" string="IT Solution CRM" name="it_solution_crm">
-                    <block title="IT Solution CRM - AI và API ngoài">
-                        <setting string="AI/LLM phân tích nhu cầu"
-                                 help="Endpoint tương thích OpenAI Chat Completions hoặc gateway nội bộ.">
+                <app data-string="Giải pháp CNTT" string="Giải pháp CNTT" name="it_solution_crm">
+                    <block title="Giải pháp CNTT - Tích hợp AI và dịch vụ ngoài">
+                        <setting string="Trí tuệ nhân tạo phân tích nhu cầu"
+                                 help="Địa chỉ kết nối tương thích chuẩn OpenAI hoặc cổng AI nội bộ.">
                             <div class="content-group">
                                 <field name="it_ai_endpoint" placeholder="https://api.example.com/v1/chat/completions"/>
                                 <field name="it_ai_api_key" password="True"/>
                                 <field name="it_ai_model"/>
                             </div>
                         </setting>
-                        <setting string="Google Calendar khảo sát"
-                                 help="Dùng để tạo lịch khảo sát hiện trạng với khách hàng.">
+                        <setting string="Đồng bộ lịch khảo sát Google Calendar"
+                                 help="Dùng để tạo sự kiện lịch khảo sát hiện trạng với khách hàng.">
                             <div class="content-group">
-                                <field name="it_google_calendar_id" placeholder="primary"/>
+                                <field name="it_google_calendar_id" placeholder="Lịch chính (primary)"/>
                                 <field name="it_google_access_token" password="True"/>
                             </div>
                         </setting>
-                        <setting string="Telegram thông báo công việc"
-                                 help="Gửi thông báo khi giao việc hoặc khi SLA quá hạn.">
+                        <setting string="Thông báo công việc qua Telegram"
+                                 help="Gửi cảnh báo khi giao việc mới hoặc khi công việc quá hạn SLA.">
                             <div class="content-group">
                                 <field name="it_telegram_bot_token" password="True"/>
                                 <field name="it_telegram_chat_id"/>
@@ -32,12 +32,12 @@
                         </setting>
                     </block>
                     <block title="Chấm điểm tiềm năng &amp; Phân bổ đồng đều">
-                        <setting string="Phân bổ Sales IT tự động"
-                                 help="Tự động chia đều cơ hội mới hoặc chưa có nhân viên tư vấn theo hạng tiềm năng (A/B/C) và tải hiện tại.">
+                        <setting string="Phân bổ nhân viên kinh doanh tự động"
+                                 help="Tự động chia đều cơ hội mới hoặc chưa có người phụ trách theo hạng tiềm năng (A/B/C) và tải hiện tại.">
                             <field name="it_auto_assign_leads"/>
                         </setting>
-                        <setting string="Phân bổ Presales tự động"
-                                 help="Tự động phân công đều kỹ sư Presales cho các cơ hội chưa có người phụ trách kỹ thuật.">
+                        <setting string="Phân bổ kỹ sư giải pháp tự động"
+                                 help="Tự động phân công đều kỹ sư giải pháp cho các cơ hội chưa có người phụ trách kỹ thuật.">
                             <field name="it_auto_assign_presales"/>
                         </setting>
                     </block>

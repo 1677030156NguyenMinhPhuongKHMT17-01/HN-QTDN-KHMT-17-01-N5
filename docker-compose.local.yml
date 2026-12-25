@@ -35,6 +35,7 @@ services:
       - --addons-path=/mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons
       - -d
       - it_solution_crm_demo
+      - --load-language=vi_VN
       - --with-demo
       - -i
       - nhan_su,it_solution_crm

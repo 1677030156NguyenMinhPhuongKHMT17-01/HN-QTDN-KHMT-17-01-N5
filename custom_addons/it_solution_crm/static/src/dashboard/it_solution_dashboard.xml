@@ -7,7 +7,7 @@
                     <div class="o_it_dashboard_hero_copy">
                         <div class="o_it_dashboard_eyebrow">
                             <span class="o_it_dashboard_live_dot" aria-hidden="true"/>
-                            <span>Trung tâm điều hành · Giải pháp IT</span>
+                            <span>Trung tâm điều hành · Giải pháp CNTT</span>
                             <span t-if="this.state.lastUpdated" class="o_it_dashboard_timestamp">
                                 · Cập nhật <t t-out="this.state.lastUpdated"/>
                             </span>
@@ -18,7 +18,7 @@
                         <p class="o_it_dashboard_subtitle" t-if="this.state.data">
                             Xin chào <strong t-out="this.state.data.user.name"/> ·
                             <t t-if="this.state.data.user.is_manager">
-                                Toàn quyền giám sát phễu cơ hội, chấm điểm A/B/C và cân bằng tải Sales - Presales
+                                Toàn quyền giám sát phễu cơ hội, chấm điểm A/B/C và cân bằng tải kinh doanh – kỹ thuật
                             </t>
                             <t t-else="">
                                 Theo dõi cơ hội, phiên tư vấn và đầu việc kỹ thuật được giao cho bạn
@@ -245,7 +245,7 @@
                             <div class="o_it_dashboard_kpi_meta_row">
                                 <span class="o_it_dashboard_kpi_meta">
                                     <span t-if="!this.state.data.user.can_read_task">
-                                        Chỉ dành cho Presales &amp; Quản lý
+                                        Chỉ dành cho Kỹ sư giải pháp &amp; Quản lý
                                     </span>
                                     <span t-elif="this.state.data.kpis.overdue_task_total" class="o_it_dashboard_text_danger">
                                         <strong t-out="this.formatNumber(this.state.data.kpis.overdue_task_total)"/> việc quá hạn SLA
@@ -375,7 +375,7 @@
                                             class="o_it_dashboard_tab"
                                             t-att-class="{ 'is-active': this.state.activeTeamTab === 'sales' }"
                                             t-on-click="() => this.setTeamTab('sales')">
-                                        Sales IT
+                                        Kinh doanh
                                     </button>
                                     <button type="button"
                                             role="tab"
@@ -383,7 +383,7 @@
                                             class="o_it_dashboard_tab"
                                             t-att-class="{ 'is-active': this.state.activeTeamTab === 'presales' }"
                                             t-on-click="() => this.setTeamTab('presales')">
-                                        Presales
+                                        Kỹ thuật
                                     </button>
                                 </div>
                             </div>
@@ -465,7 +465,7 @@
                                             <div class="o_it_dashboard_row_meta">
                                                 <span t-out="lead.partner_name"/> ·
                                                 <span t-out="lead.stage_label"/> ·
-                                                Sales: <span t-out="lead.user_name"/>
+                                                Phụ trách: <span t-out="lead.user_name"/>
                                             </div>
                                         </div>
                                         <div class="o_it_dashboard_row_right">
@@ -496,7 +496,7 @@
                             </div>
 
                             <div t-if="!this.state.data.user.can_read_task" class="o_it_dashboard_empty">
-                                Khối QLCV chỉ hiển thị cho Kỹ sư Presales và Quản lý tư vấn.
+                                Khối QLCV chỉ hiển thị cho Kỹ sư giải pháp và Quản lý tư vấn.
                             </div>
                             <div t-elif="!this.state.data.priority_tasks.length" class="o_it_dashboard_empty">
                                 Không có công việc kỹ thuật tồn đọng nào.
@@ -544,13 +544,13 @@
                                     type="button"
                                     class="btn o_it_dashboard_chip_btn"
                                     t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_consulting_projects')">
-                                Dự án IT (<t t-out="this.formatNumber(this.state.data.kpis.project_total)"/>)
+                                Dự án CNTT (<t t-out="this.formatNumber(this.state.data.kpis.project_total)"/>)
                             </button>
                             <button t-if="this.state.data.user.can_read_employee"
                                     type="button"
                                     class="btn o_it_dashboard_chip_btn"
                                     t-on-click="() => this.openActionXmlId('nhan_su.action_nhan_vien')">
-                                Nhân sự HRM (<t t-out="this.formatNumber(this.state.data.kpis.employee_total)"/>)
+                                Nhân sự (<t t-out="this.formatNumber(this.state.data.kpis.employee_total)"/>)
                             </button>
                         </div>
                     </div>

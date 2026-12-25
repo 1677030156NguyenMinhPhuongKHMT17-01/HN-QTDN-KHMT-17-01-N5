@@ -34,8 +34,8 @@ class ItSolutionAiChatMessage(models.Model):
     provider_status = fields.Selection(
         [
             ("local", "Dữ liệu nội bộ"),
-            ("success", "LLM/API ngoài"),
-            ("failed", "API lỗi - dùng dữ liệu nội bộ"),
+            ("success", "AI kết nối ngoài"),
+            ("failed", "Kết nối ngoài lỗi - dùng dữ liệu nội bộ"),
         ],
         string="Nguồn trả lời",
         default="local",
@@ -147,8 +147,8 @@ class ItSolutionAiChat(models.TransientModel):
     provider_status = fields.Selection(
         [
             ("local", "Dữ liệu nội bộ"),
-            ("success", "LLM/API ngoài"),
-            ("failed", "API lỗi - dùng dữ liệu nội bộ"),
+            ("success", "AI kết nối ngoài"),
+            ("failed", "Kết nối ngoài lỗi - dùng dữ liệu nội bộ"),
         ],
         string="Nguồn trả lời",
         default="local",
@@ -176,7 +176,7 @@ class ItSolutionAiChat(models.TransientModel):
     def _quick_prompts(self):
         prompts = [
             "Công việc nào đang quá hạn?",
-            "Tiến độ dự án IT?",
+            "Tiến độ dự án CNTT?",
             "Công việc của tôi?",
         ]
         if self.env["crm.lead"].has_access("read"):
@@ -188,7 +188,7 @@ class ItSolutionAiChat(models.TransientModel):
                 ]
             )
         if self.env["nhan_vien"].has_access("read"):
-            prompts.append("Danh sách nhân sự HRM?")
+            prompts.append("Danh sách nhân sự?")
         return prompts
 
     @staticmethod

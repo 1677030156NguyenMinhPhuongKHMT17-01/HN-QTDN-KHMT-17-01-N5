@@ -13,10 +13,10 @@
     </record>
     <record id="project_project_graph_it_consulting" model="ir.ui.view">
         <field name="name">project.project.graph.it.consulting</field><field name="model">project.project</field>
-        <field name="arch" type="xml"><graph string="Tiến độ dự án tư vấn IT" type="bar"><field name="name"/><field name="completion_rate" type="measure"/><field name="member_count" type="measure"/></graph></field>
+        <field name="arch" type="xml"><graph string="Tiến độ dự án tư vấn CNTT" type="bar"><field name="name"/><field name="completion_rate" type="measure"/><field name="member_count" type="measure"/></graph></field>
     </record>
     <record id="action_it_consulting_projects" model="ir.actions.act_window">
-        <field name="name">Dự án tư vấn IT</field>
+        <field name="name">Dự án tư vấn CNTT</field>
         <field name="res_model">project.project</field>
         <field name="view_mode">list,kanban,form,graph,pivot</field>
         <field name="domain">[('is_it_consulting_project','=',True)]</field>

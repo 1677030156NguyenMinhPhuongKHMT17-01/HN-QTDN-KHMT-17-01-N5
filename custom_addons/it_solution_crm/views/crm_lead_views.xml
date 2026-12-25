@@ -9,7 +9,7 @@
                 <button name="action_ai_analyze_requirement" string="AI phân tích nhu cầu" type="object" class="btn-secondary"/>
                 <button name="action_confirm_requirements" string="Xác minh nhu cầu" type="object" class="oe_highlight" invisible="consulting_state != 'new'"/>
                 <button name="action_request_solution_design" string="Thiết kế giải pháp" type="object" invisible="consulting_state not in ('qualified', 'survey')"/>
-                <button name="action_sync_site_survey_calendar" string="Đồng bộ Calendar" type="object" invisible="not site_survey_at"/>
+                <button name="action_sync_site_survey_calendar" string="Đồng bộ lịch khảo sát" type="object" invisible="not site_survey_at"/>
                 <button name="action_submit_for_approval" string="Gửi phê duyệt" type="object" class="oe_highlight" invisible="consulting_state != 'solution'"/>
                 <button name="action_approve_solution" string="Phê duyệt" type="object" class="oe_highlight" groups="it_solution_crm.group_it_solution_manager" invisible="approval_state != 'pending'"/>
                 <button name="action_reject_solution" string="Từ chối" type="object" groups="it_solution_crm.group_it_solution_manager" invisible="approval_state != 'pending'"/>
@@ -62,7 +62,7 @@
                             <field name="lead_score_summary" readonly="1"/>
                         </group>
                     </group>
-                    <group string="AI/API mức 3">
+                    <group string="Tích hợp AI &amp; Lịch khảo sát">
                         <group>
                             <field name="ai_provider_status" widget="badge" decoration-success="ai_provider_status == 'success'" decoration-info="ai_provider_status == 'fallback'" decoration-danger="ai_provider_status == 'error'"/>
                             <field name="ai_confidence" widget="percentage"/>
@@ -89,7 +89,7 @@
                             <field name="stage_id"/>
                         </list>
                     </field>
-                    <group string="Dữ liệu kỹ thuật AI (JSON)" invisible="not ai_analysis_json">
+                    <group string="Dữ liệu phân tích chi tiết (JSON)" invisible="not ai_analysis_json">
                         <field name="ai_analysis_json" nolabel="1" readonly="1"/>
                     </group>
                 </page>

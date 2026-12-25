@@ -29,4 +29,10 @@
 
         <xpath expr="//t[@t-if='!this.ui.isSmall']" position="replace"/>
     </t>
+
+    <t t-inherit="web.ControlPanel" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o_switch_view')]" position="attributes">
+            <attribute name="t-att-aria-label">'Chế độ xem ' + view.name</attribute>
+        </xpath>
+    </t>
 </templates>

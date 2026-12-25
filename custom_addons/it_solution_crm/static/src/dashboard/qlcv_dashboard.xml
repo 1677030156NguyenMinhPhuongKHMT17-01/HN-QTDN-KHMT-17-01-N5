@@ -18,7 +18,7 @@
                         <p class="o_it_dashboard_subtitle" t-if="this.state.data">
                             Xin chào <strong t-out="this.state.data.user.name"/> ·
                             <t t-if="this.state.data.user.is_manager">
-                                Giám sát tiến độ dự án tư vấn, phân bổ tải Presales và cảnh báo SLA
+                                Giám sát tiến độ dự án tư vấn, phân bổ tải kỹ thuật và cảnh báo SLA
                             </t>
                             <t t-else="">
                                 Theo dõi các đầu việc kỹ thuật và hạn SLA được giao cho bạn
@@ -31,7 +31,7 @@
                                 class="btn o_it_dashboard_btn_primary"
                                 t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_consulting_projects')">
                             <i class="oi" data-icon="business" role="img" aria-hidden="true"/>
-                            <span>Dự án tư vấn IT</span>
+                            <span>Dự án tư vấn CNTT</span>
                         </button>
                         <button t-if="this.state.data and this.state.data.user.can_read_task"
                                 type="button"
@@ -90,7 +90,7 @@
                                 t-att-disabled="!this.state.data.user.can_read_project"
                                 t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_consulting_projects')">
                             <div class="o_it_dashboard_kpi_head">
-                                <span class="o_it_dashboard_kpi_label">Dự án tư vấn IT</span>
+                                <span class="o_it_dashboard_kpi_label">Dự án tư vấn CNTT</span>
                                 <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_ocean">
                                     <i class="oi" data-icon="business" role="img" aria-hidden="true"/>
                                 </span>
@@ -123,7 +123,7 @@
                             </div>
                             <div class="o_it_dashboard_kpi_meta_row">
                                 <span class="o_it_dashboard_kpi_meta">
-                                    Tổng đầu việc IT: <strong t-out="this.formatNumber(this.state.data.kpis.total_tasks)"/>
+                                    Tổng đầu việc CNTT: <strong t-out="this.formatNumber(this.state.data.kpis.total_tasks)"/>
                                 </span>
                                 <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
                             </div>
@@ -195,7 +195,7 @@
                                 <div class="o_it_dashboard_kpi_progress_fill is-amber" t-att-style="'width: ' + Math.min(100, this.state.data.kpis.avg_completion || 0) + '%'"/>
                             </div>
                             <div class="o_it_dashboard_kpi_meta_row">
-                                <span class="o_it_dashboard_kpi_meta">Tính trên danh sách dự án IT</span>
+                                <span class="o_it_dashboard_kpi_meta">Tính trên danh sách dự án CNTT</span>
                                 <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
                             </div>
                         </button>
@@ -225,7 +225,7 @@
                         <section class="o_it_dashboard_panel">
                             <div class="o_it_dashboard_panel_head">
                                 <div>
-                                    <h2 class="o_it_dashboard_panel_title">Phân tích SLA &amp; Loại công việc IT</h2>
+                                    <h2 class="o_it_dashboard_panel_title">Phân tích SLA &amp; Loại công việc CNTT</h2>
                                     <p class="o_it_dashboard_panel_sub">Nhấp từng thanh để lọc ngay bảng công việc</p>
                                 </div>
                                 <div class="o_it_dashboard_tabs" role="tablist" aria-label="Chế độ biểu đồ QLCV">
@@ -243,7 +243,7 @@
                                             class="o_it_dashboard_tab"
                                             t-att-class="{ 'is-active': this.state.activeChartTab === 'kinds' }"
                                             t-on-click="() => this.setChartTab('kinds')">
-                                        Loại việc IT
+                                        Loại việc CNTT
                                     </button>
                                 </div>
                             </div>
@@ -294,7 +294,7 @@
                             <div class="o_it_dashboard_panel_head">
                                 <div>
                                     <h2 class="o_it_dashboard_panel_title">
-                                        <t t-if="this.state.data.user.is_manager">Tải công việc đội Presales</t>
+                                        <t t-if="this.state.data.user.is_manager">Tải công việc đội kỹ thuật</t>
                                         <t t-else="">Tải công việc hiện tại của bạn</t>
                                     </h2>
                                     <p class="o_it_dashboard_panel_sub">
@@ -342,7 +342,7 @@
                                 <button t-if="this.state.data.user.can_read_task"
                                         type="button"
                                         class="btn o_it_dashboard_link_btn"
-                                        t-on-click="() => this.openTasksByFilter('Tất cả công việc IT')">
+                                        t-on-click="() => this.openTasksByFilter('Tất cả công việc CNTT')">
                                     <span>Xem tất cả</span>
                                     <i class="oi" data-icon="arrow_forward" role="img" aria-hidden="true"/>
                                 </button>
@@ -382,13 +382,13 @@
                                         type="button"
                                         class="btn o_it_dashboard_link_btn"
                                         t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_consulting_projects')">
-                                    <span>Dự án IT</span>
+                                    <span>Dự án CNTT</span>
                                     <i class="oi" data-icon="arrow_forward" role="img" aria-hidden="true"/>
                                 </button>
                             </div>
 
                             <div t-if="!this.state.data.risk_projects.length" class="o_it_dashboard_empty">
-                                Chưa có dự án tư vấn IT nào trong phạm vi của bạn.
+                                Chưa có dự án tư vấn CNTT nào trong phạm vi của bạn.
                             </div>
                             <div t-else="" class="o_it_dashboard_item_list">
                                 <t t-foreach="this.state.data.risk_projects" t-as="proj" t-key="proj.id">

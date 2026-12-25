@@ -9,28 +9,28 @@ export const APP_META = {
         shortName: "QLKH",
         icon: "bar_chart",
         tone: "ocean",
-        tag: "CRM",
+        tag: "Khách hàng",
         desc: "Phễu cơ hội, phiên tư vấn, chấm điểm A/B/C và AI",
     },
     "it_solution_crm.menu_qlcv_root": {
         shortName: "QLCV",
         icon: "assignment",
         tone: "cyan",
-        tag: "SLA",
-        desc: "Dự án tư vấn IT, bảng công việc kỹ thuật & cảnh báo SLA",
+        tag: "Dự án",
+        desc: "Dự án tư vấn CNTT, bảng công việc kỹ thuật & cảnh báo SLA",
     },
     "nhan_su.menu_root": {
         shortName: "QLNS",
         icon: "group",
         tone: "emerald",
-        tag: "HRM",
+        tag: "Nhân sự",
         desc: "Danh bạ nhân sự, lịch sử công tác & chứng chỉ CNTT",
     },
     "base.menu_administration": {
         shortName: "Cài đặt",
         icon: "settings",
         tone: "slate",
-        tag: "Admin",
+        tag: "Quản trị",
         desc: "Cấu hình hệ thống, phân quyền người dùng & tích hợp",
     },
 };
@@ -118,7 +118,7 @@ export const MENU_ITEM_META = {
         icon: "view_column",
         tone: "ocean",
         badge: "",
-        desc: "Bảng Kanban & danh sách toàn bộ cơ hội giải pháp IT",
+        desc: "Bảng thẻ tiến độ & danh sách toàn bộ cơ hội giải pháp CNTT",
     },
     "it_solution_crm.menu_qlkh_consultations": {
         icon: "forum",
@@ -129,19 +129,19 @@ export const MENU_ITEM_META = {
     "it_solution_crm.menu_qlkh_lead_distribution": {
         icon: "tune",
         tone: "emerald",
-        badge: "Auto",
-        desc: "Chấm điểm A/B/C & cân bằng tải Sales – Presales",
+        badge: "Tự động",
+        desc: "Chấm điểm A/B/C & cân bằng tải kinh doanh – kỹ thuật",
     },
     "it_solution_crm.menu_qlkh_ai": {
         icon: "wand_stars",
         tone: "violet",
         badge: "AI",
-        desc: "Trích xuất yêu cầu IT & gợi ý gói giải pháp tự động",
+        desc: "Trích xuất yêu cầu CNTT & gợi ý gói giải pháp tự động",
     },
     "it_solution_crm.menu_qlkh_ai_chat": {
         icon: "chat_bubble",
         tone: "ocean",
-        badge: "Live",
+        badge: "Trực tiếp",
         desc: "Hội thoại trực tiếp về cơ hội, SLA và nhân sự",
     },
     "it_solution_crm.menu_qlkh_ai_history": {
@@ -178,7 +178,7 @@ export const MENU_ITEM_META = {
         icon: "business",
         tone: "cyan",
         badge: "",
-        desc: "Danh sách toàn bộ dự án tư vấn & triển khai IT",
+        desc: "Danh sách toàn bộ dự án tư vấn & triển khai CNTT",
     },
     "it_solution_crm.menu_qlcv_tasks": {
         icon: "assignment",
@@ -190,7 +190,7 @@ export const MENU_ITEM_META = {
         icon: "schedule",
         tone: "rose",
         badge: "SLA",
-        desc: "Toàn bộ đầu việc Presales, tiến độ & cảnh báo trễ hạn",
+        desc: "Toàn bộ đầu việc kỹ thuật, tiến độ & cảnh báo trễ hạn",
     },
     "it_solution_crm.menu_it_solution_task_report": {
         icon: "bar_chart",
@@ -214,7 +214,7 @@ export const MENU_ITEM_META = {
         icon: "grid_view",
         tone: "emerald",
         badge: "",
-        desc: "Tổng quan nhân sự HRM & chứng chỉ CNTT",
+        desc: "Tổng quan nhân sự & chứng chỉ CNTT",
     },
     "nhan_su.menu_nhan_vien": {
         icon: "group",
@@ -244,7 +244,7 @@ export const MENU_ITEM_META = {
         icon: "badge",
         tone: "amber",
         badge: "",
-        desc: "Danh sách vị trí quản lý, Sales IT và kỹ sư Presales",
+        desc: "Danh sách vị trí quản lý, kinh doanh và kỹ sư giải pháp",
     },
     "nhan_su.menu_chung_chi_bang_cap": {
         icon: "article",

@@ -7,7 +7,7 @@ class ProjectProject(models.Model):
     is_it_consulting_project = fields.Boolean("Dự án phòng tư vấn IT", default=False, index=True, tracking=True)
     crm_lead_id = fields.Many2one("crm.lead", "Cơ hội QLKH", ondelete="set null", tracking=True, index=True)
     team_member_ids = fields.Many2many("res.users", string="Thành viên dự án", tracking=True)
-    hr_employee_ids = fields.Many2many("nhan_vien", compute="_compute_hr_employee_ids", compute_sudo=True, string="Nhân sự HRM")
+    hr_employee_ids = fields.Many2many("nhan_vien", compute="_compute_hr_employee_ids", compute_sudo=True, string="Nhân sự phụ trách")
     member_count = fields.Integer("Số thành viên", compute="_compute_it_metrics", store=True)
     it_task_total = fields.Integer("Tổng công việc", compute="_compute_it_metrics", store=True)
     it_task_done = fields.Integer("Công việc hoàn thành", compute="_compute_it_metrics", store=True)

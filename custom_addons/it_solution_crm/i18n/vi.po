@@ -1,0 +1,281 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# * it_solution_crm
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 00:00+0000\n"
+"PO-Revision-Date: 2026-12-25 00:00+0000\n"
+"Last-Translator: Nhom sinh vien FIT-DNU\n"
+"Language-Team: Vietnamese\n"
+"Language: vi_VN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: it_solution_crm
+#: model:ir.module.module,shortdesc:base.module_it_solution_crm
+msgid "Tích hợp QLKH - QLCV IT"
+msgstr "Tích hợp QLKH - QLCV CNTT"
+
+#. module: it_solution_crm
+#: model:ir.module.module,summary:base.module_it_solution_crm
+msgid "Quản lý khách hàng, công việc và AI nội bộ cho quy trình tư vấn giải pháp CNTT"
+msgstr "Quản lý khách hàng, công việc và AI nội bộ cho quy trình tư vấn giải pháp CNTT"
+
+#. module: it_solution_crm
+#: model:res.groups,name:it_solution_crm.group_it_solution_user
+msgid "QLKH - Nhân viên tư vấn"
+msgstr "QLKH - Nhân viên tư vấn"
+
+#. module: it_solution_crm
+#: model:res.groups,name:it_solution_crm.group_it_solution_presales
+msgid "QLCV - Kỹ sư giải pháp"
+msgstr "QLCV - Kỹ sư giải pháp"
+
+#. module: it_solution_crm
+#: model:res.groups,name:it_solution_crm.group_it_solution_manager
+msgid "Quản lý tư vấn giải pháp IT"
+msgstr "Quản lý tư vấn giải pháp CNTT"
+
+#. module: it_solution_crm
+#: model:ir.actions.client,name:it_solution_crm.action_it_solution_dashboard
+msgid "Tổng quan QLKH"
+msgstr "Tổng quan QLKH"
+
+#. module: it_solution_crm
+#: model:ir.actions.client,name:it_solution_crm.action_it_solution_qlcv_dashboard
+msgid "Tổng quan QLCV"
+msgstr "Tổng quan QLCV"
+
+#. module: it_solution_crm
+#: model:ir.actions.client,name:it_solution_crm.action_it_solution_qlns_dashboard
+msgid "Tổng quan Nhân sự"
+msgstr "Tổng quan Nhân sự"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_customer_pipeline
+msgid "Hồ sơ khách hàng và cơ hội"
+msgstr "Hồ sơ khách hàng và cơ hội"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_consultation_session
+msgid "Phiên tư vấn khách hàng"
+msgstr "Phiên tư vấn khách hàng"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_consultation_performance
+#: model:ir.ui.menu,name:it_solution_crm.menu_it_consultation_report
+msgid "Hiệu quả nhân viên tư vấn"
+msgstr "Hiệu quả nhân viên tư vấn"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_lead_distribution_wizard
+msgid "Phân bổ & Chấm điểm khách hàng"
+msgstr "Phân bổ & Chấm điểm khách hàng"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_ai_assistant
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_ai
+msgid "AI phân tích nhu cầu"
+msgstr "AI phân tích nhu cầu"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_ai_chat
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_ai_chat
+msgid "Trợ lý AI hỏi nhanh"
+msgstr "Trợ lý AI hỏi nhanh"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_ai_leads
+msgid "Hồ sơ đã phân tích AI"
+msgstr "Hồ sơ đã phân tích AI"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_consulting_projects
+msgid "Dự án tư vấn CNTT"
+msgstr "Dự án tư vấn CNTT"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_task_board
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_tasks
+msgid "Công việc của tôi"
+msgstr "Công việc của tôi"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_task_board_manager
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_tasks_manager
+msgid "Công việc và SLA"
+msgstr "Công việc và SLA"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_operation_log
+msgid "Nhật ký thao tác"
+msgstr "Nhật ký thao tác"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_crm_report
+msgid "Báo cáo QLKH tư vấn IT"
+msgstr "Báo cáo QLKH tư vấn CNTT"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_task_report
+msgid "Báo cáo QLCV tư vấn IT"
+msgstr "Báo cáo QLCV tư vấn CNTT"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_sla_report
+msgid "Báo cáo SLA công việc"
+msgstr "Báo cáo SLA công việc"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_root
+msgid "QLKH"
+msgstr "QLKH"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_root
+msgid "QLCV"
+msgstr "QLCV"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_overview
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_overview
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlns_overview
+msgid "Tổng quan"
+msgstr "Tổng quan"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_business
+msgid "Kinh doanh"
+msgstr "Kinh doanh"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_pipeline
+msgid "Khách hàng và cơ hội"
+msgstr "Khách hàng và cơ hội"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_consultations
+msgid "Các phiên tư vấn"
+msgstr "Các phiên tư vấn"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_lead_distribution
+msgid "Phân bổ & Chấm điểm"
+msgstr "Phân bổ & Chấm điểm"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_ai_group
+msgid "Trợ lý AI"
+msgstr "Trợ lý AI"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_ai_history
+msgid "Hồ sơ AI đã xử lý"
+msgstr "Hồ sơ AI đã xử lý"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_reports_group
+#: model:ir.ui.menu,name:it_solution_crm.menu_it_solution_reports_root
+msgid "Báo cáo"
+msgstr "Báo cáo"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_projects
+msgid "Dự án"
+msgstr "Dự án"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_tasks_group
+msgid "Công việc"
+msgstr "Công việc"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlns_records_group
+msgid "Hồ sơ & Năng lực"
+msgstr "Hồ sơ & Năng lực"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_audit
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_audit
+msgid "Nhật ký"
+msgstr "Nhật ký"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_it_solution_crm_report
+msgid "Báo cáo QLKH"
+msgstr "Báo cáo QLKH"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_it_solution_task_report
+msgid "Báo cáo QLCV"
+msgstr "Báo cáo QLCV"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_it_solution_sla_report
+msgid "Báo cáo SLA"
+msgstr "Báo cáo SLA"
+
+#. module: it_solution_crm
+#. odoo-python
+#: code:addons/it_solution_crm/models/crm_lead.py:0
+msgid "IT Solution"
+msgstr "Giải pháp CNTT"
+
+#. module: it_solution_crm
+#. odoo-python
+#: code:addons/it_solution_crm/models/crm_lead.py:0
+msgid "Services"
+msgstr "Dịch vụ"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "View"
+msgstr "Chế độ xem"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "Kanban"
+msgstr "Kanban"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "List"
+msgstr "Danh sách"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "Form"
+msgstr "Biểu mẫu"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "Graph"
+msgstr "Biểu đồ"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "Pivot"
+msgstr "Bảng tổng hợp"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "Calendar"
+msgstr "Lịch"
+
+#. module: it_solution_crm
+#. odoo-javascript
+#: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
+msgid "Activity"
+msgstr "Hoạt động"

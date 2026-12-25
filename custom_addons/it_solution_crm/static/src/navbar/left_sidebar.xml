@@ -20,13 +20,13 @@
                    role="navigation"
                    aria-label="Điều hướng phân hệ">
                 <div class="o_it_sb_header">
-                    <div class="o_it_sb_brand" t-att-title="'IT Solution CRM · QLKH - QLCV - QLNS'">
+                    <div class="o_it_sb_brand" t-att-title="'Giải pháp CNTT · QLKH - QLCV - QLNS'">
                         <span class="o_it_sb_brand_logo" aria-hidden="true">
                             <i class="oi" data-icon="account_tree" role="img" aria-hidden="true"/>
                         </span>
                         <div class="o_it_sb_brand_text">
-                            <span class="o_it_sb_brand_name">IT Solution</span>
-                            <span class="o_it_sb_brand_sub">Quản trị CRM &amp; HRM</span>
+                            <span class="o_it_sb_brand_name">Giải pháp CNTT</span>
+                            <span class="o_it_sb_brand_sub">Quản trị Khách hàng &amp; Nhân sự</span>
                         </div>
                     </div>
                     <button type="button"

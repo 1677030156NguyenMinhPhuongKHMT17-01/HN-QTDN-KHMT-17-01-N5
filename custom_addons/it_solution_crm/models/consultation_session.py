@@ -12,10 +12,10 @@ class ItConsultationSession(models.Model):
     lead_id = fields.Many2one("crm.lead", "Cơ hội QLKH", required=True, ondelete="cascade", tracking=True, index=True)
     partner_id = fields.Many2one(related="lead_id.partner_id", string="Khách hàng", store=True, index=True)
     consultant_user_id = fields.Many2one("res.users", "Nhân viên tư vấn", required=True, default=lambda self: self.env.user, tracking=True, index=True)
-    employee_id = fields.Many2one("nhan_vien", "Nhân viên HRM", compute="_compute_employee", store=True, index=True)
+    employee_id = fields.Many2one("nhan_vien", "Nhân viên phụ trách", compute="_compute_employee", store=True, index=True)
     consulted_at = fields.Datetime("Thời điểm tư vấn", required=True, default=fields.Datetime.now, tracking=True)
     channel = fields.Selection(
-        [("phone", "Điện thoại"), ("email", "Email"), ("online", "Họp trực tuyến"), ("onsite", "Trực tiếp tại khách hàng"), ("chat", "Chat/Zalo")],
+        [("phone", "Điện thoại"), ("email", "Thư điện tử (Email)"), ("online", "Họp trực tuyến"), ("onsite", "Trực tiếp tại khách hàng"), ("chat", "Nhắn tin / Zalo")],
         string="Kênh tư vấn", required=True, default="phone", tracking=True,
     )
     duration_minutes = fields.Integer("Thời lượng (phút)", default=30, tracking=True)

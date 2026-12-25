@@ -23,7 +23,7 @@ class NhanVien(models.Model):
         "res.users",
         string="Tài khoản Odoo",
         ondelete="restrict",
-        help="Tài khoản dùng để giao cơ hội CRM và công việc cho nhân viên.",
+        help="Tài khoản hệ thống dùng để giao cơ hội QLKH và công việc cho nhân viên.",
     )
     active = fields.Boolean(default=True)
     lich_su_cong_tac_ids = fields.One2many(

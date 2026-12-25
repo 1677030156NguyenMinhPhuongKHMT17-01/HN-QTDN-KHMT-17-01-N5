@@ -46,7 +46,7 @@ class CrmLead(models.Model):
     )
     solution_summary = fields.Html("Phương án kỹ thuật")
     presales_user_id = fields.Many2one(
-        "res.users", string="Nhân viên Presales", tracking=True
+        "res.users", string="Kỹ sư giải pháp", tracking=True
     )
     manager_user_id = fields.Many2one(
         "res.users", string="Trưởng phòng phê duyệt", tracking=True
@@ -68,7 +68,7 @@ class CrmLead(models.Model):
     approved_at = fields.Datetime("Thời điểm phê duyệt", readonly=True)
     hr_employee_id = fields.Many2one(
         "nhan_vien",
-        string="Nhân viên HRM phụ trách",
+        string="Nhân viên phụ trách",
         compute="_compute_hr_employee_id",
         store=True,
     )
@@ -84,9 +84,9 @@ class CrmLead(models.Model):
     ai_provider_status = fields.Selection(
         [
             ("none", "Chưa phân tích"),
-            ("fallback", "AI nội bộ mô phỏng"),
-            ("success", "LLM/API ngoài thành công"),
-            ("failed", "API lỗi, dùng AI nội bộ"),
+            ("fallback", "AI nội bộ"),
+            ("success", "AI kết nối ngoài thành công"),
+            ("failed", "Kết nối ngoài lỗi, dùng AI nội bộ"),
         ],
         string="Trạng thái AI",
         default="none",
@@ -94,10 +94,10 @@ class CrmLead(models.Model):
     )
     ai_confidence = fields.Float("Độ tin cậy AI", readonly=True)
     ai_last_analyzed_at = fields.Datetime("Thời điểm AI phân tích", readonly=True)
-    ai_error_message = fields.Text("Lỗi AI/API", readonly=True)
-    calendar_event_id = fields.Char("Google Calendar Event ID", readonly=True)
-    calendar_event_url = fields.Char("Google Calendar URL", readonly=True)
-    calendar_synced_at = fields.Datetime("Calendar synced at", readonly=True)
+    ai_error_message = fields.Text("Lỗi kết nối AI", readonly=True)
+    calendar_event_id = fields.Char("Mã sự kiện Google Calendar", readonly=True)
+    calendar_event_url = fields.Char("Liên kết Google Calendar", readonly=True)
+    calendar_synced_at = fields.Datetime("Thời điểm đồng bộ lịch", readonly=True)
     lead_score = fields.Float(
         "Điểm tiềm năng (0-100)",
         compute="_compute_lead_score",
@@ -564,15 +564,15 @@ class CrmLead(models.Model):
     def _fallback_ai_analysis(self, text):
         lowered = (text or "").lower()
         solution_type = "other"
-        if any(keyword in lowered for keyword in ("wifi", "wi-fi", "lan", "network")):
+        if any(keyword in lowered for keyword in ("wifi", "wi-fi", "lan", "network", "mạng", "mang")):
             solution_type = "network"
-        elif any(keyword in lowered for keyword in ("camera", "cctv")):
+        elif any(keyword in lowered for keyword in ("camera", "cctv", "giám sát", "giam sat")):
             solution_type = "camera"
-        elif any(keyword in lowered for keyword in ("server", "storage", "nas")):
+        elif any(keyword in lowered for keyword in ("server", "storage", "nas", "máy chủ", "may chu", "lưu trữ", "luu tru")):
             solution_type = "server"
-        elif any(keyword in lowered for keyword in ("printer", "pc", "laptop", "device")):
+        elif any(keyword in lowered for keyword in ("printer", "pc", "laptop", "device", "máy in", "may in", "máy tính", "may tinh")):
             solution_type = "device"
-        elif any(keyword in lowered for keyword in ("maintenance", "support", "bao tri")):
+        elif any(keyword in lowered for keyword in ("maintenance", "support", "bao tri", "bảo trì", "hỗ trợ", "ho tro")):
             solution_type = "maintenance"
 
         return {
@@ -604,7 +604,8 @@ class CrmLead(models.Model):
                     "content": (
                         "Extract an IT solution CRM requirement as JSON with keys: "
                         "solution_type, requirements_summary, site_survey_required, "
-                        "solution_summary, confidence. solution_type must be one of "
+                        "solution_summary, confidence. Write requirements_summary and "
+                        "solution_summary in Vietnamese. solution_type must be one of "
                         "network,camera,server,device,maintenance,other."
                     ),
                 },
@@ -634,7 +635,7 @@ class CrmLead(models.Model):
         for lead in self:
             source_text = lead.ai_requirement_input or lead.requirements_summary
             if not source_text:
-                raise UserError(_("Please enter a customer requirement for AI analysis."))
+                raise UserError(_("Vui lòng nhập nội dung nhu cầu khách hàng để AI phân tích."))
             try:
                 analysis, status, raw_response = lead._call_ai_analysis_api(source_text)
                 solution_type = analysis.get("solution_type") or "other"
@@ -661,7 +662,7 @@ class CrmLead(models.Model):
                 )
                 if raw_response:
                     lead.message_post(
-                        body=_("AI/API analyzed the requirement and updated this opportunity.")
+                        body=_("AI đã phân tích nhu cầu và tự động cập nhật hồ sơ cơ hội này.")
                     )
             except Exception as error:
                 fallback = lead._fallback_ai_analysis(source_text)
@@ -686,14 +687,14 @@ class CrmLead(models.Model):
         calendar_id = self._config_param("google_calendar_id") or "primary"
         token = self._config_param("google_access_token")
         if not token:
-            raise UserError(_("Google access token is not configured."))
+            raise UserError(_("Chưa cấu hình mã truy cập Google Calendar."))
         for lead in self:
             if not lead.site_survey_at:
-                raise UserError(_("Please set the site survey schedule first."))
+                raise UserError(_("Vui lòng thiết lập lịch khảo sát hiện trạng trước khi đồng bộ."))
             start = fields.Datetime.to_datetime(lead.site_survey_at)
             stop = start + timedelta(hours=1)
             payload = {
-                "summary": _("IT site survey - %s") % lead.name,
+                "summary": _("Khảo sát hiện trạng CNTT - %s") % lead.name,
                 "location": lead.site_address or "",
                 "description": lead.requirements_summary or "",
                 "start": {"dateTime": start.isoformat(), "timeZone": "Asia/Ho_Chi_Minh"},
@@ -718,7 +719,7 @@ class CrmLead(models.Model):
                     "calendar_synced_at": fields.Datetime.now(),
                 }
             )
-            lead.message_post(body=_("Site survey was synced to Google Calendar."))
+            lead.message_post(body=_("Đã đồng bộ lịch khảo sát hiện trạng lên Google Calendar."))
         return True
 
     def _task_assignee(self, kind):
@@ -940,23 +941,81 @@ class CrmLead(models.Model):
         return True
 
     @api.model
+    def _apply_vietnamese_locale(self):
+        lang = self.env["res.lang"].with_context(active_test=False).search(
+            [("code", "=", "vi_VN")], limit=1
+        )
+        if lang and not lang.active:
+            self.env["res.lang"]._activate_and_install_lang("vi_VN")
+
+        vn_country = self.env.ref("base.vn", raise_if_not_found=False)
+        vnd_currency = self.env.ref("base.VND", raise_if_not_found=False)
+        usd_currency = self.env.ref("base.USD", raise_if_not_found=False)
+        if vnd_currency and not vnd_currency.active:
+            vnd_currency.active = True
+
+        main_company = self.env.ref("base.main_company", raise_if_not_found=False)
+        if main_company:
+            company_vals = {}
+            if main_company.name in ("YourCompany", "My Company (San Francisco)"):
+                company_vals["name"] = "Công ty Giải pháp CNTT"
+            if vn_country and not main_company.country_id:
+                company_vals["country_id"] = vn_country.id
+            if vnd_currency and main_company.currency_id == usd_currency:
+                company_vals["currency_id"] = vnd_currency.id
+            if company_vals:
+                try:
+                    main_company.write(company_vals)
+                except UserError:
+                    company_vals.pop("currency_id", None)
+                    if company_vals:
+                        main_company.write(company_vals)
+
+        admin_user = self.env.ref("base.user_admin", raise_if_not_found=False)
+        if admin_user:
+            admin_vals = {"tz": "Asia/Ho_Chi_Minh"}
+            if lang:
+                admin_vals["lang"] = "vi_VN"
+            if admin_user.name in ("Mitchell Admin", "Administrator"):
+                admin_vals["name"] = "Quản trị hệ thống"
+            admin_user.write(admin_vals)
+
+        default_user = self.env.ref("base.default_user", raise_if_not_found=False)
+        if default_user:
+            default_vals = {"tz": "Asia/Ho_Chi_Minh"}
+            if lang:
+                default_vals["lang"] = "vi_VN"
+            default_user.write(default_vals)
+        return True
+
+    @api.model
     def _create_it_solution_demo_data(self):
+        self._apply_vietnamese_locale()
         project = self.env["project.project"].search(
-            [("name", "=", "Demo - Tư vấn giải pháp CNTT")], limit=1
+            [
+                (
+                    "name",
+                    "in",
+                    [
+                        "Dự án mẫu - Tư vấn giải pháp CNTT",
+                        "Demo - Tư vấn giải pháp CNTT",
+                        "Demo - Tu van giai phap CNTT",
+                    ],
+                )
+            ],
+            limit=1,
         )
         if not project:
-            project = self.env["project.project"].search(
-                [("name", "=", "Demo - Tu van giai phap CNTT")], limit=1
-            )
-        if not project:
             project = self.env["project.project"].create(
-                {"name": "Demo - Tư vấn giải pháp CNTT", "privacy_visibility": "followers"}
+                {"name": "Dự án mẫu - Tư vấn giải pháp CNTT", "privacy_visibility": "followers"}
             )
         else:
-            project.write({"name": "Demo - Tư vấn giải pháp CNTT", "privacy_visibility": "followers"})
+            project.write({"name": "Dự án mẫu - Tư vấn giải pháp CNTT", "privacy_visibility": "followers"})
         self.env["project.task"].search([("it_task_kind", "!=", False)]).mapped("project_id").write(
             {"privacy_visibility": "followers"}
         )
+
+        vi_lang = self.env["res.lang"].search([("code", "=", "vi_VN")], limit=1)
 
         def user(login, name, groups):
             record = self.env["res.users"].search([("login", "=", login)], limit=1)
@@ -965,8 +1024,11 @@ class CrmLead(models.Model):
                 "name": name,
                 "login": login,
                 "email": login,
+                "tz": "Asia/Ho_Chi_Minh",
                 "group_ids": [(6, 0, group_ids)],
             }
+            if vi_lang:
+                values["lang"] = "vi_VN"
             if record:
                 record.write(values)
                 return record
@@ -975,12 +1037,12 @@ class CrmLead(models.Model):
 
         sales = user(
             "demo.sales.it@itsolution.local",
-            "Nguyễn Minh Anh - Sales IT",
+            "Nguyễn Minh Anh - Kinh doanh CNTT",
             ["it_solution_crm.group_it_solution_user"],
         )
         presales = user(
             "demo.presales@itsolution.local",
-            "Trần Hoàng Nam - Presales",
+            "Trần Hoàng Nam - Kỹ sư giải pháp",
             ["it_solution_crm.group_it_solution_presales"],
         )
         manager = user(
@@ -998,19 +1060,19 @@ class CrmLead(models.Model):
                 }
             )
         sales_2 = user(
-            "demo.sales2.it@itsolution.local", "Phạm Quỳnh Trang - Tư vấn IT",
+            "demo.sales2.it@itsolution.local", "Phạm Quỳnh Trang - Tư vấn giải pháp",
             ["it_solution_crm.group_it_solution_user"],
         )
         sales_3 = user(
-            "demo.sales3.it@itsolution.local", "Vũ Đức Huy - Tư vấn IT",
+            "demo.sales3.it@itsolution.local", "Vũ Đức Huy - Tư vấn giải pháp",
             ["it_solution_crm.group_it_solution_user"],
         )
         presales_2 = user(
-            "demo.presales2@itsolution.local", "Đặng Quốc Bảo - Presales",
+            "demo.presales2@itsolution.local", "Đặng Quốc Bảo - Kỹ sư giải pháp",
             ["it_solution_crm.group_it_solution_presales"],
         )
         coordinator = user(
-            "demo.coordinator@itsolution.local", "Bùi Ngọc Linh - Điều phối",
+            "demo.coordinator@itsolution.local", "Bùi Ngọc Linh - Điều phối kỹ thuật",
             ["it_solution_crm.group_it_solution_presales"],
         )
         native_project_groups = [
@@ -1039,28 +1101,38 @@ class CrmLead(models.Model):
         don_vi_kinh_doanh = self.env["don_vi"].search([("ma_don_vi", "=", "KD-IT")], limit=1)
         if not don_vi_kinh_doanh:
             don_vi_kinh_doanh = self.env["don_vi"].create(
-                {"ma_don_vi": "KD-IT", "ten_don_vi": "Phòng Kinh doanh giải pháp IT"}
+                {"ma_don_vi": "KD-IT", "ten_don_vi": "Phòng Kinh doanh giải pháp CNTT"}
             )
+        else:
+            don_vi_kinh_doanh.write({"ten_don_vi": "Phòng Kinh doanh giải pháp CNTT"})
         don_vi_ky_thuat = self.env["don_vi"].search([("ma_don_vi", "=", "KT-GP")], limit=1)
         if not don_vi_ky_thuat:
             don_vi_ky_thuat = self.env["don_vi"].create(
-                {"ma_don_vi": "KT-GP", "ten_don_vi": "Phòng Kỹ thuật Presales"}
+                {"ma_don_vi": "KT-GP", "ten_don_vi": "Phòng Kỹ thuật giải pháp"}
             )
+        else:
+            don_vi_ky_thuat.write({"ten_don_vi": "Phòng Kỹ thuật giải pháp"})
         chuc_vu_sales = self.env["chuc_vu"].search([("ma_chuc_vu", "=", "CV-SALES")], limit=1)
         if not chuc_vu_sales:
             chuc_vu_sales = self.env["chuc_vu"].create(
-                {"ma_chuc_vu": "CV-SALES", "ten_chuc_vu": "Chuyên viên kinh doanh IT"}
+                {"ma_chuc_vu": "CV-SALES", "ten_chuc_vu": "Chuyên viên kinh doanh CNTT"}
             )
+        else:
+            chuc_vu_sales.write({"ten_chuc_vu": "Chuyên viên kinh doanh CNTT"})
         chuc_vu_presales = self.env["chuc_vu"].search([("ma_chuc_vu", "=", "CV-PRESALES")], limit=1)
         if not chuc_vu_presales:
             chuc_vu_presales = self.env["chuc_vu"].create(
-                {"ma_chuc_vu": "CV-PRESALES", "ten_chuc_vu": "Kỹ sư Presales"}
+                {"ma_chuc_vu": "CV-PRESALES", "ten_chuc_vu": "Kỹ sư tư vấn giải pháp"}
             )
+        else:
+            chuc_vu_presales.write({"ten_chuc_vu": "Kỹ sư tư vấn giải pháp"})
         chuc_vu_manager = self.env["chuc_vu"].search([("ma_chuc_vu", "=", "CV-TP")], limit=1)
         if not chuc_vu_manager:
             chuc_vu_manager = self.env["chuc_vu"].create(
-                {"ma_chuc_vu": "CV-TP", "ten_chuc_vu": "Trưởng phòng giải pháp IT"}
+                {"ma_chuc_vu": "CV-TP", "ten_chuc_vu": "Trưởng phòng giải pháp CNTT"}
             )
+        else:
+            chuc_vu_manager.write({"ten_chuc_vu": "Trưởng phòng giải pháp CNTT"})
         cert_sales = self.env["chung_chi_bang_cap"].search([("ma_chung_chi_bang_cap", "=", "CERT-CRM")], limit=1)
         if not cert_sales:
             cert_sales = self.env["chung_chi_bang_cap"].create(
@@ -1198,8 +1270,11 @@ class CrmLead(models.Model):
         vietcare = partner("Công ty Cổ phần Phòng khám ViệtCare", "02873000001")
         lead_vietcare = lead(
             {
-                "name": "Demo - Wi-Fi 6 cho chuỗi phòng khám ViệtCare",
-                "_legacy_names": ["Demo - Wi-Fi 6 cho chuoi phong kham VietCare"],
+                "name": "Wi-Fi 6 cho chuỗi phòng khám ViệtCare",
+                "_legacy_names": [
+                    "Demo - Wi-Fi 6 cho chuỗi phòng khám ViệtCare",
+                    "Demo - Wi-Fi 6 cho chuoi phong kham VietCare",
+                ],
                 "type": "opportunity",
                 "expected_revenue": 185000000,
                 "partner_id": vietcare.id,
@@ -1207,11 +1282,11 @@ class CrmLead(models.Model):
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
                 "solution_type": "network",
-                "requirements_summary": "4 phòng khám, 120 người dùng, cần Wi-Fi khách riêng và roaming ổn định.",
+                "requirements_summary": "4 phòng khám, 120 người dùng, cần Wi-Fi khách riêng và chuyển vùng ổn định.",
                 "site_address": "Quận 3, TP.HCM",
                 "site_survey_required": True,
                 "site_survey_at": now - timedelta(days=18),
-                "solution_summary": "<p>Đề xuất gateway, controller cloud và 12 AP Wi-Fi 6 tách VLAN nội bộ/khách.</p>",
+                "solution_summary": "<p>Đề xuất bộ định tuyến cổng, bộ điều khiển đám mây và 12 bộ phát Wi-Fi 6 tách mạng nội bộ/khách.</p>",
                 "approval_state": "approved",
                 "consulting_state": "won",
                 "probability": 100,
@@ -1235,8 +1310,11 @@ class CrmLead(models.Model):
         anphu = partner("Nhà máy Thực phẩm An Phú", "02743700002")
         lead_anphu = lead(
             {
-                "name": "Demo - Camera CCTV nhà xưởng An Phú Foods",
-                "_legacy_names": ["Demo - Camera CCTV nha xuong An Phu Foods"],
+                "name": "Camera giám sát nhà xưởng Thực phẩm An Phú",
+                "_legacy_names": [
+                    "Demo - Camera CCTV nhà xưởng An Phú Foods",
+                    "Demo - Camera CCTV nha xuong An Phu Foods",
+                ],
                 "type": "opportunity",
                 "expected_revenue": 140000000,
                 "partner_id": anphu.id,
@@ -1248,7 +1326,7 @@ class CrmLead(models.Model):
                 "site_address": "KCN VSIP 2, Bình Dương",
                 "site_survey_required": True,
                 "site_survey_at": now - timedelta(days=8),
-                "solution_summary": "<p>32 IP camera PoE, 2 NVR, switch PoE riêng và VLAN camera.</p>",
+                "solution_summary": "<p>32 camera IP PoE, 2 đầu ghi hình NVR, bộ chuyển mạch PoE riêng và phân tách mạng camera.</p>",
                 "approval_state": "approved",
                 "consulting_state": "quotation",
                 "quotation_sent_at": now - timedelta(days=1),
@@ -1258,20 +1336,23 @@ class CrmLead(models.Model):
             }
         )
         for kind, title, owner, due, status, done in [
-            ("initial_contact", "Liên hệ xác minh nhu cầu - An Phú Foods", sales_2, -10, "done", -10),
-            ("site_survey", "Khảo sát nhà xưởng - An Phú Foods", presales_2, -8, "done", -8),
-            ("solution_design", "Thiết kế CCTV - An Phú Foods", presales_2, -6, "done", -6),
-            ("approval", "Phê duyệt phương án CCTV - An Phú Foods", manager, -4, "done", -4),
-            ("quotation", "Gửi báo giá CCTV - An Phú Foods", sales_2, -1, "done", -1),
-            ("quotation_followup", "Theo dõi báo giá CCTV - An Phú Foods", sales_2, 1, "pending", False),
+            ("initial_contact", "Liên hệ xác minh nhu cầu - Thực phẩm An Phú", sales_2, -10, "done", -10),
+            ("site_survey", "Khảo sát nhà xưởng - Thực phẩm An Phú", presales_2, -8, "done", -8),
+            ("solution_design", "Thiết kế hệ thống camera - Thực phẩm An Phú", presales_2, -6, "done", -6),
+            ("approval", "Phê duyệt phương án camera - Thực phẩm An Phú", manager, -4, "done", -4),
+            ("quotation", "Gửi báo giá camera - Thực phẩm An Phú", sales_2, -1, "done", -1),
+            ("quotation_followup", "Theo dõi báo giá camera - Thực phẩm An Phú", sales_2, 1, "pending", False),
         ]:
             task(lead_anphu, kind, title, owner, today + timedelta(days=due), status, now + timedelta(days=done) if done else False)
 
-        logistics = partner("Công ty Logistics Minh Long", "02873000003")
+        logistics = partner("Công ty Vận tải Minh Long", "02873000003")
         lead_logistics = lead(
             {
-                "name": "Demo - Server và NAS backup cho Logistics Minh Long",
-                "_legacy_names": ["Demo - Server va NAS backup cho Minh Long Logistics"],
+                "name": "Máy chủ và lưu trữ sao lưu NAS cho Logistics Minh Long",
+                "_legacy_names": [
+                    "Demo - Server và NAS backup cho Logistics Minh Long",
+                    "Demo - Server va NAS backup cho Minh Long Logistics",
+                ],
                 "type": "opportunity",
                 "expected_revenue": 220000000,
                 "partner_id": logistics.id,
@@ -1279,11 +1360,11 @@ class CrmLead(models.Model):
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
                 "solution_type": "server",
-                "requirements_summary": "Cần máy chủ file, NAS backup 20TB, phân quyền theo phòng ban và lịch backup hằng đêm.",
+                "requirements_summary": "Cần máy chủ dữ liệu, thiết bị lưu trữ sao lưu 20TB, phân quyền theo phòng ban và lịch sao lưu hằng đêm.",
                 "site_address": "Quận Bình Thạnh, TP.HCM",
                 "site_survey_required": True,
                 "site_survey_at": now - timedelta(days=3),
-                "solution_summary": "<p>01 server file, 01 NAS RAID6, chính sách backup 3-2-1 và phân quyền AD.</p>",
+                "solution_summary": "<p>01 máy chủ dữ liệu, 01 thiết bị lưu trữ RAID6, chính sách sao lưu 3-2-1 và phân quyền thư mục tập trung.</p>",
                 "approval_state": "pending",
                 "consulting_state": "approval",
                 "ai_provider_status": "success",
@@ -1293,17 +1374,20 @@ class CrmLead(models.Model):
         )
         for kind, title, owner, due, status, done in [
             ("initial_contact", "Liên hệ xác minh nhu cầu - Minh Long", sales_3, -5, "done", -5),
-            ("site_survey", "Khảo sát hạ tầng server - Minh Long", presales, -3, "done", -3),
-            ("solution_design", "Thiết kế server NAS - Minh Long", presales, -1, "done", -1),
-            ("approval", "Chờ phê duyệt phương án server NAS - Minh Long", manager, 0, "pending", False),
+            ("site_survey", "Khảo sát hạ tầng máy chủ - Minh Long", presales, -3, "done", -3),
+            ("solution_design", "Thiết kế máy chủ & lưu trữ - Minh Long", presales, -1, "done", -1),
+            ("approval", "Chờ phê duyệt phương án máy chủ - Minh Long", manager, 0, "pending", False),
         ]:
             task(lead_logistics, kind, title, owner, today + timedelta(days=due), status, now + timedelta(days=done) if done else False)
 
-        greenlake = partner("Khách sạn GreenLake Nha Trang", "02583700004")
+        greenlake = partner("Khách sạn Hồ Xanh Nha Trang", "02583700004")
         lead_greenlake = lead(
             {
-                "name": "Demo - Nâng cấp Wi-Fi khách sạn GreenLake",
-                "_legacy_names": ["Demo - Nang cap Wi-Fi khach san GreenLake"],
+                "name": "Nâng cấp Wi-Fi khách sạn Hồ Xanh",
+                "_legacy_names": [
+                    "Demo - Nâng cấp Wi-Fi khách sạn GreenLake",
+                    "Demo - Nang cap Wi-Fi khach san GreenLake",
+                ],
                 "type": "opportunity",
                 "expected_revenue": 165000000,
                 "partner_id": greenlake.id,
@@ -1311,7 +1395,7 @@ class CrmLead(models.Model):
                 "presales_user_id": presales_2.id,
                 "manager_user_id": manager.id,
                 "solution_type": "network",
-                "requirements_summary": "Khách sạn 80 phòng, Wi-Fi yếu ở tầng 5-7, cần portal khách và tách mạng nội bộ.",
+                "requirements_summary": "Khách sạn 80 phòng, Wi-Fi yếu ở tầng 5-7, cần trang chào khách và tách mạng nội bộ.",
                 "site_address": "Nha Trang, Khánh Hòa",
                 "site_survey_required": True,
                 "site_survey_at": now - timedelta(days=2),
@@ -1322,14 +1406,17 @@ class CrmLead(models.Model):
                 "ai_last_analyzed_at": now - timedelta(days=4),
             }
         )
-        task(lead_greenlake, "initial_contact", "Liên hệ xác minh nhu cầu - GreenLake", sales_2, today - timedelta(days=4), "done", now - timedelta(days=4))
-        task(lead_greenlake, "site_survey", "Khảo sát Wi-Fi khách sạn - GreenLake", presales_2, today - timedelta(days=2), "pending", False)
+        task(lead_greenlake, "initial_contact", "Liên hệ xác minh nhu cầu - Hồ Xanh", sales_2, today - timedelta(days=4), "done", now - timedelta(days=4))
+        task(lead_greenlake, "site_survey", "Khảo sát Wi-Fi khách sạn - Hồ Xanh", presales_2, today - timedelta(days=2), "pending", False)
 
         dainam = partner("Công ty Văn phòng Đại Nam", "02873000005")
         lead_dainam = lead(
             {
-                "name": "Demo - Gói bảo trì IT định kỳ Đại Nam Office",
-                "_legacy_names": ["Demo - Goi bao tri IT dinh ky Dai Nam Office"],
+                "name": "Gói bảo trì CNTT định kỳ Văn phòng Đại Nam",
+                "_legacy_names": [
+                    "Demo - Gói bảo trì IT định kỳ Đại Nam Office",
+                    "Demo - Goi bao tri IT dinh ky Dai Nam Office",
+                ],
                 "type": "opportunity",
                 "expected_revenue": 96000000,
                 "partner_id": dainam.id,
@@ -1337,11 +1424,11 @@ class CrmLead(models.Model):
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
                 "solution_type": "maintenance",
-                "requirements_summary": "50 máy tính văn phòng, cần bảo trì định kỳ, hotline hỗ trợ và SLA xử lý sự cố.",
+                "requirements_summary": "50 máy tính văn phòng, cần bảo trì định kỳ, đường dây nóng hỗ trợ và cam kết SLA xử lý sự cố.",
                 "site_survey_required": False,
                 "approval_state": "draft",
                 "consulting_state": "solution",
-                "solution_summary": "<p>Gói bảo trì 2 lần/tháng, remote support giờ hành chính, onsite trong 8h.</p>",
+                "solution_summary": "<p>Gói bảo trì 2 lần/tháng, hỗ trợ từ xa giờ hành chính, xử lý trực tiếp tại chỗ trong 8 giờ.</p>",
                 "ai_provider_status": "fallback",
                 "ai_confidence": 0.57,
                 "ai_last_analyzed_at": now - timedelta(days=2),
@@ -1350,11 +1437,14 @@ class CrmLead(models.Model):
         task(lead_dainam, "initial_contact", "Liên hệ xác minh nhu cầu - Đại Nam", sales_3, today - timedelta(days=2), "done", now - timedelta(days=2))
         task(lead_dainam, "solution_design", "Thiết kế gói bảo trì - Đại Nam", presales, today + timedelta(days=1), "in_progress", False)
 
-        startup = partner("Công ty Công nghệ BlueStart", "02873000006")
+        startup = partner("Công ty Công nghệ Sao Xanh", "02873000006")
         lead_startup = lead(
             {
-                "name": "Demo - Thiết bị văn phòng BlueStart",
-                "_legacy_names": ["Demo - Thiet bi van phong BlueStart"],
+                "name": "Thiết bị văn phòng Công ty Công nghệ Sao Xanh",
+                "_legacy_names": [
+                    "Demo - Thiết bị văn phòng BlueStart",
+                    "Demo - Thiet bi van phong BlueStart",
+                ],
                 "type": "opportunity",
                 "expected_revenue": 310000000,
                 "partner_id": startup.id,
@@ -1362,14 +1452,14 @@ class CrmLead(models.Model):
                 "presales_user_id": presales.id,
                 "manager_user_id": manager.id,
                 "solution_type": "device",
-                "requirements_summary": "Cần 20 laptop, 2 máy in mạng và gói cài đặt ban đầu cho nhân viên mới.",
+                "requirements_summary": "Cần 20 máy tính xách tay, 2 máy in mạng và gói cài đặt ban đầu cho nhân viên mới.",
                 "site_survey_required": False,
                 "approval_state": "draft",
                 "consulting_state": "new",
                 "ai_provider_status": "none",
             }
         )
-        task(lead_startup, "initial_contact", "Liên hệ lần đầu - BlueStart", sales, today - timedelta(days=3), "pending", False)
+        task(lead_startup, "initial_contact", "Liên hệ lần đầu - Sao Xanh", sales, today - timedelta(days=3), "pending", False)
 
         def consultation(code, lead_record, consultant, days_ago, channel, outcome, purchase, rating, need, advice):
             record = self.env["it.consultation.session"].search([("name", "=", code)], limit=1)
@@ -1477,6 +1567,10 @@ class CrmLead(models.Model):
         if missing_vals:
             for rec in model.create(missing_vals):
                 by_code[getattr(rec, code_field)] = rec
+        for code, label in specs:
+            rec = by_code[code]
+            if getattr(rec, label_field) != label:
+                rec.write({label_field: label})
         return [by_code[code] for code, _label in specs]
 
     @api.model
@@ -1574,7 +1668,7 @@ class CrmLead(models.Model):
         prefixes = [
             "Công ty Cổ phần", "Công ty TNHH", "Tập đoàn", "Hệ thống",
             "Bệnh viện Đa khoa", "Nhà máy", "Trung tâm Thương mại",
-            "Trường Đại học", "Chuỗi Cửa hàng", "Doanh nghiệp Logistics",
+            "Trường Đại học", "Chuỗi Cửa hàng", "Doanh nghiệp Vận tải",
         ]
         brands = [
             "Sao Mai", "Hoàng Long", "Ánh Dương", "Phương Nam", "Thiên Phú",
@@ -1585,12 +1679,12 @@ class CrmLead(models.Model):
             "Hải Phòng", "Bắc Ninh", "Cần Thơ", "Nghệ An", "Khánh Hòa",
         ]
         solution_specs = [
-            ("network", "Hạ tầng mạng Wi-Fi 6", "Triển khai Wi-Fi doanh nghiệp, switch PoE và tách VLAN.", 180000000, True),
-            ("camera", "Hệ thống Camera CCTV", "Lắp đặt camera IP AI, đầu ghi NVR và lưu trữ 30 ngày.", 145000000, True),
-            ("server", "Máy chủ & NAS Backup", "Ảo hóa server nội bộ, NAS RAID và sao lưu tự động.", 260000000, True),
-            ("device", "Thiết bị văn phòng & PC", "Cung cấp laptop doanh nghiệp, máy in mạng và bản quyền.", 210000000, False),
-            ("maintenance", "Bảo trì hệ thống IT SLA", "Gói vận hành bảo trì định kỳ, giám sát và hỗ trợ onsite.", 95000000, False),
-            ("other", "Tích hợp hạ tầng & Tổng đài", "Giải pháp tổng đài IP, kiểm soát ra vào và hội nghị trực tuyến.", 125000000, False),
+            ("network", "Hạ tầng mạng Wi-Fi 6", "Triển khai Wi-Fi doanh nghiệp, bộ chuyển mạch PoE và phân tách mạng.", 180000000, True, "Hạ tầng mạng Wi-Fi 6"),
+            ("camera", "Hệ thống Camera giám sát", "Lắp đặt camera IP thông minh, đầu ghi NVR và lưu trữ 30 ngày.", 145000000, True, "Hệ thống Camera CCTV"),
+            ("server", "Máy chủ & Lưu trữ sao lưu NAS", "Ảo hóa máy chủ nội bộ, thiết bị lưu trữ RAID và sao lưu tự động.", 260000000, True, "Máy chủ & NAS Backup"),
+            ("device", "Thiết bị văn phòng & Máy tính", "Cung cấp máy tính xách tay doanh nghiệp, máy in mạng và bản quyền phần mềm.", 210000000, False, "Thiết bị văn phòng & PC"),
+            ("maintenance", "Bảo trì hệ thống CNTT theo SLA", "Gói vận hành bảo trì định kỳ, giám sát và hỗ trợ tại chỗ.", 95000000, False, "Bảo trì hệ thống IT SLA"),
+            ("other", "Tích hợp hạ tầng & Tổng đài", "Giải pháp tổng đài IP, kiểm soát ra vào và hội nghị trực tuyến.", 125000000, False, "Tích hợp hạ tầng & Tổng đài"),
         ]
         state_schedule = [
             ("won", "approved", 100),
@@ -1618,10 +1712,28 @@ class CrmLead(models.Model):
             partner_phone = "0287300%04d" % idx
             partner_specs.append((idx, offset, partner_name, partner_phone, city))
 
+        legacy_partner_specs = [
+            (
+                idx,
+                offset,
+                "%s %s - %s (#%03d)" % (
+                    "Doanh nghiệp Logistics" if prefixes[offset % len(prefixes)] == "Doanh nghiệp Vận tải" else prefixes[offset % len(prefixes)],
+                    brands[(offset // len(prefixes)) % len(brands)],
+                    cities[(offset * 3) % len(cities)],
+                    idx,
+                ),
+            )
+            for idx, offset, _pn, _ph, _c in partner_specs
+        ]
+        legacy_partner_by_idx = {idx: old_pn for idx, _o, old_pn in legacy_partner_specs}
+
         partner_model = self.env["res.partner"].with_context(**fast_ctx)
         phones = [item[3] for item in partner_specs]
         existing_partners = partner_model.search([("phone", "in", phones)])
         partner_by_phone = {p.phone: p for p in existing_partners}
+        for _idx, _off, name, phone, _city in partner_specs:
+            if phone in partner_by_phone and partner_by_phone[phone].name != name:
+                partner_by_phone[phone].write({"name": name})
         missing_partner_vals = [
             {"name": name, "phone": phone, "is_company": True}
             for _idx, _off, name, phone, _city in partner_specs
@@ -1632,8 +1744,9 @@ class CrmLead(models.Model):
                 partner_by_phone[rec.phone] = rec
 
         lead_specs = []
+        legacy_lead_name_to_spec_name = {}
         for idx, offset, partner_name, partner_phone, city in partner_specs:
-            sol_type, sol_title, req_summary, base_rev, needs_survey = solution_specs[
+            sol_type, sol_title, req_summary, base_rev, needs_survey, legacy_title = solution_specs[
                 offset % len(solution_specs)
             ]
             if idx <= 84:
@@ -1646,7 +1759,11 @@ class CrmLead(models.Model):
             presales_u = presales_users[offset % len(presales_users)]
             revenue = base_rev + ((offset % 7) * 18000000)
             ai_status = "none" if idx > 90 else ("success" if idx % 3 == 0 else "fallback")
-            lead_name = "Demo #%03d - %s (%s)" % (idx, sol_title, partner_name)
+            lead_name = "Cơ hội #%03d - %s (%s)" % (idx, sol_title, partner_name)
+            old_pn = legacy_partner_by_idx[idx]
+            for old_partner in {partner_name, old_pn}:
+                for old_title in {sol_title, legacy_title}:
+                    legacy_lead_name_to_spec_name["Demo #%03d - %s (%s)" % (idx, old_title, old_partner)] = lead_name
             lead_specs.append(
                 {
                     "idx": idx,
@@ -1684,10 +1801,16 @@ class CrmLead(models.Model):
             )
 
         lead_names = [spec["name"] for spec in lead_specs]
+        legacy_names = list(legacy_lead_name_to_spec_name.keys())
         lead_model = self.with_context(**fast_ctx)
-        lead_by_name = {
-            rec.name: rec for rec in lead_model.search([("name", "in", lead_names)])
-        }
+        lead_by_name = {}
+        for rec in lead_model.search(["|", ("name", "in", lead_names), ("name", "in", legacy_names)]):
+            canonical_name = legacy_lead_name_to_spec_name.get(rec.name, rec.name)
+            lead_by_name[canonical_name] = rec
+        for spec in lead_specs:
+            existing_rec = lead_by_name.get(spec["name"])
+            if existing_rec and existing_rec.name != spec["name"]:
+                existing_rec.write({"name": spec["name"], "requirements_summary": spec["requirements_summary"]})
         missing_lead_vals = []
         for spec in lead_specs:
             if spec["name"] not in lead_by_name:
@@ -1853,10 +1976,10 @@ class CrmLead(models.Model):
             "don_vi",
             "ma_don_vi",
             [
-                ("KD-IT", "Phòng Kinh doanh giải pháp IT"),
-                ("KT-GP", "Phòng Kỹ thuật Presales"),
+                ("KD-IT", "Phòng Kinh doanh giải pháp CNTT"),
+                ("KT-GP", "Phòng Kỹ thuật giải pháp"),
                 ("TK-HT", "Phòng Thiết kế & Triển khai hạ tầng"),
-                ("BT-SLA", "Phòng Vận hành & Bảo trì SLA"),
+                ("BT-SLA", "Phòng Vận hành & Bảo trì theo SLA"),
                 ("HC-NS", "Phòng Hành chính - Nhân sự"),
             ],
         )
@@ -1864,22 +1987,22 @@ class CrmLead(models.Model):
             "chuc_vu",
             "ma_chuc_vu",
             [
-                ("CV-SALES", "Chuyên viên kinh doanh IT"),
-                ("CV-PRESALES", "Kỹ sư Presales"),
-                ("CV-TP", "Trưởng phòng giải pháp IT"),
+                ("CV-SALES", "Chuyên viên kinh doanh CNTT"),
+                ("CV-PRESALES", "Kỹ sư tư vấn giải pháp"),
+                ("CV-TP", "Trưởng phòng giải pháp CNTT"),
                 ("CV-TK", "Kỹ sư thiết kế hạ tầng"),
-                ("CV-SLA", "Chuyên viên hỗ trợ SLA"),
+                ("CV-SLA", "Chuyên viên vận hành và bảo trì"),
             ],
         )
         cert_list = self._ensure_catalog_records(
             "chung_chi_bang_cap",
             "ma_chung_chi_bang_cap",
             [
-                ("CERT-CRM", "Chứng chỉ tư vấn CRM và bán hàng B2B"),
+                ("CERT-CRM", "Chứng chỉ tư vấn khách hàng và bán hàng doanh nghiệp"),
                 ("CERT-NET", "Chứng chỉ mạng doanh nghiệp CCNA"),
-                ("CERT-CLOUD", "Chứng chỉ kiến trúc Cloud & Server"),
-                ("CERT-SEC", "Chứng chỉ an toàn thông tin & CCTV"),
-                ("CERT-ITIL", "Chứng chỉ quản lý dịch vụ ITIL v4"),
+                ("CERT-CLOUD", "Chứng chỉ kiến trúc Đám mây & Máy chủ"),
+                ("CERT-SEC", "Chứng chỉ an toàn thông tin & Giám sát an ninh"),
+                ("CERT-ITIL", "Chứng chỉ quản lý dịch vụ CNTT ITIL v4"),
             ],
         )
         self._seed_scaled_hr_employees(don_vi_list, chuc_vu_list, cert_list)
@@ -1920,7 +2043,7 @@ class CrmLead(models.Model):
 
     def action_approve_solution(self):
         if not self.env.user.has_group("it_solution_crm.group_it_solution_manager"):
-            raise UserError(_("Chỉ quản lý tư vấn giải pháp IT được phê duyệt."))
+            raise UserError(_("Chỉ quản lý tư vấn giải pháp CNTT được phê duyệt."))
         for lead in self:
             if lead.approval_state != "pending":
                 raise UserError(_("Phương án chưa ở trạng thái chờ phê duyệt."))
@@ -1943,7 +2066,7 @@ class CrmLead(models.Model):
 
     def action_reject_solution(self):
         if not self.env.user.has_group("it_solution_crm.group_it_solution_manager"):
-            raise UserError(_("Chỉ quản lý tư vấn giải pháp IT được từ chối phương án."))
+            raise UserError(_("Chỉ quản lý tư vấn giải pháp CNTT được từ chối phương án."))
         for lead in self:
             if not lead.approval_note:
                 raise UserError(_("Hãy nhập ý kiến trước khi từ chối phương án."))

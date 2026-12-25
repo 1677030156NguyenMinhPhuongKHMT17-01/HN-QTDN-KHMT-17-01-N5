@@ -26,22 +26,22 @@ class ItLeadDistributionWizard(models.TransientModel):
         required=True,
         default="stratified",
     )
-    assign_sales = fields.Boolean("Phân bổ Nhân viên tư vấn (Sales IT)", default=True)
+    assign_sales = fields.Boolean("Phân bổ nhân viên kinh doanh", default=True)
     sales_user_ids = fields.Many2many(
         "res.users",
         "it_lead_dist_sales_rel",
         "wizard_id",
         "user_id",
-        string="Danh sách Sales nhận khách hàng",
+        string="Danh sách nhân viên kinh doanh nhận khách hàng",
         default=lambda self: self.env["crm.lead"]._get_eligible_sales_users(),
     )
-    assign_presales = fields.Boolean("Phân bổ Kỹ sư Presales", default=True)
+    assign_presales = fields.Boolean("Phân bổ kỹ sư giải pháp", default=True)
     presales_user_ids = fields.Many2many(
         "res.users",
         "it_lead_dist_presales_rel",
         "wizard_id",
         "user_id",
-        string="Danh sách Presales nhận khách hàng",
+        string="Danh sách kỹ sư giải pháp nhận khách hàng",
         default=lambda self: self.env["crm.lead"]._get_eligible_presales_users(),
     )
     sync_projects_tasks = fields.Boolean(
@@ -211,7 +211,7 @@ class ItLeadDistributionWizard(models.TransientModel):
                 sales_map = lead_model._build_workload_map("user_id", sales_pool)
                 sections.append(
                     wizard._render_role_table(
-                        "Phân bổ Nhân viên tư vấn (Sales IT)",
+                        "Phân bổ nhân viên kinh doanh",
                         sales_pool,
                         sales_map,
                     )
@@ -223,7 +223,7 @@ class ItLeadDistributionWizard(models.TransientModel):
                 )
                 sections.append(
                     wizard._render_role_table(
-                        "Phân bổ Kỹ sư Presales",
+                        "Phân bổ kỹ sư giải pháp",
                         presales_pool,
                         presales_map,
                     )

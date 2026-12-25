@@ -7,7 +7,7 @@
                     <div class="o_it_dashboard_hero_copy">
                         <div class="o_it_dashboard_eyebrow">
                             <span class="o_it_dashboard_live_dot" aria-hidden="true"/>
-                            <span>Quản lý nhân sự · Danh bạ &amp; Năng lực HRM</span>
+                            <span>Quản lý nhân sự · Danh bạ &amp; Năng lực</span>
                             <span t-if="this.state.lastUpdated" class="o_it_dashboard_timestamp">
                                 · Cập nhật <t t-out="this.state.lastUpdated"/>
                             </span>
@@ -85,7 +85,7 @@
                                 t-att-disabled="!this.state.data.user.can_read_employee"
                                 t-on-click="() => this.openActionXmlId('nhan_su.action_nhan_vien')">
                             <div class="o_it_dashboard_kpi_head">
-                                <span class="o_it_dashboard_kpi_label">Tổng nhân sự HRM</span>
+                                <span class="o_it_dashboard_kpi_label">Tổng số nhân sự</span>
                                 <span class="o_it_dashboard_kpi_icon o_it_dashboard_icon_ocean">
                                     <i class="oi" data-icon="person" role="img" aria-hidden="true"/>
                                 </span>

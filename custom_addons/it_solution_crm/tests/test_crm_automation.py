@@ -2,7 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import fields
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import TransactionCase
 
 
@@ -950,6 +950,62 @@ class TestCrmAutomation(TransactionCase):
             self.env.ref("nhan_su.menu_lich_su_cong_tac").parent_id,
             menu_qlns_records_group,
         )
+
+    def test_vietnamese_localization_messages_and_locale(self):
+        admin_user = self.env.ref("base.user_admin")
+        company = self.env.ref("base.main_company")
+        admin_user.write({"name": "Mitchell Admin", "lang": "en_US", "tz": "UTC"})
+        company.write({"name": "YourCompany"})
+
+        result = self.env["crm.lead"]._apply_vietnamese_locale()
+        self.assertTrue(result)
+
+        vi_lang = (
+            self.env["res.lang"]
+            .with_context(active_test=False)
+            .search([("code", "=", "vi_VN")], limit=1)
+        )
+        if vi_lang:
+            self.assertTrue(vi_lang.active)
+        vnd = self.env.ref("base.VND")
+        self.assertTrue(vnd.active)
+        self.assertEqual(company.currency_id, vnd)
+        self.assertEqual(company.name, "Công ty Giải pháp CNTT")
+        self.assertEqual(admin_user.name, "Quản trị hệ thống")
+        self.assertEqual(admin_user.lang, "vi_VN")
+        self.assertEqual(admin_user.tz, "Asia/Ho_Chi_Minh")
+
+        empty_lead = (
+            self.env["crm.lead"]
+            .with_context(skip_auto_assign=True)
+            .create(
+                {
+                    "name": "Kiểm thử thông báo tiếng Việt",
+                    "partner_name": "Công ty Kiểm thử",
+                }
+            )
+        )
+        with self.assertRaisesRegex(
+            UserError,
+            "Vui lòng nhập nội dung nhu cầu khách hàng để AI phân tích.",
+        ):
+            empty_lead.action_ai_analyze_requirement()
+
+        calendar_lead = self._create_lead()
+        calendar_lead.write(
+            {
+                "site_survey_required": True,
+                "site_survey_at": fields.Datetime.now() + timedelta(days=2),
+            }
+        )
+        self.env["ir.config_parameter"].sudo().set_str(
+            "it_solution_crm.google_access_token", ""
+        )
+        with self.assertRaisesRegex(
+            UserError,
+            "Chưa cấu hình mã truy cập Google Calendar.",
+        ):
+            calendar_lead.action_sync_site_survey_calendar()
 
 
 

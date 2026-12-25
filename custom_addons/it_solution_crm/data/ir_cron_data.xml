@@ -9,7 +9,7 @@
         <field name="value">True</field>
     </record>
     <record id="ir_cron_it_solution_overdue_tasks" model="ir.cron">
-        <field name="name">IT Solution CRM: Cảnh báo công việc quá hạn</field>
+        <field name="name">Giải pháp CNTT: Cảnh báo công việc quá hạn</field>
         <field name="model_id" ref="project.model_project_task"/>
         <field name="state">code</field>
         <field name="code">model._cron_schedule_overdue_alerts()</field>
@@ -18,7 +18,7 @@
         <field name="active">True</field>
     </record>
     <record id="ir_cron_it_solution_auto_assign_leads" model="ir.cron">
-        <field name="name">IT Solution CRM: Tự động chấm điểm và phân bổ cơ hội đồng đều</field>
+        <field name="name">Giải pháp CNTT: Tự động chấm điểm và phân bổ cơ hội đồng đều</field>
         <field name="model_id" ref="crm.model_crm_lead"/>
         <field name="state">code</field>
         <field name="code">model._cron_auto_score_and_assign_leads()</field>

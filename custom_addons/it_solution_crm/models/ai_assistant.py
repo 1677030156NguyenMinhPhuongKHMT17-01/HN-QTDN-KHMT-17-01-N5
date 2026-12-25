@@ -25,14 +25,14 @@ class ItSolutionAiAssistant(models.TransientModel):
     confidence = fields.Float("Độ tin cậy AI", readonly=True)
     provider_status = fields.Selection(
         [
-            ("fallback", "AI nội bộ mô phỏng"),
-            ("success", "LLM/API ngoài"),
-            ("failed", "API lỗi, dùng AI nội bộ"),
+            ("fallback", "AI nội bộ"),
+            ("success", "AI kết nối ngoài"),
+            ("failed", "Kết nối ngoài lỗi, dùng AI nội bộ"),
         ],
         string="Nguồn xử lý",
         readonly=True,
     )
-    raw_json = fields.Text("JSON nghiệp vụ", readonly=True)
+    raw_json = fields.Text("Dữ liệu kỹ thuật (JSON)", readonly=True)
 
     def _compute_display_name(self):
         for record in self:

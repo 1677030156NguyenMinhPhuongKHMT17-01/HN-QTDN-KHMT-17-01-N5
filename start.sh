@@ -77,7 +77,7 @@ installed=$(psql -d "$database" -Atqc "SELECT count(*) FROM ir_module_module
     WHERE state = 'installed' AND name IN ('nhan_su', 'it_solution_crm')" 2>/dev/null || true)
 if [[ $installed != 2 ]]; then
     venv/bin/python odoo-bin.py -c "$config" -d "$database" \
-        --with-demo -i nhan_su,it_solution_crm \
+        --load-language=vi_VN --with-demo -i nhan_su,it_solution_crm \
         --stop-after-init
 fi
 
