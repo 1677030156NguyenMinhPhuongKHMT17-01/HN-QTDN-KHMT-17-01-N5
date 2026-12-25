@@ -3,9 +3,18 @@
     <data noupdate="1">
         <record id="stage_it_lost" model="crm.stage">
             <field name="name">Thất bại</field>
-            <field name="sequence">70</field>
+            <field name="sequence">80</field>
             <field name="fold" eval="True"/>
             <field name="is_won" eval="False"/>
         </record>
+    </data>
+    <data noupdate="0">
+        <record id="stage_it_contacted" model="crm.stage">
+            <field name="name">Đã liên hệ</field>
+            <field name="sequence">20</field>
+            <field name="fold" eval="False"/>
+            <field name="is_won" eval="False"/>
+        </record>
+        <function model="crm.lead" name="_ensure_pipeline_stages"/>
     </data>
 </odoo>

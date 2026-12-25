@@ -1,0 +1,340 @@
+.o_it_ca_view {
+    background-color: #f8fafc;
+    color: #0f172a;
+}
+
+.o_it_ca_shell {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 20px 24px 36px;
+}
+
+.o_it_ca_hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    border: 1px solid #cbd5e1;
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.o_it_ca_eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #0369a1;
+    margin-bottom: 4px;
+}
+
+.o_it_ca_live_dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #16a34a;
+}
+
+.o_it_ca_title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.o_it_ca_sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #475569;
+}
+
+.o_it_ca_hero_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.o_it_ca_btn_primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 10px;
+}
+
+.o_it_ca_btn_secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    font-weight: 600;
+    border-radius: 10px;
+}
+
+.o_it_ca_btn_ghost {
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+}
+
+.o_it_ca_filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: #ffffff;
+}
+
+.o_it_ca_filter_selects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .form-select {
+        width: auto;
+    }
+}
+
+.o_it_ca_search {
+    width: 310px;
+}
+
+.o_it_ca_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.o_it_ca_kpi_card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    background-color: #ffffff;
+
+    &.is-vip {
+        cursor: pointer;
+
+        .o_it_ca_kpi_val {
+            color: #b45309;
+        }
+    }
+
+    &.is-success .o_it_ca_kpi_val {
+        color: #15803d;
+    }
+
+    &.is-danger {
+        cursor: pointer;
+
+        .o_it_ca_kpi_val {
+            color: #b91c1c;
+        }
+    }
+
+    &.is-accent .o_it_ca_kpi_val {
+        color: #0369a1;
+    }
+}
+
+.o_it_ca_kpi_lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.o_it_ca_kpi_val {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.o_it_ca_kpi_sub {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.o_it_ca_two_col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+    gap: 16px;
+}
+
+.o_it_ca_panel {
+    padding: 18px 20px;
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
+    background-color: #ffffff;
+}
+
+.o_it_ca_panel_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+
+    h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+}
+
+.o_it_ca_subgrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+}
+
+.o_it_ca_sub_title {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #334155;
+}
+
+.o_it_ca_bar_item {
+    margin-bottom: 10px;
+}
+
+.o_it_ca_track {
+    height: 8px;
+    width: 100%;
+    border-radius: 999px;
+    background-color: #e2e8f0;
+    overflow: hidden;
+}
+
+.o_it_ca_fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: #0284c7;
+
+    &.is-vip {
+        background-color: #d97706;
+    }
+
+    &.is-loyal {
+        background-color: #16a34a;
+    }
+
+    &.is-standard {
+        background-color: #0284c7;
+    }
+
+    &.is-prospect {
+        background-color: #94a3b8;
+    }
+
+    &.is-cyan {
+        background-color: #0891b2;
+    }
+
+    &.is-ocean {
+        background-color: #2563eb;
+    }
+
+    &.is-success {
+        background-color: #16a34a;
+    }
+
+    &.is-danger {
+        background-color: #dc2626;
+    }
+}
+
+.o_it_ca_month_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.o_it_ca_month_card {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+}
+
+.o_it_ca_table {
+    font-variant-numeric: tabular-nums;
+
+    th {
+        font-size: 12px;
+        font-weight: 700;
+        color: #334155;
+        background-color: #f8fafc;
+    }
+}
+
+.o_it_ca_row {
+    cursor: pointer;
+}
+
+.o_it_ca_risk_pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+
+    &.is-high {
+        background-color: #fee2e2;
+        color: #991b1b;
+    }
+
+    &.is-medium {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+
+    &.is-low {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+}
+
+.o_it_ca_churn_list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.o_it_ca_churn_card {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background-color: #fffaf9;
+}
+
+.o_it_ca_reasons {
+    white-space: pre-line;
+}

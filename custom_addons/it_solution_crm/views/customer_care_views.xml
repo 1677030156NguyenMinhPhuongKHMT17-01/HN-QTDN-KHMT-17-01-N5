@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_customer_care_search" model="ir.ui.view">
+        <field name="name">it.customer.care.search</field>
+        <field name="model">it.customer.care</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm hoạt động chăm sóc khách hàng">
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="partner_id"/>
+                <field name="owner_id"/>
+                <filter name="my_care" string="Của tôi" domain="[('owner_id', '=', uid)]"/>
+                <filter name="calls" string="Cuộc gọi" domain="[('care_type', '=', 'call')]"/>
+                <filter name="callbacks" string="Nhắc gọi lại" domain="['|', ('care_type', '=', 'callback'), ('callback_at', '!=', False)]"/>
+                <filter name="periodic" string="Chăm sóc định kỳ" domain="[('care_type', '=', 'periodic_care')]"/>
+                <filter name="emails" string="Email chăm sóc" domain="[('care_type', '=', 'email')]"/>
+                <separator/>
+                <filter name="open_care" string="Chưa hoàn tất" domain="[('state', 'in', ('planned', 'in_progress'))]"/>
+                <group>
+                    <filter name="group_state" string="Theo trạng thái" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Theo loại chăm sóc" context="{'group_by': 'care_type'}"/>
+                    <filter name="group_owner" string="Theo nhân viên" context="{'group_by': 'owner_id'}"/>
+                    <filter name="group_partner" string="Theo khách hàng" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_it_customer_care_kanban" model="ir.ui.view">
+        <field name="name">it.customer.care.kanban</field>
+        <field name="model">it.customer.care</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" default_order="scheduled_at desc, id desc" quick_create="false">
+                <field name="care_type"/>
+                <field name="state"/>
+                <field name="is_overdue_callback"/>
+                <field name="customer_sentiment"/>
+                <field name="scheduled_at"/>
+                <field name="callback_at"/>
+                <field name="owner_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <field name="care_type" widget="badge"/>
+                            <span t-if="record.is_overdue_callback.raw_value" class="badge text-bg-danger">Quá hẹn</span>
+                            <span t-else="">
+                                <field name="customer_sentiment" widget="badge" decoration-success="customer_sentiment == 'positive'" decoration-danger="customer_sentiment == 'negative'"/>
+                            </span>
+                        </div>
+                        <h4 class="mb-1 fw-bold"><field name="partner_id"/></h4>
+                        <div class="small text-dark mb-2"><field name="subject"/></div>
+                        <div class="small text-muted mb-1">
+                            <i class="oi me-1" data-icon="schedule" role="img" aria-hidden="true"/>
+                            <field name="scheduled_at"/>
+                        </div>
+                        <div class="small text-warning fw-semibold mb-1" t-if="record.callback_at.raw_value">
+                            Gọi lại: <field name="callback_at"/>
+                        </div>
+                        <footer class="pt-2 border-top d-flex justify-content-between align-items-center">
+                            <field name="name" class="small text-muted"/>
+                            <field name="owner_id" widget="many2one_avatar_user"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_it_customer_care_list" model="ir.ui.view">
+        <field name="name">it.customer.care.list</field>
+        <field name="model">it.customer.care</field>
+        <field name="arch" type="xml">
+            <list string="Hoạt động chăm sóc khách hàng" default_order="scheduled_at desc, id desc">
+                <field name="name"/>
+                <field name="care_type" widget="badge"/>
+                <field name="partner_id"/>
+                <field name="subject"/>
+                <field name="scheduled_at"/>
+                <field name="callback_at" optional="show"/>
+                <field name="call_result" optional="show"/>
+                <field name="customer_sentiment" widget="badge" decoration-success="customer_sentiment == 'positive'" decoration-danger="customer_sentiment == 'negative'"/>
+                <field name="owner_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'in_progress'" decoration-info="state == 'planned'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_customer_care_calendar" model="ir.ui.view">
+        <field name="name">it.customer.care.calendar</field>
+        <field name="model">it.customer.care</field>
+        <field name="arch" type="xml">
+            <calendar date_start="scheduled_at"
+                      string="Lịch chăm sóc &amp; Gọi lại"
+                      mode="month"
+                      scales="day,week,month,year"
+                      color="care_type"
+                      event_open_popup="true"
+                      quick_create="0">
+                <field name="care_type" filters="1"/>
+                <field name="state" filters="1"/>
+                <field name="partner_id"/>
+                <field name="owner_id" widget="many2one_avatar_user"/>
+                <field name="callback_at"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_it_customer_care_form" model="ir.ui.view">
+        <field name="name">it.customer.care.form</field>
+        <field name="model">it.customer.care</field>
+        <field name="arch" type="xml">
+            <form string="Hoạt động chăm sóc khách hàng">
+                <header>
+                    <button name="action_start" type="object" string="Bắt đầu thực hiện" class="btn-secondary" invisible="state != 'planned'"/>
+                    <button name="action_complete" type="object" string="Hoàn tất chăm sóc" class="oe_highlight" invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_send_care_email" type="object" string="Gửi email chăm sóc" class="oe_highlight" invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_create_calendar_meeting" type="object" string="Tạo lịch hẹn Calendar" class="btn-secondary"/>
+                    <button name="action_cancel" type="object" string="Hủy" invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin chung">
+                            <field name="subject"/>
+                            <field name="partner_id"/>
+                            <field name="lead_id"/>
+                            <field name="care_type"/>
+                            <field name="direction" invisible="care_type not in ('call', 'callback')"/>
+                            <field name="owner_id"/>
+                        </group>
+                        <group string="Lịch hẹn, Kết quả &amp; Chu kỳ">
+                            <field name="scheduled_at"/>
+                            <field name="duration_minutes"/>
+                            <field name="call_result" invisible="care_type not in ('call', 'callback')"/>
+                            <field name="callback_at"/>
+                            <field name="is_recurring"/>
+                            <field name="recurrence_days" invisible="not is_recurring"/>
+                            <field name="customer_sentiment"/>
+                            <field name="completed_at" invisible="not completed_at"/>
+                            <field name="calendar_event_id" invisible="not calendar_event_id"/>
+                        </group>
+                    </group>
+                    <group string="Gửi Email chăm sóc khách hàng">
+                        <field name="email_to"/>
+                        <field name="email_subject"/>
+                        <field name="email_body"/>
+                        <field name="email_sent_at" invisible="not email_sent_at"/>
+                    </group>
+                    <group string="Nội dung trao đổi &amp; Ghi chú">
+                        <field name="summary" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_it_customer_care" model="ir.actions.act_window">
+        <field name="name">Hoạt động chăm sóc khách hàng</field>
+        <field name="res_model">it.customer.care</field>
+        <field name="view_mode">kanban,list,calendar,form</field>
+        <field name="search_view_id" ref="view_it_customer_care_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có hoạt động chăm sóc khách hàng</p>
+            <p>Ghi nhận cuộc gọi, gửi email chăm sóc, đặt lịch gọi lại hoặc lên lịch chăm sóc định kỳ.</p>
+        </field>
+    </record>
+
+    <record id="action_it_customer_care_calendar" model="ir.actions.act_window">
+        <field name="name">Lịch chăm sóc &amp; Gọi lại</field>
+        <field name="res_model">it.customer.care</field>
+        <field name="view_mode">calendar,kanban,list,form</field>
+        <field name="search_view_id" ref="view_it_customer_care_search"/>
+        <field name="context">{'search_default_open_care': 1}</field>
+    </record>
+</odoo>

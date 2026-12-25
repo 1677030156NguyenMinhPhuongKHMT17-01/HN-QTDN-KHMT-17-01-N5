@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_task_group_search" model="ir.ui.view">
+        <field name="name">it.task.group.search</field>
+        <field name="model">it.task.group</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm nhóm công việc">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="department_id"/>
+                <field name="leader_id"/>
+                <filter name="has_overdue" string="Có việc quá hạn" domain="[('task_overdue', '&gt;', 0)]"/>
+                <filter name="inactive" string="Đã lưu trữ" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_department" string="Nhóm theo phòng ban" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_leader" string="Nhóm theo trưởng nhóm" context="{'group_by': 'leader_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_it_task_group_list" model="ir.ui.view">
+        <field name="name">it.task.group.list</field>
+        <field name="model">it.task.group</field>
+        <field name="arch" type="xml">
+            <list string="Nhóm thực hiện công việc">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="leader_id" widget="many2one_avatar_user"/>
+                <field name="member_count"/>
+                <field name="task_total"/>
+                <field name="task_open"/>
+                <field name="task_done"/>
+                <field name="task_overdue" decoration-danger="task_overdue &gt; 0"/>
+                <field name="completion_rate" widget="progressbar"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_task_group_kanban" model="ir.ui.view">
+        <field name="name">it.task.group.kanban</field>
+        <field name="model">it.task.group</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="code"/>
+                <field name="department_id"/>
+                <field name="leader_id"/>
+                <field name="member_count"/>
+                <field name="task_total"/>
+                <field name="task_open"/>
+                <field name="task_done"/>
+                <field name="task_overdue"/>
+                <field name="completion_rate"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge text-bg-light border"><field name="code"/></span>
+                            <span t-if="record.task_overdue.raw_value &gt; 0" class="badge text-bg-danger">
+                                <t t-out="record.task_overdue.raw_value"/> quá hạn
+                            </span>
+                            <span t-else="" class="badge text-bg-success">Đúng tiến độ</span>
+                        </div>
+                        <h4 class="mb-1 fw-bold"><field name="name"/></h4>
+                        <div class="text-muted small mb-2" t-if="record.department_id.raw_value">
+                            <field name="department_id"/>
+                        </div>
+                        <div class="small mb-2">
+                            <span>Thành viên: <strong><t t-out="record.member_count.raw_value"/></strong></span>
+                            <span class="mx-2">·</span>
+                            <span>Hoàn thành: <strong><t t-out="record.task_done.raw_value"/>/<t t-out="record.task_total.raw_value"/></strong></span>
+                        </div>
+                        <field name="completion_rate" widget="progressbar"/>
+                        <footer class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center">
+                            <span class="small text-muted">Đang mở: <strong t-out="record.task_open.raw_value"/></span>
+                            <field name="leader_id" widget="many2one_avatar_user"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_it_task_group_form" model="ir.ui.view">
+        <field name="name">it.task.group.form</field>
+        <field name="model">it.task.group</field>
+        <field name="arch" type="xml">
+            <form string="Nhóm thực hiện công việc">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_group_tasks" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="task_total" widget="statinfo" string="Công việc của nhóm"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Ví dụ: Nhóm Hạ tầng Mạng &amp; Wi-Fi"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin tổ chức">
+                            <field name="code"/>
+                            <field name="department_id"/>
+                            <field name="leader_id" widget="many2one_avatar_user"/>
+                            <field name="member_ids" widget="many2many_tags"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Hiệu suất tổng hợp">
+                            <field name="member_count"/>
+                            <field name="task_open"/>
+                            <field name="task_done"/>
+                            <field name="task_overdue"/>
+                            <field name="completion_rate" widget="progressbar"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="tasks" string="Danh sách công việc">
+                            <field name="task_ids" domain="[('it_task_kind', '!=', False), ('parent_id', '=', False)]" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="kanban_board_status" widget="badge"/>
+                                    <field name="responsible_user_id" widget="many2one_avatar_user"/>
+                                    <field name="date_deadline"/>
+                                    <field name="progress_percent" widget="progressbar"/>
+                                    <field name="deadline_alert_level" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="description" string="Mô tả phạm vi">
+                            <field name="description" placeholder="Mô tả nhiệm vụ, loại dự án phụ trách và quy chuẩn SLA của nhóm..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_it_task_group" model="ir.actions.act_window">
+        <field name="name">Nhóm công việc</field>
+        <field name="res_model">it.task.group</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_it_task_group_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có nhóm thực hiện công việc nào</p>
+            <p>Tạo các nhóm chuyên môn để giao việc theo nhóm, phân công người chủ trì và theo dõi tiến độ tập thể.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_customer_purchase_search" model="ir.ui.view">
+        <field name="name">it.customer.purchase.search</field>
+        <field name="model">it.customer.purchase</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm lịch sử mua hàng">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="summary"/>
+                <field name="salesperson_id"/>
+                <filter name="confirmed" string="Đã xác nhận / Nghiệm thu" domain="[('state', 'in', ('confirmed', 'delivered'))]"/>
+                <filter name="delivered" string="Đã nghiệm thu" domain="[('state', '=', 'delivered')]"/>
+                <group>
+                    <filter name="group_partner" string="Theo khách hàng" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_solution" string="Theo giải pháp" context="{'group_by': 'solution_type'}"/>
+                    <filter name="group_sales" string="Theo kinh doanh" context="{'group_by': 'salesperson_id'}"/>
+                    <filter name="group_month" string="Theo tháng ký" context="{'group_by': 'purchase_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_it_customer_purchase_list" model="ir.ui.view">
+        <field name="name">it.customer.purchase.list</field>
+        <field name="model">it.customer.purchase</field>
+        <field name="arch" type="xml">
+            <list string="Lịch sử mua hàng" default_order="purchase_date desc, id desc">
+                <field name="name"/>
+                <field name="purchase_date"/>
+                <field name="partner_id"/>
+                <field name="lead_id" optional="show"/>
+                <field name="solution_type" widget="badge"/>
+                <field name="summary"/>
+                <field name="amount" widget="monetary" sum="Tổng doanh thu"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="warranty_end_date" optional="show"/>
+                <field name="salesperson_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state in ('confirmed', 'delivered')" decoration-info="state == 'draft'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_customer_purchase_form" model="ir.ui.view">
+        <field name="name">it.customer.purchase.form</field>
+        <field name="model">it.customer.purchase</field>
+        <field name="arch" type="xml">
+            <form string="Đơn hàng / Hợp đồng khách hàng">
+                <header>
+                    <button name="action_confirm" type="object" string="Xác nhận đơn" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_mark_delivered" type="object" string="Xác nhận nghiệm thu" class="oe_highlight" invisible="state != 'confirmed'"/>
+                    <button name="action_cancel" type="object" string="Hủy" invisible="state in ('delivered', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,delivered"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin hợp đồng">
+                            <field name="partner_id"/>
+                            <field name="lead_id"/>
+                            <field name="solution_type"/>
+                            <field name="summary"/>
+                            <field name="amount" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Thời hạn &amp; Phụ trách">
+                            <field name="purchase_date"/>
+                            <field name="warranty_end_date"/>
+                            <field name="salesperson_id"/>
+                        </group>
+                    </group>
+                    <group string="Ghi chú bàn giao &amp; thanh toán">
+                        <field name="notes" nolabel="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_it_customer_purchase_graph" model="ir.ui.view">
+        <field name="name">it.customer.purchase.graph</field>
+        <field name="model">it.customer.purchase</field>
+        <field name="arch" type="xml">
+            <graph string="Doanh thu mua hàng theo giải pháp" type="bar">
+                <field name="solution_type" type="row"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_it_customer_purchase" model="ir.actions.act_window">
+        <field name="name">Lịch sử mua hàng</field>
+        <field name="res_model">it.customer.purchase</field>
+        <field name="view_mode">list,form,graph</field>
+        <field name="search_view_id" ref="view_it_customer_purchase_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có lịch sử mua hàng</p>
+            <p>Các cơ hội chốt thành công hoặc đơn hàng ký kết sẽ được ghi nhận tại đây.</p>
+        </field>
+    </record>
+</odoo>

@@ -12,11 +12,16 @@
                 <filter name="it_tasks" string="Công việc tư vấn IT" domain="[('it_task_kind', '!=', False)]"/>
                 <filter name="pending" string="Chờ xử lý" domain="[('it_status', '=', 'pending')]"/>
                 <filter name="in_progress" string="Đang xử lý" domain="[('it_status', '=', 'in_progress')]"/>
+                <filter name="waiting_approval" string="Chờ duyệt" domain="[('it_status', '=', 'waiting_approval')]"/>
                 <filter name="done" string="Hoàn thành" domain="[('it_status', '=', 'done')]"/>
+                <filter name="due_soon" string="Sắp đến hạn" domain="[('deadline_alert_level', '=', 'due_soon')]"/>
                 <filter name="overdue" string="Quá hạn SLA" domain="[('sla_status', '=', 'overdue')]"/>
                 <group>
+                    <filter name="group_kanban" string="Nhóm theo cột Kanban" context="{'group_by': 'kanban_board_status'}"/>
                     <filter name="group_status" string="Nhóm theo trạng thái" context="{'group_by': 'it_status'}"/>
                     <filter name="group_sla" string="Nhóm theo SLA" context="{'group_by': 'sla_status'}"/>
+                    <filter name="group_group" string="Nhóm theo nhóm thực hiện" context="{'group_by': 'task_group_id'}"/>
+                    <filter name="group_responsible" string="Nhóm theo người chủ trì" context="{'group_by': 'responsible_user_id'}"/>
                     <filter name="group_kind" string="Nhóm theo loại việc" context="{'group_by': 'it_task_kind'}"/>
                     <filter name="group_customer" string="Nhóm theo khách hàng" context="{'group_by': 'partner_id'}"/>
                     <filter name="group_user" string="Nhóm theo người phụ trách" context="{'group_by': 'user_ids'}"/>

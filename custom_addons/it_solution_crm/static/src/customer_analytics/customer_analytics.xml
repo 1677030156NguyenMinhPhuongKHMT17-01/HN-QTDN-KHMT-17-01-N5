@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="it_solution_crm.CustomerAnalytics">
+        <div class="o_action o_it_ca_view overflow-auto h-100">
+            <div class="o_it_ca_shell">
+                <div class="o_it_ca_hero">
+                    <div class="o_it_ca_hero_copy">
+                        <div class="o_it_ca_eyebrow">
+                            <span class="o_it_ca_live_dot" aria-hidden="true"/>
+                            <span>Phân tích khách hàng &amp; Dự báo doanh thu · QLKH</span>
+                        </div>
+                        <h1 class="o_it_ca_title">Phân hạng VIP, Chuyển đổi, Dự báo &amp; Nguy cơ rời bỏ</h1>
+                        <p class="o_it_ca_sub">
+                            Theo dõi giá trị khách hàng VIP, tỷ trọng khách hàng mới/cũ, phễu chuyển đổi 6 bước, dự báo doanh thu theo trọng số và cảnh báo khách có nguy cơ rời bỏ
+                        </p>
+                    </div>
+                    <div class="o_it_ca_hero_actions">
+                        <button type="button"
+                                class="btn o_it_ca_btn_primary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_customer_360')">
+                            <i class="oi" data-icon="badge" role="img" aria-hidden="true"/>
+                            <span>Hồ sơ 360°</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_ca_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_customer_pipeline')">
+                            <i class="oi" data-icon="view_column" role="img" aria-hidden="true"/>
+                            <span>Quy trình bán hàng</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_ca_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_customer_care')">
+                            <i class="oi" data-icon="support_agent" role="img" aria-hidden="true"/>
+                            <span>Chăm sóc KH</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_ca_btn_ghost"
+                                t-att-disabled="this.state.loading"
+                                t-on-click="this.loadAnalytics"
+                                title="Làm mới phân tích"
+                                aria-label="Làm mới bảng phân tích khách hàng">
+                            <i class="oi"
+                               t-att-class="{ 'oi-spin': this.state.loading }"
+                               data-icon="refresh"
+                               role="img"
+                               aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="this.state.error"
+                     class="alert alert-danger d-flex align-items-center justify-content-between mb-3"
+                     role="alert">
+                    <span t-out="this.state.error"/>
+                    <button type="button" class="btn btn-sm btn-outline-danger" t-on-click="this.loadAnalytics">
+                        Thử lại
+                    </button>
+                </div>
+
+                <div t-if="this.state.careNotice"
+                     class="alert alert-success d-flex align-items-center justify-content-between mb-3"
+                     role="status">
+                    <span t-out="this.state.careNotice"/>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-success"
+                            t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_customer_care_calendar')">
+                        Mở lịch chăm sóc
+                    </button>
+                </div>
+
+                <t t-if="this.state.data">
+                    <div class="o_it_ca_filters">
+                        <div class="o_it_ca_filter_selects">
+                            <select class="form-select form-select-sm"
+                                    aria-label="Lọc theo hạng khách hàng"
+                                    t-model.proxy="this.state.tier"
+                                    t-on-change="this.onFilterChange">
+                                <option value="">Tất cả phân hạng</option>
+                                <t t-foreach="this.state.data.filters.tiers" t-as="t" t-key="t.key">
+                                    <option t-att-value="t.key" t-out="t.label"/>
+                                </t>
+                            </select>
+
+                            <select class="form-select form-select-sm"
+                                    aria-label="Lọc theo nguy cơ rời bỏ"
+                                    t-model.proxy="this.state.risk"
+                                    t-on-change="this.onFilterChange">
+                                <option value="">Mọi mức nguy cơ rời bỏ</option>
+                                <t t-foreach="this.state.data.filters.risks" t-as="r" t-key="r.key">
+                                    <option t-att-value="r.key" t-out="r.label"/>
+                                </t>
+                            </select>
+
+                            <select class="form-select form-select-sm"
+                                    aria-label="Lọc theo lĩnh vực"
+                                    t-model.proxy="this.state.industry"
+                                    t-on-change="this.onFilterChange">
+                                <option value="">Tất cả lĩnh vực</option>
+                                <t t-foreach="this.state.data.filters.industries" t-as="ind" t-key="ind.key">
+                                    <option t-att-value="ind.key" t-out="ind.label"/>
+                                </t>
+                            </select>
+                        </div>
+
+                        <div class="input-group input-group-sm o_it_ca_search">
+                            <input type="text"
+                                   class="form-control"
+                                   placeholder="Tìm tên hoặc mã khách hàng..."
+                                   t-model.proxy="this.state.search"
+                                   t-on-keydown="this.onSearchKeydown"/>
+                            <button type="button" class="btn btn-outline-primary" t-on-click="this.loadAnalytics">
+                                Lọc
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" t-on-click="this.resetFilters">
+                                Đặt lại
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="o_it_ca_kpi_grid">
+                        <div class="o_it_ca_kpi_card is-vip"
+                             t-on-click="() => this.openCustomersByFilter('vip_customers')">
+                            <span class="o_it_ca_kpi_lbl">Khách hàng VIP</span>
+                            <strong class="o_it_ca_kpi_val" t-out="this.formatNumber(this.state.data.kpis.vip_count)"/>
+                            <span class="o_it_ca_kpi_sub">
+                                Đóng góp <strong t-out="this.state.data.kpis.vip_revenue_share"/>% tổng doanh thu mua
+                            </span>
+                        </div>
+
+                        <div class="o_it_ca_kpi_card">
+                            <span class="o_it_ca_kpi_lbl">Khách mới / Khách cũ</span>
+                            <strong class="o_it_ca_kpi_val">
+                                <t t-out="this.state.data.kpis.new_customers"/> / <t t-out="this.state.data.kpis.returning_customers"/>
+                            </strong>
+                            <span class="o_it_ca_kpi_sub">
+                                Tiềm năng chưa mua: <strong t-out="this.state.data.kpis.prospect_customers"/>
+                            </span>
+                        </div>
+
+                        <div class="o_it_ca_kpi_card is-success">
+                            <span class="o_it_ca_kpi_lbl">Tỷ lệ chuyển đổi</span>
+                            <strong class="o_it_ca_kpi_val"><t t-out="this.state.data.kpis.conversion_rate"/>%</strong>
+                            <span class="o_it_ca_kpi_sub">
+                                Thành công: <strong t-out="this.state.data.kpis.won_count"/> / <t t-out="this.state.data.kpis.closed_count"/> cơ hội đã chốt
+                            </span>
+                        </div>
+
+                        <div class="o_it_ca_kpi_card is-accent">
+                            <span class="o_it_ca_kpi_lbl">Dự báo doanh thu (Trọng số)</span>
+                            <strong class="o_it_ca_kpi_val" t-out="this.formatCurrency(this.state.data.kpis.weighted_forecast_revenue)"/>
+                            <span class="o_it_ca_kpi_sub">
+                                Tổng phễu mở: <strong t-out="this.formatCurrency(this.state.data.kpis.open_pipeline_revenue)"/>
+                            </span>
+                        </div>
+
+                        <div class="o_it_ca_kpi_card">
+                            <span class="o_it_ca_kpi_lbl">Tổng giá trị đã mua</span>
+                            <strong class="o_it_ca_kpi_val" t-out="this.formatCurrency(this.state.data.kpis.total_spent)"/>
+                            <span class="o_it_ca_kpi_sub">
+                                Trên <strong t-out="this.formatNumber(this.state.data.kpis.total_customers)"/> khách hàng QLKH
+                            </span>
+                        </div>
+
+                        <div class="o_it_ca_kpi_card is-danger"
+                             t-on-click="() => this.openCustomersByFilter('high_churn')">
+                            <span class="o_it_ca_kpi_lbl">Nguy cơ rời bỏ cao</span>
+                            <strong class="o_it_ca_kpi_val" t-out="this.formatNumber(this.state.data.kpis.high_churn_count)"/>
+                            <span class="o_it_ca_kpi_sub">
+                                Trung bình: <strong t-out="this.state.data.kpis.medium_churn_count"/> · Khiếu nại mở: <strong t-out="this.state.data.kpis.open_tickets"/>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="o_it_ca_two_col mb-3">
+                        <section class="o_it_ca_panel">
+                            <div class="o_it_ca_panel_head">
+                                <h2>Phân bổ hạng khách hàng (VIP) &amp; Vòng đời mới / cũ</h2>
+                                <span class="text-muted small">Phân tích theo giá trị hợp đồng và thâm niên mua hàng</span>
+                            </div>
+
+                            <div class="o_it_ca_subgrid">
+                                <div>
+                                    <h3 class="o_it_ca_sub_title">Phân hạng khách hàng</h3>
+                                    <t t-foreach="this.state.data.tier_breakdown" t-as="row" t-key="row.key">
+                                        <div class="o_it_ca_bar_item">
+                                            <div class="d-flex justify-content-between small mb-1">
+                                                <span class="fw-semibold" t-out="row.label"/>
+                                                <span>
+                                                    <strong t-out="row.count"/> KH (<t t-out="row.share_pct"/>%) ·
+                                                    <t t-out="this.formatCurrency(row.total_spent)"/>
+                                                </span>
+                                            </div>
+                                            <div class="o_it_ca_track">
+                                                <div class="o_it_ca_fill"
+                                                     t-att-class="this.getTierClass(row.key)"
+                                                     t-att-style="'width: ' + row.share_pct + '%'"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <div>
+                                    <h3 class="o_it_ca_sub_title">Khách hàng mới &amp; Khách hàng cũ</h3>
+                                    <t t-foreach="this.state.data.lifecycle_breakdown" t-as="lc" t-key="lc.key">
+                                        <div class="o_it_ca_bar_item">
+                                            <div class="d-flex justify-content-between small mb-1">
+                                                <span class="fw-semibold" t-out="lc.label"/>
+                                                <span>
+                                                    <strong t-out="lc.count"/> KH (<t t-out="lc.share_pct"/>%) ·
+                                                    <t t-out="this.formatCurrency(lc.total_spent)"/>
+                                                </span>
+                                            </div>
+                                            <div class="o_it_ca_track">
+                                                <div class="o_it_ca_fill is-cyan"
+                                                     t-att-style="'width: ' + lc.share_pct + '%'"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="o_it_ca_panel">
+                            <div class="o_it_ca_panel_head">
+                                <h2>Phễu chuyển đổi 6 giai đoạn &amp; Dự báo 3 tháng</h2>
+                                <span class="text-muted small">Tính theo giai đoạn hiện tại và xác suất chốt</span>
+                            </div>
+
+                            <h3 class="o_it_ca_sub_title">Quy trình bán hàng (6 giai đoạn)</h3>
+                            <t t-foreach="this.state.data.pipeline_funnel" t-as="st" t-key="st.stage_id">
+                                <div class="o_it_ca_bar_item">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="fw-semibold" t-out="st.name"/>
+                                        <span>
+                                            <strong t-out="st.count"/> cơ hội · Kỳ vọng <t t-out="this.formatCurrency(st.raw_revenue)"/>
+                                        </span>
+                                    </div>
+                                    <div class="o_it_ca_track">
+                                        <div class="o_it_ca_fill"
+                                             t-att-class="st.is_won ? 'is-success' : (st.fold ? 'is-danger' : 'is-ocean')"
+                                             t-att-style="'width: ' + st.bar_pct + '%'"/>
+                                    </div>
+                                </div>
+                            </t>
+
+                            <h3 class="o_it_ca_sub_title mt-3">Dự báo doanh thu 3 tháng tới</h3>
+                            <div class="o_it_ca_month_grid">
+                                <t t-foreach="this.state.data.revenue_forecast_months" t-as="m" t-key="m.key">
+                                    <div class="o_it_ca_month_card">
+                                        <div class="small fw-bold text-dark" t-out="m.label"/>
+                                        <div class="fs-6 fw-bold text-primary" t-out="this.formatCurrency(m.weighted_revenue)"/>
+                                        <div class="small text-muted">
+                                            <t t-out="m.deal_count"/> cơ hội mở · Tổng <t t-out="this.formatCurrency(m.raw_revenue)"/>
+                                        </div>
+                                        <div class="small text-success" t-if="m.confirmed_revenue &gt; 0">
+                                            Đã chốt: <t t-out="this.formatCurrency(m.confirmed_revenue)"/>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="o_it_ca_two_col">
+                        <section class="o_it_ca_panel">
+                            <div class="o_it_ca_panel_head">
+                                <h2>Danh sách khách hàng VIP tiêu biểu</h2>
+                                <span class="text-muted small">Nhấp để mở Hồ sơ khách hàng 360°</span>
+                            </div>
+                            <div t-if="!this.state.data.vip_customers.length" class="text-muted small py-3">
+                                Chưa có khách hàng VIP phù hợp bộ lọc.
+                            </div>
+                            <div t-else="" class="table-responsive">
+                                <table class="table table-hover align-middle mb-0 o_it_ca_table">
+                                    <thead>
+                                        <tr>
+                                            <th>Khách hàng VIP</th>
+                                            <th>Vòng đời</th>
+                                            <th class="text-end">Đã mua</th>
+                                            <th class="text-end">Cơ hội mở</th>
+                                            <th class="text-center">Rời bỏ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="this.state.data.vip_customers" t-as="vip" t-key="vip.id">
+                                            <tr class="o_it_ca_row" t-on-click="(ev) => this.openCustomer360(vip.id, ev)">
+                                                <td>
+                                                    <div class="fw-bold text-dark" t-out="vip.name"/>
+                                                    <div class="small text-muted">
+                                                        <t t-out="vip.code"/> · <t t-out="vip.industry_label"/> · <t t-out="vip.account_manager"/>
+                                                    </div>
+                                                </td>
+                                                <td class="small" t-out="vip.lifecycle_label"/>
+                                                <td class="text-end fw-semibold text-success" t-out="this.formatCurrency(vip.total_spent)"/>
+                                                <td class="text-end" t-out="this.formatCurrency(vip.open_pipeline)"/>
+                                                <td class="text-center">
+                                                    <span class="o_it_ca_risk_pill"
+                                                          t-att-class="this.getRiskClass(vip.churn_risk_level)"
+                                                          t-out="vip.churn_risk_label"/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <section class="o_it_ca_panel">
+                            <div class="o_it_ca_panel_head">
+                                <h2>Cảnh báo khách hàng có nguy cơ rời bỏ</h2>
+                                <span class="text-muted small">Theo dõi ít tương tác, khiếu nại mở, CSAT thấp &amp; trễ lịch chăm sóc</span>
+                            </div>
+                            <div t-if="!this.state.data.churn_watchlist.length" class="text-muted small py-3">
+                                Tuyệt vời! Không có khách hàng nào ở mức cảnh báo rời bỏ.
+                            </div>
+                            <div t-else="" class="o_it_ca_churn_list">
+                                <t t-foreach="this.state.data.churn_watchlist" t-as="ch" t-key="ch.id">
+                                    <div class="o_it_ca_churn_card">
+                                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                            <div>
+                                                <button type="button"
+                                                        class="btn btn-link p-0 text-start fw-bold text-dark"
+                                                        t-on-click="(ev) => this.openCustomer360(ch.id, ev)"
+                                                        t-out="ch.name"/>
+                                                <div class="small text-muted">
+                                                    <t t-out="ch.tier_label"/> · Phụ trách: <t t-out="ch.account_manager"/>
+                                                    <t t-if="ch.days_inactive !== null">
+                                                        · <t t-out="ch.days_inactive"/> ngày chưa tương tác
+                                                    </t>
+                                                </div>
+                                            </div>
+                                            <span class="o_it_ca_risk_pill"
+                                                  t-att-class="this.getRiskClass(ch.churn_risk_level)">
+                                                <t t-out="ch.churn_risk_label"/> (<t t-out="ch.churn_risk_score"/>/100)
+                                            </span>
+                                        </div>
+                                        <div class="small text-secondary mb-2 o_it_ca_reasons" t-out="ch.reasons"/>
+                                        <div class="d-flex gap-2">
+                                            <button t-if="this.state.data.user.can_create_care"
+                                                    type="button"
+                                                    class="btn btn-xs btn-outline-primary"
+                                                    t-att-disabled="this.state.quickCarePartnerId === ch.id"
+                                                    t-on-click="(ev) => this.scheduleQuickCare(ch, ev)">
+                                                Lên lịch gọi lại
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-xs btn-outline-secondary"
+                                                    t-on-click="(ev) => this.openCustomer360(ch.id, ev)">
+                                                Mở hồ sơ 360°
+                                            </button>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </section>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

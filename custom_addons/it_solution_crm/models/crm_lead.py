@@ -98,6 +98,10 @@ class CrmLead(models.Model):
     calendar_event_id = fields.Char("Mã sự kiện Google Calendar", readonly=True)
     calendar_event_url = fields.Char("Liên kết Google Calendar", readonly=True)
     calendar_synced_at = fields.Datetime("Thời điểm đồng bộ lịch", readonly=True)
+    partner_customer_tier = fields.Selection(
+        related="partner_id.customer_tier",
+        string="Hạng khách hàng",
+    )
     lead_score = fields.Float(
         "Điểm tiềm năng (0-100)",
         compute="_compute_lead_score",
@@ -730,10 +734,75 @@ class CrmLead(models.Model):
             return self.manager_user_id or self.user_id
         return self.user_id
 
+    @api.model
+    def _ensure_pipeline_stages(self):
+        """Normalize the 6 Vietnamese sales pipeline stages across languages."""
+        stage_specs = [
+            ("crm.stage_lead1", "Khách hàng tiềm năng", 10, False, False),
+            ("it_solution_crm.stage_it_contacted", "Đã liên hệ", 20, False, False),
+            ("crm.stage_lead2", "Đang tư vấn", 30, False, False),
+            ("crm.stage_lead3", "Đang đàm phán", 40, False, False),
+            ("crm.stage_lead4", "Thành công", 70, False, True),
+            ("it_solution_crm.stage_it_lost", "Thất bại", 80, True, False),
+        ]
+        vi_active = bool(
+            self.env["res.lang"].sudo().search(
+                [("code", "=", "vi_VN"), ("active", "=", True)], limit=1
+            )
+        )
+        Stage = self.env["crm.stage"].sudo()
+        for xmlid, label, seq, fold_val, is_won_val in stage_specs:
+            stage = self.env.ref(xmlid, raise_if_not_found=False)
+            if not stage and xmlid == "it_solution_crm.stage_it_contacted":
+                stage = Stage.create(
+                    {
+                        "name": label,
+                        "sequence": seq,
+                        "fold": fold_val,
+                        "is_won": is_won_val,
+                    }
+                )
+            if not stage:
+                continue
+            stage_vals = {}
+            en_stage = stage.with_context(lang="en_US")
+            if en_stage.name != label:
+                stage_vals["name"] = label
+            if stage.sequence != seq:
+                stage_vals["sequence"] = seq
+            if bool(stage.fold) != bool(fold_val):
+                stage_vals["fold"] = fold_val
+            if bool(stage.is_won) != bool(is_won_val):
+                stage_vals["is_won"] = is_won_val
+            if stage_vals:
+                en_stage.write(stage_vals)
+            if vi_active and stage.with_context(lang="vi_VN").name != label:
+                stage.with_context(lang="vi_VN").write({"name": label})
+
+        contacted_stage = self.env.ref(
+            "it_solution_crm.stage_it_contacted", raise_if_not_found=False
+        )
+        if contacted_stage:
+            qualified_leads = self.sudo().search(
+                [
+                    ("type", "=", "opportunity"),
+                    ("solution_type", "!=", False),
+                    ("consulting_state", "=", "qualified"),
+                    ("stage_id", "!=", contacted_stage.id),
+                ]
+            )
+            if qualified_leads:
+                qualified_leads.with_context(
+                    skip_stage_reverse_sync=True,
+                    skip_it_task_triggers=True,
+                    skip_operation_log=True,
+                ).write({"stage_id": contacted_stage.id})
+        return True
+
     def _stage_for_consulting_state(self, consulting_state):
         mapping = {
             "new": "crm.stage_lead1",
-            "qualified": "crm.stage_lead2",
+            "qualified": "it_solution_crm.stage_it_contacted",
             "survey": "crm.stage_lead2",
             "solution": "crm.stage_lead2",
             "approval": "crm.stage_lead3",
@@ -745,6 +814,76 @@ class CrmLead(models.Model):
         if not xmlid:
             return self.env["crm.stage"]
         return self.env.ref(xmlid, raise_if_not_found=False) or self.env["crm.stage"]
+
+    def _consulting_state_for_stage(self, stage):
+        self.ensure_one()
+        stage_lead1 = self.env.ref("crm.stage_lead1", raise_if_not_found=False)
+        stage_contacted = self.env.ref(
+            "it_solution_crm.stage_it_contacted", raise_if_not_found=False
+        )
+        stage_lead2 = self.env.ref("crm.stage_lead2", raise_if_not_found=False)
+        stage_lead3 = self.env.ref("crm.stage_lead3", raise_if_not_found=False)
+        stage_lead4 = self.env.ref("crm.stage_lead4", raise_if_not_found=False)
+        stage_lost = self.env.ref(
+            "it_solution_crm.stage_it_lost", raise_if_not_found=False
+        )
+
+        if stage.is_won or (stage_lead4 and stage.id == stage_lead4.id):
+            return "won"
+        if stage.fold or (stage_lost and stage.id == stage_lost.id):
+            return "lost"
+        if stage_lead1 and stage.id == stage_lead1.id:
+            return "new"
+        if stage_contacted and stage.id == stage_contacted.id:
+            return "qualified"
+        if stage_lead2 and stage.id == stage_lead2.id:
+            if self.consulting_state in ("survey", "solution"):
+                return self.consulting_state
+            return "survey" if self.site_survey_required else "solution"
+        if stage_lead3 and stage.id == stage_lead3.id:
+            if self.consulting_state in ("approval", "quotation"):
+                return self.consulting_state
+            return "quotation" if self.approval_state == "approved" else "approval"
+        return False
+
+    def _ensure_won_purchase_record(self):
+        Purchase = self.env["it.customer.purchase"]
+        if not Purchase.has_access("create"):
+            return Purchase.browse()
+        existing_lead_ids = set(
+            Purchase.search(
+                [("lead_id", "in", self.ids), ("state", "!=", "cancelled")]
+            )
+            .mapped("lead_id")
+            .ids
+        )
+        created = Purchase.browse()
+        for lead in self:
+            if not lead.partner_id or lead.id in existing_lead_ids:
+                continue
+            sales_uid = (lead.user_id or self.env.user).id
+            purchase_date = (
+                fields.Datetime.context_timestamp(lead, lead.date_closed).date()
+                if lead.date_closed
+                else fields.Date.context_today(lead)
+            )
+            created |= Purchase.create(
+                {
+                    "partner_id": lead.partner_id.id,
+                    "lead_id": lead.id,
+                    "purchase_date": purchase_date,
+                    "solution_type": lead.solution_type or "other",
+                    "summary": lead.name,
+                    "amount": lead.expected_revenue or 0.0,
+                    "currency_id": (
+                        lead.company_currency or self.env.company.currency_id
+                    ).id,
+                    "salesperson_id": sales_uid,
+                    "state": "confirmed",
+                }
+            )
+            existing_lead_ids.add(lead.id)
+        return created
 
     def _create_it_task(self, kind, name, deadline=None):
         self.ensure_one()
@@ -806,6 +945,11 @@ class CrmLead(models.Model):
                     item["stage_id"] = stage.id
             prepared.append(item)
         leads = super().create(prepared)
+        new_partners = leads.filtered(
+            lambda l: l.partner_id and l.solution_type and not l.partner_id.is_it_customer
+        ).mapped("partner_id")
+        if new_partners:
+            new_partners.write({"is_it_customer": True})
         if self.env.context.get("skip_initial_it_task"):
             return leads
         if not self.env.context.get("skip_auto_assign"):
@@ -865,6 +1009,40 @@ class CrmLead(models.Model):
             if stage:
                 values = {**values, "stage_id": stage.id}
         result = super().write(values)
+        if (
+            "stage_id" in values
+            and "consulting_state" not in values
+            and not self.env.context.get("skip_stage_reverse_sync")
+        ):
+            stage = self.env["crm.stage"].browse(values["stage_id"]).exists()
+            if stage:
+                for lead in self.filtered(lambda l: l.type == "opportunity" and l.solution_type):
+                    target_cs = lead._consulting_state_for_stage(stage)
+                    if target_cs and target_cs != lead.consulting_state:
+                        sync_vals = {"consulting_state": target_cs}
+                        if target_cs == "won":
+                            sync_vals["probability"] = 100
+                            if not lead.date_closed:
+                                sync_vals["date_closed"] = fields.Datetime.now()
+                        elif target_cs == "lost":
+                            sync_vals["probability"] = 0
+                            if not lead.date_closed:
+                                sync_vals["date_closed"] = fields.Datetime.now()
+                        lead.with_context(
+                            skip_stage_reverse_sync=True,
+                            skip_operation_log=True,
+                            skip_it_task_triggers=True,
+                        ).write(sync_vals)
+                        if target_cs == "won" and not self.env.context.get("skip_initial_it_task"):
+                            lead._ensure_won_purchase_record()
+                        if not self.env.context.get("skip_operation_log"):
+                            self.env["it.operation.log"].log(
+                                lead,
+                                "state",
+                                {"stage_id": stage.id, "consulting_state": target_cs},
+                            )
+                    elif not self.env.context.get("skip_operation_log"):
+                        self.env["it.operation.log"].log(lead, "state", {"stage_id": stage.id})
         for lead in self:
             if not self.env.context.get("skip_operation_log") and any(key in values for key in ("consulting_state", "approval_state", "user_id", "presales_user_id", "manager_user_id")):
                 self.env["it.operation.log"].log(lead, "state" if "consulting_state" in values else "update", values)
@@ -918,6 +1096,12 @@ class CrmLead(models.Model):
         action["domain"] = [("lead_id", "=", self.id)]
         action["context"] = {"default_lead_id": self.id}
         return action
+
+    def action_open_partner_360(self):
+        self.ensure_one()
+        if not self.partner_id:
+            raise UserError(_("Cơ hội này chưa gắn khách hàng để mở Hồ sơ 360°."))
+        return self.partner_id.action_open_customer_360()
 
     def action_confirm_requirements(self):
         for lead in self:
@@ -1597,27 +1781,27 @@ class CrmLead(models.Model):
         consulting_project(lead_dainam, sales_3 | presales | coordinator)
         consulting_project(lead_startup, sales | coordinator)
 
-        self._seed_scaled_it_solution_demo_data(
-            {
-                "sales": [sales, sales_2, sales_3],
-                "presales": [presales, presales_2, coordinator],
-                "manager": manager,
-                "don_vi": [don_vi_kinh_doanh, don_vi_ky_thuat],
-                "chuc_vu": [chuc_vu_sales, chuc_vu_presales, chuc_vu_manager],
-                "certs": [cert_sales, cert_network],
-                "sources": demo_sources,
-                "flagship_leads": [
-                    lead_vietcare,
-                    lead_anphu,
-                    lead_logistics,
-                    lead_greenlake,
-                    lead_dainam,
-                    lead_startup,
-                ],
-            },
-            today,
-            now,
-        )
+        roles_bundle = {
+            "sales": [sales, sales_2, sales_3],
+            "presales": [presales, presales_2, coordinator],
+            "manager": manager,
+            "don_vi": [don_vi_kinh_doanh, don_vi_ky_thuat],
+            "chuc_vu": [chuc_vu_sales, chuc_vu_presales, chuc_vu_manager],
+            "certs": [cert_sales, cert_network],
+            "sources": demo_sources,
+            "flagship_leads": [
+                lead_vietcare,
+                lead_anphu,
+                lead_logistics,
+                lead_greenlake,
+                lead_dainam,
+                lead_startup,
+            ],
+        }
+        self._seed_scaled_it_solution_demo_data(roles_bundle, today, now)
+        self._seed_demo_task_management_data(roles_bundle, today, now)
+        self._ensure_pipeline_stages()
+        self._seed_demo_customer_management_data(roles_bundle, today, now)
 
         demo_partner_ids = (sales | presales | manager | sales_2 | sales_3 | presales_2 | coordinator).mapped("partner_id").ids
         self.env["project.task"].search([("it_task_kind", "!=", False)]).mapped("project_id").write(
@@ -1633,6 +1817,520 @@ class CrmLead(models.Model):
             if remove_partner_ids:
                 task_record.message_unsubscribe(partner_ids=remove_partner_ids)
 
+        return True
+
+    @api.model
+    def _seed_demo_task_management_data(self, roles, today, now):
+        fast_ctx = {
+            "skip_operation_log": True,
+            "tracking_disable": True,
+            "mail_create_nolog": True,
+            "mail_notrack": True,
+        }
+        sales_list = roles["sales"]
+        presales_list = roles["presales"]
+        manager = roles["manager"]
+        sales, sales_2, sales_3 = sales_list[0], sales_list[1], sales_list[2]
+        presales, presales_2, coordinator = presales_list[0], presales_list[1], presales_list[2]
+
+        dept_by_code = {
+            d.ma_don_vi: d
+            for d in self.env["don_vi"].search([("ma_don_vi", "in", ["KD-IT", "KT-GP", "TK-HT", "BT-SLA"])])
+        }
+        Group = self.env["it.task.group"].with_context(**fast_ctx)
+        group_specs = [
+            ("GRP-NET", "Nhóm Hạ tầng Mạng & Wi-Fi", "TK-HT", presales, [presales.id, coordinator.id, sales.id], "Khảo sát và triển khai hạ tầng mạng LAN, Wi-Fi 6 doanh nghiệp."),
+            ("GRP-SRV", "Nhóm Máy chủ & Lưu trữ", "KT-GP", presales, [presales.id, presales_2.id, manager.id], "Thiết kế kiến trúc máy chủ, ảo hóa và sao lưu dữ liệu NAS/SAN."),
+            ("GRP-CAM", "Nhóm Camera & An ninh", "KT-GP", presales_2, [presales_2.id, coordinator.id, sales_2.id], "Khảo sát, thiết kế hệ thống Camera IP giám sát và kiểm soát ra vào."),
+            ("GRP-SAL", "Nhóm Kinh doanh & Báo giá", "KD-IT", manager, [sales.id, sales_2.id, sales_3.id, manager.id], "Tiếp nhận yêu cầu, lập báo giá và phê duyệt phương án kinh doanh."),
+            ("GRP-SLA", "Nhóm Vận hành & Bảo trì SLA", "BT-SLA", coordinator, [coordinator.id, presales.id, sales_3.id], "Vận hành bảo trì định kỳ, theo dõi hạn SLA và hỗ trợ sau bán hàng."),
+        ]
+        existing_groups = {
+            g.code: g
+            for g in Group.search([("code", "in", [spec[0] for spec in group_specs])])
+        }
+        groups_by_code = {}
+        for code, name, dept_code, leader, member_ids, desc in group_specs:
+            vals = {
+                "code": code,
+                "name": name,
+                "department_id": dept_by_code.get(dept_code).id if dept_by_code.get(dept_code) else False,
+                "leader_id": leader.id,
+                "member_ids": [(6, 0, member_ids)],
+                "description": desc,
+            }
+            if code in existing_groups:
+                existing_groups[code].write(vals)
+                groups_by_code[code] = existing_groups[code]
+            else:
+                groups_by_code[code] = Group.create(vals)
+
+        Task = self.env["project.task"].with_context(**fast_ctx)
+        top_tasks = Task.search(
+            [("it_task_kind", "!=", False), ("parent_id", "=", False)],
+            order="id asc",
+        )
+        all_collabs = sales_list + presales_list
+        wait_approval_count = Task.search_count(
+            [("it_task_kind", "!=", False), ("parent_id", "=", False), ("it_status", "=", "waiting_approval")]
+        )
+        due_soon_count = 0
+        for t in top_tasks:
+            if t.deadline_alert_level == "due_soon":
+                due_soon_count += 1
+
+        for idx, t in enumerate(top_tasks):
+            updates = {}
+            if not t.task_group_id:
+                if t.it_task_kind in ("quotation", "quotation_followup", "approval"):
+                    grp = groups_by_code["GRP-SAL"]
+                elif t.crm_lead_id.solution_type == "network":
+                    grp = groups_by_code["GRP-NET"]
+                elif t.crm_lead_id.solution_type == "camera":
+                    grp = groups_by_code["GRP-CAM"]
+                elif t.crm_lead_id.solution_type == "server":
+                    grp = groups_by_code["GRP-SRV"]
+                else:
+                    grp = groups_by_code["GRP-SLA"]
+                updates["task_group_id"] = grp.id
+
+            owner = t.responsible_user_id or t.user_ids[:1] or presales
+            if not t.responsible_user_id:
+                updates["responsible_user_id"] = owner.id
+            if not t.collaborator_ids and idx % 2 == 0:
+                candidate = next((u for u in all_collabs if u.id != owner.id and u.id in (all_collabs[(idx + 1) % len(all_collabs)].id,)), None)
+                if candidate:
+                    updates["collaborator_ids"] = [(6, 0, [candidate.id])]
+            if not t.approver_id:
+                updates["approver_id"] = (t.crm_lead_id.manager_user_id or manager).id
+            if not t.planned_date_start:
+                dl_dt = fields.Datetime.to_datetime(t.date_deadline) if t.date_deadline else now
+                updates["planned_date_start"] = dl_dt - timedelta(days=3 + (idx % 3))
+
+            if (
+                wait_approval_count < 4
+                and t.it_task_kind == "approval"
+                and t.it_status in ("pending", "in_progress")
+                and t.sla_status != "overdue"
+            ):
+                dl_dt = fields.Datetime.to_datetime(t.date_deadline) if t.date_deadline else now
+                if dl_dt.date() <= today:
+                    updates["date_deadline"] = fields.Datetime.to_datetime(today + timedelta(days=2))
+                updates["it_status"] = "waiting_approval"
+                updates["state"] = "04_waiting_normal"
+                updates["progress_percent"] = 90
+                wait_approval_count += 1
+            elif (
+                due_soon_count < 5
+                and t.it_status in ("pending", "in_progress")
+                and t.sla_status != "overdue"
+                and t.deadline_alert_level != "due_soon"
+                and t.it_task_kind != "approval"
+            ):
+                updates["date_deadline"] = fields.Datetime.to_datetime(today + timedelta(days=1))
+                updates["planned_date_start"] = fields.Datetime.to_datetime(today - timedelta(days=3))
+                due_soon_count += 1
+
+            eff_status = updates.get("it_status", t.it_status)
+            if t.progress_percent == 0 and "progress_percent" not in updates:
+                if eff_status == "done":
+                    updates["progress_percent"] = 100
+                elif eff_status == "waiting_approval":
+                    updates["progress_percent"] = 90
+                elif eff_status == "in_progress":
+                    updates["progress_percent"] = 35 + ((t.id * 15) % 40)
+
+            if updates:
+                t.write(updates)
+
+        # Seed 15 realistic subtasks (it_task_kind=False so 100 top-level IT task count stays intact).
+        flagship_leads = roles.get("flagship_leads", [])
+        if flagship_leads:
+            subtask_specs = {
+                flagship_leads[0].id: ("site_survey", True),
+                flagship_leads[1].id: ("quotation_followup", False),
+                flagship_leads[2].id: ("approval", False),
+                flagship_leads[3].id: ("site_survey", False),
+                flagship_leads[4].id: ("solution_design", False),
+            }
+            subtask_details = {
+                "site_survey": [
+                    "Đo kiểm cường độ sóng Wi-Fi tại từng tầng",
+                    "Chụp ảnh tủ rack & vị trí đi dây hiện trạng",
+                    "Lập biên bản khảo sát gửi bộ phận thiết kế",
+                ],
+                "quotation_followup": [
+                    "Xác nhận bộ phận mua hàng đã nhận báo giá",
+                    "Thống nhất điều khoản bảo hành thiết bị",
+                    "Chốt lịch phản hồi phê duyệt ngân sách",
+                ],
+                "approval": [
+                    "Kiểm tra định mức phần cứng & thời gian giao hàng",
+                    "Rà soát cam kết SLA xử lý sự cố 24/7",
+                    "Phê duyệt phương án kỹ thuật chính thức",
+                ],
+                "solution_design": [
+                    "Xây dựng danh mục bảo trì 50 máy trạm",
+                    "Thiết lập quy trình tiếp nhận sự cố SLA 8h",
+                    "Hoàn thiện tài liệu đề xuất gửi trưởng phòng",
+                ],
+            }
+            for lead_rec in flagship_leads[:5]:
+                if lead_rec.id not in subtask_specs:
+                    continue
+                target_kind, all_done = subtask_specs[lead_rec.id]
+                parent = Task.search(
+                    [("crm_lead_id", "=", lead_rec.id), ("it_task_kind", "=", target_kind), ("parent_id", "=", False)],
+                    limit=1,
+                )
+                if not parent:
+                    continue
+                existing_sub_names = set(parent.child_ids.mapped("name"))
+                sub_titles = subtask_details.get(target_kind, [])
+                missing_subs = []
+                for pos, sub_title in enumerate(sub_titles, 1):
+                    if sub_title in existing_sub_names:
+                        continue
+                    is_sub_done = all_done or (not all_done and parent.it_status == "waiting_approval") or (parent.it_status == "in_progress" and pos <= 2)
+                    owner = parent.responsible_user_id or parent.user_ids[:1] or presales
+                    missing_subs.append(
+                        {
+                            "name": sub_title,
+                            "parent_id": parent.id,
+                            "project_id": parent.project_id.id,
+                            "partner_id": parent.partner_id.id,
+                            "date_deadline": parent.date_deadline,
+                            "planned_date_start": parent.planned_date_start,
+                            "sequence": pos * 10,
+                            "it_status": "done" if is_sub_done else "in_progress",
+                            "state": "1_done" if is_sub_done else "01_in_progress",
+                            "progress_percent": 100 if is_sub_done else 40,
+                            "responsible_user_id": owner.id,
+                            "user_ids": [(6, 0, owner.ids)],
+                        }
+                    )
+                if missing_subs:
+                    Task.create(missing_subs)
+
+    @api.model
+    def _seed_demo_customer_management_data(self, roles, today, now):
+        """Idempotently enrich 100 IT customers, purchases, care logs, meetings & tickets."""
+        fast_ctx = {
+            "skip_operation_log": True,
+            "tracking_disable": True,
+            "mail_create_nolog": True,
+            "mail_notrack": True,
+        }
+        sales_list = roles["sales"]
+        presales_list = roles["presales"]
+        manager = roles["manager"]
+        all_staff = sales_list + presales_list
+
+        it_leads = self.with_context(**fast_ctx).search(
+            [("type", "=", "opportunity"), ("solution_type", "!=", False)],
+            order="id asc",
+        )
+        Partner = self.env["res.partner"].with_context(**fast_ctx)
+        partners_seen = []
+        seen_ids = set()
+        lead_by_partner_id = {}
+        for l_rec in it_leads:
+            p = l_rec.partner_id
+            if not p:
+                continue
+            if p.id not in seen_ids:
+                seen_ids.add(p.id)
+                partners_seen.append(p)
+                lead_by_partner_id[p.id] = l_rec
+
+        industries_cycle = [
+            "healthcare", "manufacturing", "logistics", "hospitality",
+            "retail", "education", "tech", "other",
+        ]
+        for idx, p in enumerate(partners_seen, 1):
+            l_rec = lead_by_partner_id[p.id]
+            pname = p.name or ""
+            if any(k in pname for k in ("Phòng khám", "Bệnh viện")):
+                ind = "healthcare"
+            elif "Nhà máy" in pname or "Thực phẩm" in pname:
+                ind = "manufacturing"
+            elif "Vận tải" in pname or "Logistics" in pname:
+                ind = "logistics"
+            elif "Khách sạn" in pname:
+                ind = "hospitality"
+            elif "Cửa hàng" in pname:
+                ind = "retail"
+            elif "Đại học" in pname:
+                ind = "education"
+            elif any(k in pname for k in ("Văn phòng", "Công nghệ", "Sao Xanh")):
+                ind = "tech"
+            else:
+                ind = industries_cycle[idx % len(industries_cycle)]
+
+            if any(k in pname for k in ("Tập đoàn", "Bệnh viện", "Hệ thống")):
+                c_size = "enterprise"
+            elif any(k in pname for k in ("Cổ phần", "Nhà máy", "Trung tâm", "Đại học")):
+                c_size = "medium"
+            else:
+                c_size = "small"
+
+            owner_uid = (l_rec.user_id or sales_list[idx % len(sales_list)]).id
+            if l_rec.consulting_state == "won":
+                # Mix recent new buyers (<= 25d) and returning long-term buyers (75-220d)
+                days_since = 18 if idx % 4 == 0 else (75 + (idx * 7) % 145)
+                since_dt = today - timedelta(days=days_since)
+            else:
+                since_dt = today - timedelta(days=15 + (idx % 45))
+
+            cycle_days = 14 if idx <= 6 or c_size == "enterprise" else 30
+            next_care = (
+                today - timedelta(days=5)
+                if idx in (2, 3, 4, 5, 8, 11, 12, 16)
+                else today + timedelta(days=2 + (idx % 20))
+            )
+            p_vals = {
+                "is_it_customer": True,
+                "customer_code": "KH-%03d" % idx,
+                "customer_industry": p.customer_industry or ind,
+                "company_size": p.company_size or c_size,
+                "account_manager_id": p.account_manager_id.id or owner_uid,
+                "customer_since": p.customer_since or since_dt,
+                "care_cycle_days": p.care_cycle_days or cycle_days,
+                "next_care_date": next_care if idx in (2, 3, 5, 11) else (p.next_care_date or next_care),
+            }
+            if idx == 1 and not p.is_vip_manual:
+                p_vals["is_vip_manual"] = True
+            p.write(p_vals)
+
+        # Idempotent purchases: 1 per won lead + 8 repeat/upgrade contracts on flagship/returning VIPs
+        Purchase = self.env["it.customer.purchase"].with_context(**fast_ctx)
+        vnd = self.env.ref("base.VND", raise_if_not_found=False) or self.env.company.currency_id
+        won_leads = it_leads.filtered(lambda l: l.consulting_state == "won" and l.partner_id)
+        existing_purchases_by_name = {
+            rec.name: rec
+            for rec in Purchase.search([("name", "like", "HD-DEMO-%")])
+        }
+        existing_lead_purchases = set(
+            Purchase.search([("lead_id", "in", won_leads.ids), ("state", "!=", "cancelled")])
+            .mapped("lead_id")
+            .ids
+        )
+        repeat_targets = won_leads[:8]
+        repeat_partner_ids = set(repeat_targets.mapped("partner_id").ids)
+        new_buyer_lead_ids = {
+            w.id
+            for w in won_leads[8:]
+            if w.partner_id.id not in repeat_partner_ids
+        }
+        new_buyer_lead_ids = set(list(new_buyer_lead_ids)[:4])
+
+        missing_purchases = []
+        new_buyer_partners_dates = {}
+        new_rank = 0
+        for pos, w_lead in enumerate(won_leads, 1):
+            is_new_showcase = w_lead.id in new_buyer_lead_ids
+            if is_new_showcase:
+                new_rank += 1
+                p_date = today - timedelta(days=new_rank * 4)
+                new_buyer_partners_dates[w_lead.partner_id.id] = p_date
+            else:
+                p_date = (
+                    fields.Datetime.context_timestamp(w_lead, w_lead.date_closed).date()
+                    if w_lead.date_closed
+                    else today - timedelta(days=12 + (pos * 3) % 60)
+                )
+            p_code = "HD-DEMO-%03d" % pos
+            if w_lead.id in existing_lead_purchases or p_code in existing_purchases_by_name:
+                if is_new_showcase and p_code in existing_purchases_by_name:
+                    ex_p = existing_purchases_by_name[p_code]
+                    if ex_p.purchase_date and (today - ex_p.purchase_date).days > 30:
+                        ex_p.write({"purchase_date": p_date})
+                continue
+            missing_purchases.append(
+                {
+                    "name": p_code,
+                    "partner_id": w_lead.partner_id.id,
+                    "lead_id": w_lead.id,
+                    "purchase_date": p_date,
+                    "solution_type": w_lead.solution_type or "network",
+                    "summary": w_lead.name,
+                    "amount": w_lead.expected_revenue or 160000000.0,
+                    "currency_id": vnd.id,
+                    "salesperson_id": (w_lead.user_id or sales_list[0]).id,
+                    "state": "delivered" if pos % 3 != 0 else "confirmed",
+                    "warranty_end_date": p_date + timedelta(days=365),
+                    "notes": "Hợp đồng giải pháp CNTT đã ký kết từ phễu tư vấn.",
+                }
+            )
+        for pos, r_lead in enumerate(repeat_targets, 1):
+            r_code = "HD-DEMO-R%02d" % pos
+            if r_code in existing_purchases_by_name:
+                continue
+            r_date = today - timedelta(days=5 + pos * 4)
+            missing_purchases.append(
+                {
+                    "name": r_code,
+                    "partner_id": r_lead.partner_id.id,
+                    "lead_id": False,
+                    "purchase_date": r_date,
+                    "solution_type": "maintenance" if pos % 2 == 0 else "server",
+                    "summary": "Hợp đồng mở rộng & bảo trì SLA bổ sung - %s" % r_lead.partner_id.name,
+                    "amount": 175000000.0 + (pos * 25000000.0),
+                    "currency_id": vnd.id,
+                    "salesperson_id": (r_lead.user_id or sales_list[0]).id,
+                    "state": "confirmed",
+                    "warranty_end_date": r_date + timedelta(days=365),
+                    "notes": "Khách hàng quay lại ký bổ sung gói mở rộng / SLA.",
+                }
+            )
+        if missing_purchases:
+            Purchase.create(missing_purchases)
+        for pid, recent_date in new_buyer_partners_dates.items():
+            Partner.browse(pid).write({"customer_since": recent_date})
+
+        # Idempotent customer care logs (calls, callbacks, periodic care, emails, meetings)
+        Care = self.env["it.customer.care"].with_context(**fast_ctx)
+        existing_care_names = set(
+            Care.search([("name", "like", "CS-DEMO-%")]).mapped("name")
+        )
+        CareEvent = self.env["calendar.event"].with_context(**fast_ctx)
+        flagship_partners = [l.partner_id for l in roles.get("flagship_leads", []) if l.partner_id]
+        care_pool = flagship_partners + [p for p in partners_seen[:24] if p not in flagship_partners]
+        care_types_seq = [
+            ("call", "done", -2, "connected", "positive", False, 0),
+            ("callback", "planned", 1, "callback_requested", "neutral", False, 0),
+            ("periodic_care", "planned", 3, False, "positive", True, 30),
+            ("email", "done", -4, False, "positive", False, 0),
+            ("meeting", "planned", 2, False, "positive", False, 0),
+            ("call", "done", -110, "connected", "negative", False, 0),
+            ("callback", "planned", -2, "no_answer", "negative", False, 0),
+        ]
+        missing_cares = []
+        for idx in range(1, 29):
+            c_code = "CS-DEMO-%03d" % idx
+            if c_code in existing_care_names:
+                continue
+            target_partner = care_pool[(idx - 1) % len(care_pool)]
+            c_type, c_state, day_off, call_res, sentiment, recurring, rec_days = care_types_seq[
+                (idx - 1) % len(care_types_seq)
+            ]
+            # Keep the first flagship VIP customer untouched negatively so showcase looks clean
+            if target_partner == flagship_partners[0] and sentiment == "negative":
+                sentiment = "positive"
+                day_off = -3
+            sched_dt = now + timedelta(days=day_off)
+            owner = target_partner.account_manager_id or all_staff[idx % len(all_staff)]
+            linked_lead = lead_by_partner_id.get(target_partner.id)
+            subj_map = {
+                "call": "Gọi thăm hỏi vận hành hệ thống - %s",
+                "callback": "Nhắc gọi lại trao đổi ngân sách & báo giá - %s",
+                "periodic_care": "Chăm sóc định kỳ khách hàng - %s",
+                "email": "Gửi email báo cáo & ưu đãi bảo trì SLA - %s",
+                "meeting": "Hẹn gặp khảo sát & rà soát hạ tầng - %s",
+            }
+            subj = subj_map[c_type] % target_partner.name
+            cal_event_id = False
+            if c_type == "meeting":
+                existing_ev = CareEvent.search([("name", "=", subj)], limit=1)
+                if not existing_ev:
+                    existing_ev = CareEvent.create(
+                        {
+                            "name": subj,
+                            "start": sched_dt,
+                            "stop": sched_dt + timedelta(hours=1),
+                            "partner_ids": [(6, 0, [target_partner.id, owner.partner_id.id])],
+                            "user_id": owner.id,
+                            "opportunity_id": linked_lead.id if linked_lead else False,
+                            "description": "Cuộc hẹn chăm sóc và rà soát giải pháp CNTT.",
+                        }
+                    )
+                cal_event_id = existing_ev.id
+            missing_cares.append(
+                {
+                    "name": c_code,
+                    "subject": subj,
+                    "partner_id": target_partner.id,
+                    "lead_id": linked_lead.id if linked_lead else False,
+                    "owner_id": owner.id,
+                    "care_type": c_type,
+                    "direction": "inbound" if idx % 5 == 0 else "outbound",
+                    "scheduled_at": sched_dt,
+                    "completed_at": sched_dt if c_state == "done" else False,
+                    "duration_minutes": 30 if c_type == "meeting" else 15,
+                    "call_result": call_res,
+                    "callback_at": sched_dt if c_type == "callback" else False,
+                    "is_recurring": recurring,
+                    "recurrence_days": rec_days or 30,
+                    "email_to": target_partner.email or "lienhe@khachhang.vn",
+                    "email_subject": subj if c_type == "email" else False,
+                    "email_body": "<p>Kính gửi Quý khách hàng, đội ngũ kỹ thuật xin gửi báo cáo vận hành định kỳ và ưu đãi gia hạn SLA.</p>"
+                    if c_type == "email"
+                    else False,
+                    "email_sent_at": sched_dt if (c_type == "email" and c_state == "done") else False,
+                    "calendar_event_id": cal_event_id,
+                    "summary": "Ghi nhận trao đổi chi tiết cùng đầu mối phụ trách tại %s." % target_partner.name,
+                    "customer_sentiment": sentiment,
+                    "state": c_state,
+                }
+            )
+        if missing_cares:
+            Care.create(missing_cares)
+
+        # Idempotent complaints & feedback tickets (KN-DEMO-001..012)
+        Ticket = self.env["it.customer.ticket"].with_context(**fast_ctx)
+        existing_ticket_names = set(
+            Ticket.search([("name", "like", "KN-DEMO-%")]).mapped("name")
+        )
+        ticket_specs = [
+            ("KN-DEMO-001", "Cần tối ưu lại roaming Wi-Fi tầng 3 giờ cao điểm", "technical_issue", "high", "in_progress", -1, False, "2"),
+            ("KN-DEMO-002", "Phản ánh chậm phản hồi hỗ trợ từ xa cuối tuần", "complaint", "critical", "new", -4, False, "1"),
+            ("KN-DEMO-003", "Đề nghị bổ sung chi tiết thiết bị dự phòng trong báo giá", "billing", "medium", "waiting_customer", 12, False, "3"),
+            ("KN-DEMO-004", "Chậm tiến độ gửi biên bản nghiệm thu đợt 1", "complaint", "high", "new", -6, False, "2"),
+            ("KN-DEMO-005", "Cấu hình cảnh báo dung lượng NAS đạt ngưỡng 80%", "technical_issue", "medium", "in_progress", 24, False, "4"),
+            ("KN-DEMO-006", "Góp ý quy trình đào tạo bàn giao quản trị hệ thống", "feedback", "low", "resolved", -24, "Đã gửi tài liệu hướng dẫn và video chi tiết.", "5"),
+            ("KN-DEMO-007", "Khen ngợi đội kỹ sư xử lý sự cố switch lõi trong 30 phút", "praise", "low", "closed", -48, "Ghi nhận đánh giá xuất sắc chuyển phòng Nhân sự.", "5"),
+            ("KN-DEMO-008", "Yêu cầu kiểm tra nhiễu tín hiệu camera khu kho lạnh", "technical_issue", "high", "resolved", -12, "Đã thay nguồn PoE công nghiệp và cân chỉnh góc quay.", "4"),
+            ("KN-DEMO-009", "Thắc mắc chênh lệch đơn giá vật tư cáp quang ngoài giờ", "billing", "medium", "closed", -72, "Đã giải trình khối lượng thực tế và điều chỉnh phụ lục.", "4"),
+            ("KN-DEMO-010", "Kết nối VPN chi nhánh thỉnh thoảng bị ngắt quãng", "technical_issue", "critical", "in_progress", -2, False, "1"),
+            ("KN-DEMO-011", "Mong muốn nâng cấp lịch kiểm tra bảo trì từ quý lên tháng", "feedback", "low", "waiting_customer", 36, False, "4"),
+            ("KN-DEMO-012", "Hệ thống Wi-Fi ổn định sau nâng cấp controller", "praise", "low", "closed", -96, "Khách hàng hài lòng và giới thiệu thêm đối tác.", "5"),
+        ]
+        ticket_partners = partners_seen[1:13] if len(partners_seen) >= 13 else partners_seen
+        missing_tickets = []
+        for idx, (t_code, t_title, t_type, sev, t_state, sla_off_h, res_note, csat) in enumerate(
+            ticket_specs
+        ):
+            if t_code in existing_ticket_names:
+                continue
+            p = ticket_partners[idx % len(ticket_partners)]
+            linked_lead = lead_by_partner_id.get(p.id)
+            owner = p.account_manager_id or manager
+            missing_tickets.append(
+                {
+                    "name": t_code,
+                    "title": t_title,
+                    "partner_id": p.id,
+                    "lead_id": linked_lead.id if linked_lead else False,
+                    "ticket_type": t_type,
+                    "severity": sev,
+                    "priority": "3" if sev == "critical" else ("2" if sev == "high" else "1"),
+                    "channel": "phone" if idx % 2 == 0 else "email",
+                    "owner_id": owner.id,
+                    "sla_deadline": now + timedelta(hours=sla_off_h),
+                    "description": "Khách hàng %s phản hồi: %s." % (p.name, t_title),
+                    "resolution_note": res_note,
+                    "resolved_at": now - timedelta(hours=6)
+                    if t_state in ("resolved", "closed")
+                    else False,
+                    "csat_score": csat,
+                    "state": t_state,
+                }
+            )
+        if missing_tickets:
+            Ticket.create(missing_tickets)
+
+        if partners_seen:
+            self.env["res.partner"].browse([p.id for p in partners_seen])._compute_customer_360_metrics()
         return True
 
     @api.model
@@ -2496,6 +3194,7 @@ class CrmLead(models.Model):
                 _("Bàn giao hồ sơ cho kỹ thuật - %s") % lead.name,
                 fields.Date.context_today(lead) + timedelta(days=1),
             )
+            lead._ensure_won_purchase_record()
         return True
 
     @api.model

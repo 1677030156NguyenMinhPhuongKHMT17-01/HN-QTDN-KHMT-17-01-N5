@@ -25,6 +25,7 @@
                 <button type="object" name="action_view_consultations" class="oe_stat_button" icon="fa-comments">
                     <field name="consultation_count" widget="statinfo" string="Lần tư vấn"/>
                 </button>
+                <button type="object" name="action_open_partner_360" class="oe_stat_button" icon="fa-address-card" string="Hồ sơ 360°" invisible="not partner_id"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Tư vấn giải pháp IT" name="it_solution">
@@ -133,6 +134,7 @@
                 <field name="lead_score"/>
                 <field name="lead_grade"/>
                 <field name="consulting_state"/>
+                <field name="partner_customer_tier"/>
             </xpath>
             <xpath expr="//div[hasclass('o_kanban_card_crm_lead_revenue')]" position="after">
                 <div t-if="record.lead_grade.raw_value" class="d-flex flex-wrap align-items-center gap-1 mt-1">
@@ -170,6 +172,7 @@
             </xpath>
             <xpath expr="//t[@t-name='card']/div[field[@name='lead_grade']]" position="replace">
                 <div class="it_opp_signals">
+                    <span t-if="record.partner_customer_tier.raw_value == 'vip'" class="badge text-bg-warning">VIP</span>
                     <span class="it_opp_grade" t-att-data-grade="record.lead_grade.raw_value" t-if="record.lead_grade.raw_value">
                         <field name="lead_grade"/> · <t t-out="Math.round(record.lead_score.raw_value || 0)"/> điểm
                     </span>

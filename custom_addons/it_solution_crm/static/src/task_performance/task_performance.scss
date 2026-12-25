@@ -1,0 +1,173 @@
+.o_it_perf_view {
+    background-color: #f8fafc;
+    color: #0f172a;
+}
+
+.o_it_perf_filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: #ffffff;
+}
+
+.o_it_perf_group_select {
+    width: 240px;
+}
+
+.o_it_perf_kpi_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.o_it_perf_kpi_card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    background-color: #ffffff;
+
+    &.is-success .o_it_perf_kpi_val {
+        color: #15803d;
+    }
+
+    &.is-danger .o_it_perf_kpi_val {
+        color: #b91c1c;
+    }
+
+    &.is-accent .o_it_perf_kpi_val {
+        color: #0369a1;
+    }
+}
+
+.o_it_perf_kpi_lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.o_it_perf_kpi_val {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.o_it_perf_kpi_sub {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.o_it_perf_panel {
+    padding: 18px 20px;
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
+    background-color: #ffffff;
+}
+
+.o_it_perf_panel_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+
+    h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+}
+
+.o_it_perf_table {
+    font-variant-numeric: tabular-nums;
+
+    th {
+        font-size: 12px;
+        font-weight: 700;
+        color: #334155;
+        background-color: #f8fafc;
+    }
+}
+
+.o_it_perf_row {
+    cursor: pointer;
+}
+
+.o_it_perf_bar_track {
+    height: 8px;
+    width: 100%;
+    border-radius: 999px;
+    background-color: #e2e8f0;
+    overflow: hidden;
+}
+
+.o_it_perf_bar_fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: #16a34a;
+
+    &.is-cyan {
+        background-color: #0284c7;
+    }
+}
+
+.o_it_tier_badge {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+
+    &.is-excellent {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    &.is-good {
+        background-color: #e0f2fe;
+        color: #0369a1;
+    }
+
+    &.is-improve {
+        background-color: #fee2e2;
+        color: #991b1b;
+    }
+
+    &.is-neutral {
+        background-color: #f1f5f9;
+        color: #475569;
+    }
+}
+
+.o_it_perf_group_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+}
+
+.o_it_perf_group_card {
+    text-align: left;
+    padding: 14px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background-color: #f8fafc;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+
+    &:hover {
+        border-color: #0369a1;
+        background-color: #f0f9ff;
+    }
+}

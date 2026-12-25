@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_customer_ticket_search" model="ir.ui.view">
+        <field name="name">it.customer.ticket.search</field>
+        <field name="model">it.customer.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm khiếu nại &amp; phản hồi">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="partner_id"/>
+                <field name="owner_id"/>
+                <filter name="open_tickets" string="Đang xử lý / Chưa đóng" domain="[('state', 'in', ('new', 'in_progress', 'waiting_customer'))]"/>
+                <filter name="high_severity" string="Mức độ Cao / Khẩn cấp" domain="[('severity', 'in', ('high', 'critical'))]"/>
+                <filter name="complaints" string="Khiếu nại dịch vụ" domain="[('ticket_type', '=', 'complaint')]"/>
+                <group>
+                    <filter name="group_state" string="Theo trạng thái" context="{'group_by': 'state'}"/>
+                    <filter name="group_severity" string="Theo mức độ" context="{'group_by': 'severity'}"/>
+                    <filter name="group_type" string="Theo phân loại" context="{'group_by': 'ticket_type'}"/>
+                    <filter name="group_partner" string="Theo khách hàng" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_it_customer_ticket_kanban" model="ir.ui.view">
+        <field name="name">it.customer.ticket.kanban</field>
+        <field name="model">it.customer.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" default_order="priority desc, id desc" quick_create="false">
+                <field name="severity"/>
+                <field name="ticket_type"/>
+                <field name="is_sla_overdue"/>
+                <field name="sla_deadline"/>
+                <field name="priority"/>
+                <field name="csat_score"/>
+                <field name="owner_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <field name="ticket_type" widget="badge"/>
+                            <div class="d-flex gap-1">
+                                <span t-if="record.is_sla_overdue.raw_value" class="badge text-bg-danger">Quá hạn SLA</span>
+                                <field name="severity" widget="badge" decoration-danger="severity in ('high', 'critical')" decoration-warning="severity == 'medium'" decoration-info="severity == 'low'"/>
+                            </div>
+                        </div>
+                        <h4 class="mb-1 fw-bold"><field name="title"/></h4>
+                        <div class="small text-muted mb-2"><field name="partner_id"/></div>
+                        <div class="small text-muted mb-2" t-if="record.sla_deadline.raw_value">
+                            <i class="oi me-1" data-icon="schedule" role="img" aria-hidden="true"/>
+                            Hạn SLA: <field name="sla_deadline"/>
+                        </div>
+                        <footer class="pt-2 border-top d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="priority" widget="priority"/>
+                                <field name="name" class="small text-muted"/>
+                            </div>
+                            <field name="owner_id" widget="many2one_avatar_user"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_it_customer_ticket_list" model="ir.ui.view">
+        <field name="name">it.customer.ticket.list</field>
+        <field name="model">it.customer.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Khiếu nại và phản hồi khách hàng" default_order="priority desc, id desc">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="title"/>
+                <field name="ticket_type" widget="badge"/>
+                <field name="severity" widget="badge" decoration-danger="severity in ('high', 'critical')" decoration-warning="severity == 'medium'"/>
+                <field name="channel" optional="show"/>
+                <field name="sla_deadline" decoration-danger="is_sla_overdue"/>
+                <field name="is_sla_overdue" column_invisible="True"/>
+                <field name="csat_score" optional="show"/>
+                <field name="owner_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state in ('resolved', 'closed')" decoration-danger="state == 'new'" decoration-warning="state in ('in_progress', 'waiting_customer')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_customer_ticket_form" model="ir.ui.view">
+        <field name="name">it.customer.ticket.form</field>
+        <field name="model">it.customer.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Phiếu khiếu nại &amp; phản hồi">
+                <header>
+                    <button name="action_start_processing" type="object" string="Tiếp nhận xử lý" class="oe_highlight" invisible="state != 'new'"/>
+                    <button name="action_wait_customer" type="object" string="Chờ khách xác nhận" class="btn-secondary" invisible="state != 'in_progress'"/>
+                    <button name="action_resolve" type="object" string="Xác nhận đã giải quyết" class="oe_highlight" invisible="state in ('resolved', 'closed')"/>
+                    <button name="action_close" type="object" string="Đóng phiếu" class="btn-secondary" invisible="state != 'resolved'"/>
+                    <button name="action_reopen" type="object" string="Mở lại" class="btn-secondary" invisible="state not in ('resolved', 'closed')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,in_progress,waiting_customer,resolved,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin phản hồi">
+                            <field name="title"/>
+                            <field name="partner_id"/>
+                            <field name="lead_id"/>
+                            <field name="purchase_id"/>
+                            <field name="ticket_type"/>
+                            <field name="severity"/>
+                            <field name="priority" widget="priority"/>
+                        </group>
+                        <group string="Xử lý &amp; SLA">
+                            <field name="channel"/>
+                            <field name="owner_id"/>
+                            <field name="sla_deadline"/>
+                            <field name="is_sla_overdue" readonly="1"/>
+                            <field name="resolved_at" invisible="not resolved_at"/>
+                            <field name="csat_score"/>
+                        </group>
+                    </group>
+                    <group string="Nội dung khiếu nại &amp; Khắc phục">
+                        <field name="description"/>
+                        <field name="root_cause"/>
+                        <field name="resolution_note"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_it_customer_ticket_graph" model="ir.ui.view">
+        <field name="name">it.customer.ticket.graph</field>
+        <field name="model">it.customer.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Phân tích khiếu nại theo mức độ" type="bar">
+                <field name="severity" type="row"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_it_customer_ticket" model="ir.actions.act_window">
+        <field name="name">Khiếu nại &amp; Phản hồi</field>
+        <field name="res_model">it.customer.ticket</field>
+        <field name="view_mode">kanban,list,form,graph</field>
+        <field name="search_view_id" ref="view_it_customer_ticket_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có phiếu khiếu nại hoặc phản hồi nào</p>
+            <p>Tiếp nhận, theo dõi hạn xử lý SLA và đánh giá CSAT phản hồi của khách hàng tại đây.</p>
+        </field>
+    </record>
+</odoo>

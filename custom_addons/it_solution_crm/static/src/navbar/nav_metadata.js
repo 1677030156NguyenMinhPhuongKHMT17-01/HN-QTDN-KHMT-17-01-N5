@@ -47,7 +47,12 @@ export const SECTION_META = {
     "it_solution_crm.menu_qlkh_business": {
         icon: "business",
         tone: "ocean",
-        desc: "Điều phối cơ hội, phiên tư vấn & phân bổ tải",
+        desc: "Hồ sơ 360°, quy trình bán hàng & phân bổ tải",
+    },
+    "it_solution_crm.menu_qlkh_care_group": {
+        icon: "support_agent",
+        tone: "cyan",
+        desc: "Cuộc gọi, lịch chăm sóc định kỳ, email & khiếu nại",
     },
     "it_solution_crm.menu_qlkh_ai_group": {
         icon: "wand_stars",
@@ -114,11 +119,47 @@ export const MENU_ITEM_META = {
         badge: "",
         desc: "Bảng điều khiển chỉ số & cân bằng tải QLKH",
     },
+    "it_solution_crm.menu_qlkh_customers": {
+        icon: "badge",
+        tone: "emerald",
+        badge: "360°",
+        desc: "Thông tin chi tiết, mua hàng, chăm sóc, lịch hẹn & công việc",
+    },
     "it_solution_crm.menu_qlkh_pipeline": {
         icon: "view_column",
         tone: "ocean",
+        badge: "6 bước",
+        desc: "Bảng Kanban kéo thả cơ hội qua 6 giai đoạn bán hàng",
+    },
+    "it_solution_crm.menu_qlkh_purchases": {
+        icon: "receipt_long",
+        tone: "emerald",
         badge: "",
-        desc: "Bảng thẻ tiến độ & danh sách toàn bộ cơ hội giải pháp CNTT",
+        desc: "Theo dõi hợp đồng đã ký, giá trị & thời hạn bảo hành",
+    },
+    "it_solution_crm.menu_qlkh_care_activities": {
+        icon: "phone_in_talk",
+        tone: "cyan",
+        badge: "CSKH",
+        desc: "Ghi nhận cuộc gọi, gửi email & lịch sử chăm sóc khách hàng",
+    },
+    "it_solution_crm.menu_qlkh_care_calendar": {
+        icon: "calendar_today",
+        tone: "ocean",
+        badge: "Hẹn",
+        desc: "Lịch nhắc gọi lại và lịch chăm sóc khách hàng định kỳ",
+    },
+    "it_solution_crm.menu_qlkh_tickets": {
+        icon: "warning",
+        tone: "rose",
+        badge: "SLA",
+        desc: "Tiếp nhận, xử lý khiếu nại và đánh giá CSAT khách hàng",
+    },
+    "it_solution_crm.menu_it_customer_analytics": {
+        icon: "leaderboard",
+        tone: "violet",
+        badge: "VIP",
+        desc: "Phân loại VIP, mới/cũ, tỷ lệ chuyển đổi, dự báo & rời bỏ",
     },
     "it_solution_crm.menu_qlkh_consultations": {
         icon: "forum",
@@ -191,6 +232,30 @@ export const MENU_ITEM_META = {
         tone: "rose",
         badge: "SLA",
         desc: "Toàn bộ đầu việc kỹ thuật, tiến độ & cảnh báo trễ hạn",
+    },
+    "it_solution_crm.menu_qlcv_task_groups": {
+        icon: "group",
+        tone: "cyan",
+        badge: "Nhóm",
+        desc: "Quản lý nhóm chuyên môn, trưởng nhóm & năng suất thực hiện",
+    },
+    "it_solution_crm.menu_qlcv_calendar": {
+        icon: "calendar_today",
+        tone: "ocean",
+        badge: "Lịch",
+        desc: "Theo dõi công việc theo ngày, tuần, tháng và hạn hoàn thành",
+    },
+    "it_solution_crm.menu_qlcv_gantt": {
+        icon: "view_timeline",
+        tone: "violet",
+        badge: "Gantt",
+        desc: "Biểu đồ tiến độ thời gian, mốc hiện tại & cảnh báo hạn",
+    },
+    "it_solution_crm.menu_qlcv_performance": {
+        icon: "leaderboard",
+        tone: "emerald",
+        badge: "KPI",
+        desc: "Thống kê công việc giao, hoàn thành, quá hạn & tỷ lệ theo nhân viên",
     },
     "it_solution_crm.menu_it_solution_task_report": {
         icon: "bar_chart",

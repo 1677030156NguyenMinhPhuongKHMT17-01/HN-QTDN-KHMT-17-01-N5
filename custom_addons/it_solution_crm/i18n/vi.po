@@ -279,3 +279,89 @@ msgstr "Lịch"
 #: code:addons/it_solution_crm/static/src/navbar/it_solution_navbar.xml:0
 msgid "Activity"
 msgstr "Hoạt động"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_task_group
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_task_groups
+msgid "Nhóm công việc"
+msgstr "Nhóm công việc"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_solution_task_calendar
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_calendar
+msgid "Lịch công việc"
+msgstr "Lịch công việc"
+
+#. module: it_solution_crm
+#: model:ir.actions.client,name:it_solution_crm.action_it_solution_task_gantt
+msgid "Biểu đồ Gantt công việc"
+msgstr "Biểu đồ Gantt công việc"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_gantt
+msgid "Biểu đồ Gantt"
+msgstr "Biểu đồ Gantt"
+
+#. module: it_solution_crm
+#: model:ir.actions.client,name:it_solution_crm.action_it_solution_task_performance
+msgid "Đánh giá hiệu suất công việc"
+msgstr "Đánh giá hiệu suất công việc"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlcv_performance
+msgid "Hiệu suất nhân viên"
+msgstr "Hiệu suất nhân viên"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_customer_360
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_customers
+msgid "Hồ sơ khách hàng 360°"
+msgstr "Hồ sơ khách hàng 360°"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_pipeline
+msgid "Quy trình bán hàng"
+msgstr "Quy trình bán hàng"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_customer_purchase
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_purchases
+msgid "Lịch sử mua hàng"
+msgstr "Lịch sử mua hàng"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_care_group
+msgid "Chăm sóc khách hàng"
+msgstr "Chăm sóc khách hàng"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_customer_care
+msgid "Hoạt động chăm sóc khách hàng"
+msgstr "Hoạt động chăm sóc khách hàng"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_care_activities
+msgid "Hoạt động chăm sóc"
+msgstr "Hoạt động chăm sóc"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_customer_care_calendar
+msgid "Lịch chăm sóc & Gọi lại"
+msgstr "Lịch chăm sóc & Gọi lại"
+
+#. module: it_solution_crm
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_care_calendar
+msgid "Lịch gọi lại & Định kỳ"
+msgstr "Lịch gọi lại & Định kỳ"
+
+#. module: it_solution_crm
+#: model:ir.actions.act_window,name:it_solution_crm.action_it_customer_ticket
+#: model:ir.ui.menu,name:it_solution_crm.menu_qlkh_tickets
+msgid "Khiếu nại & Phản hồi"
+msgstr "Khiếu nại & Phản hồi"
+
+#. module: it_solution_crm
+#: model:ir.actions.client,name:it_solution_crm.action_it_customer_analytics
+#: model:ir.ui.menu,name:it_solution_crm.menu_it_customer_analytics
+msgid "Phân tích khách hàng"
+msgstr "Phân tích khách hàng"

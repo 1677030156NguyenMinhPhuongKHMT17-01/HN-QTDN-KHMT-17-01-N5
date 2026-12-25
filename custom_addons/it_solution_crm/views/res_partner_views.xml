@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_it_customer_search" model="ir.ui.view">
+        <field name="name">res.partner.search.it.customer</field>
+        <field name="model">res.partner</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <search string="Tìm kiếm hồ sơ khách hàng 360°">
+                <field name="name"/>
+                <field name="customer_code"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="account_manager_id"/>
+                <filter name="vip_customers" string="Khách hàng VIP" domain="[('customer_tier', '=', 'vip')]"/>
+                <filter name="new_customers" string="Khách hàng mới" domain="[('customer_lifecycle', '=', 'new')]"/>
+                <filter name="returning_customers" string="Khách hàng cũ" domain="[('customer_lifecycle', '=', 'returning')]"/>
+                <separator/>
+                <filter name="high_churn" string="Nguy cơ rời bỏ cao" domain="[('churn_risk_level', '=', 'high')]"/>
+                <filter name="medium_churn" string="Nguy cơ rời bỏ trung bình" domain="[('churn_risk_level', '=', 'medium')]"/>
+                <filter name="open_tickets" string="Có khiếu nại đang mở" domain="[('it_open_ticket_count', '&gt;', 0)]"/>
+                <filter name="care_due" string="Đến hạn chăm sóc" domain="[('next_care_date', '!=', False), ('next_care_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_tier" string="Nhóm theo hạng (VIP)" context="{'group_by': 'customer_tier'}"/>
+                    <filter name="group_lifecycle" string="Nhóm theo mới / cũ" context="{'group_by': 'customer_lifecycle'}"/>
+                    <filter name="group_churn" string="Nhóm theo nguy cơ rời bỏ" context="{'group_by': 'churn_risk_level'}"/>
+                    <filter name="group_industry" string="Nhóm theo lĩnh vực" context="{'group_by': 'customer_industry'}"/>
+                    <filter name="group_manager" string="Nhóm theo phụ trách" context="{'group_by': 'account_manager_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_it_customer_kanban" model="ir.ui.view">
+        <field name="name">res.partner.kanban.it.customer</field>
+        <field name="model">res.partner</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <kanban class="o_it_customer_cards" default_order="it_total_spent desc, id desc">
+                <field name="customer_code"/>
+                <field name="customer_tier"/>
+                <field name="customer_lifecycle"/>
+                <field name="churn_risk_level"/>
+                <field name="churn_risk_score"/>
+                <field name="it_total_spent"/>
+                <field name="it_open_pipeline_revenue"/>
+                <field name="it_purchase_count"/>
+                <field name="it_consultation_count"/>
+                <field name="it_care_count"/>
+                <field name="it_open_ticket_count"/>
+                <field name="it_task_count"/>
+                <field name="it_currency_id"/>
+                <field name="account_manager_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <span class="badge text-bg-light border" t-if="record.customer_code.raw_value">
+                                <field name="customer_code"/>
+                            </span>
+                            <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                <field name="customer_tier"
+                                       widget="badge"
+                                       decoration-warning="customer_tier == 'vip'"
+                                       decoration-success="customer_tier == 'loyal'"
+                                       decoration-info="customer_tier == 'standard'"
+                                       decoration-muted="customer_tier == 'prospect'"/>
+                                <field name="churn_risk_level"
+                                       widget="badge"
+                                       decoration-danger="churn_risk_level == 'high'"
+                                       decoration-warning="churn_risk_level == 'medium'"
+                                       decoration-success="churn_risk_level == 'low'"/>
+                            </div>
+                        </div>
+
+                        <h4 class="mb-1 fw-bold text-break"><field name="name"/></h4>
+                        <div class="small text-muted mb-2 d-flex flex-wrap gap-2">
+                            <span t-if="record.customer_industry.raw_value">
+                                <field name="customer_industry"/>
+                            </span>
+                            <span t-if="record.customer_lifecycle.raw_value">
+                                · <field name="customer_lifecycle"/>
+                            </span>
+                        </div>
+
+                        <div class="small mb-2" t-if="record.phone.raw_value or record.email.raw_value">
+                            <div t-if="record.phone.raw_value">
+                                <i class="oi me-1" data-icon="phone" role="img" aria-hidden="true"/>
+                                <field name="phone"/>
+                            </div>
+                            <div t-if="record.email.raw_value" class="text-truncate">
+                                <i class="oi me-1" data-icon="mail" role="img" aria-hidden="true"/>
+                                <field name="email"/>
+                            </div>
+                        </div>
+
+                        <div class="p-2 rounded bg-light small mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Đã mua:</span>
+                                <strong class="text-success">
+                                    <field name="it_total_spent" widget="monetary" options="{'currency_field': 'it_currency_id'}"/>
+                                </strong>
+                            </div>
+                            <div class="d-flex justify-content-between" t-if="record.it_open_pipeline_revenue.raw_value &gt; 0">
+                                <span class="text-muted">Cơ hội mở:</span>
+                                <strong class="text-primary">
+                                    <field name="it_open_pipeline_revenue" widget="monetary" options="{'currency_field': 'it_currency_id'}"/>
+                                </strong>
+                            </div>
+                        </div>
+
+                        <footer class="pt-2 border-top d-flex justify-content-between align-items-center small text-muted">
+                            <div class="d-flex gap-2">
+                                <span title="Đơn mua">HĐ: <strong t-out="record.it_purchase_count.raw_value"/></span>
+                                <span title="Chăm sóc">CS: <strong t-out="record.it_care_count.raw_value"/></span>
+                                <span t-if="record.it_open_ticket_count.raw_value &gt; 0" class="text-danger fw-bold">
+                                    KN: <t t-out="record.it_open_ticket_count.raw_value"/>
+                                </span>
+                            </div>
+                            <field name="account_manager_id" widget="many2one_avatar_user"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_it_customer_list" model="ir.ui.view">
+        <field name="name">res.partner.list.it.customer</field>
+        <field name="model">res.partner</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <list string="Danh sách khách hàng 360°" default_order="it_total_spent desc, id desc">
+                <field name="customer_code" optional="show"/>
+                <field name="name" string="Tên khách hàng"/>
+                <field name="customer_industry" optional="show"/>
+                <field name="customer_tier"
+                       widget="badge"
+                       decoration-warning="customer_tier == 'vip'"
+                       decoration-success="customer_tier == 'loyal'"
+                       decoration-info="customer_tier == 'standard'"
+                       decoration-muted="customer_tier == 'prospect'"/>
+                <field name="customer_lifecycle"
+                       widget="badge"
+                       decoration-info="customer_lifecycle == 'new'"
+                       decoration-success="customer_lifecycle == 'returning'"/>
+                <field name="churn_risk_level"
+                       widget="badge"
+                       decoration-danger="churn_risk_level == 'high'"
+                       decoration-warning="churn_risk_level == 'medium'"
+                       decoration-success="churn_risk_level == 'low'"/>
+                <field name="it_purchase_count" string="Số HĐ"/>
+                <field name="it_total_spent" widget="monetary" sum="Tổng doanh thu đã mua"/>
+                <field name="it_open_pipeline_revenue" widget="monetary" optional="show"/>
+                <field name="it_open_ticket_count" string="Khiếu nại mở" decoration-danger="it_open_ticket_count &gt; 0"/>
+                <field name="last_interaction_at" widget="date" optional="show"/>
+                <field name="next_care_date" optional="show"/>
+                <field name="account_manager_id" widget="many2one_avatar_user"/>
+                <field name="it_currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_it_customer_360_form" model="ir.ui.view">
+        <field name="name">res.partner.form.it.customer.360</field>
+        <field name="model">res.partner</field>
+        <field name="priority">60</field>
+        <field name="arch" type="xml">
+            <form string="Hồ sơ khách hàng 360°">
+                <header>
+                    <button name="action_log_customer_call" type="object" string="Ghi nhận cuộc gọi" class="oe_highlight" icon="fa-phone"/>
+                    <button name="action_schedule_periodic_care" type="object" string="Lên lịch chăm sóc" class="btn-secondary" icon="fa-calendar-check-o"/>
+                    <button name="action_send_care_email" type="object" string="Gửi email chăm sóc" class="btn-secondary" icon="fa-envelope"/>
+                    <button name="action_schedule_customer_meeting" type="object" string="Lịch hẹn" class="btn-secondary" icon="fa-clock-o"/>
+                    <button name="action_create_customer_ticket" type="object" string="Tiếp nhận khiếu nại" class="btn-secondary" icon="fa-life-ring"/>
+                    <button name="action_create_it_opportunity" type="object" string="Tạo cơ hội mới" class="btn-secondary" icon="fa-plus"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_it_opportunities" type="object" class="oe_stat_button" icon="fa-bullseye">
+                            <field name="it_opportunity_count" widget="statinfo" string="Cơ hội"/>
+                        </button>
+                        <button name="action_view_it_purchases" type="object" class="oe_stat_button" icon="fa-shopping-bag">
+                            <field name="it_purchase_count" widget="statinfo" string="Mua hàng"/>
+                        </button>
+                        <button name="action_view_it_consultations" type="object" class="oe_stat_button" icon="fa-comments">
+                            <field name="it_consultation_count" widget="statinfo" string="Tư vấn"/>
+                        </button>
+                        <button name="action_view_it_care_logs" type="object" class="oe_stat_button" icon="fa-heart">
+                            <field name="it_care_count" widget="statinfo" string="Chăm sóc"/>
+                        </button>
+                        <button name="action_view_it_tickets" type="object" class="oe_stat_button" icon="fa-exclamation-triangle">
+                            <field name="it_ticket_count" widget="statinfo" string="Khiếu nại"/>
+                        </button>
+                        <button name="action_view_it_tasks" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="it_task_count" widget="statinfo" string="Công việc"/>
+                        </button>
+                    </div>
+
+                    <field name="avatar_128" invisible="1"/>
+                    <field name="it_currency_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+
+                    <div class="d-flex flex-column flex-md-row align-items-start gap-3 mb-3">
+                        <field name="image_1920" widget="contact_image" options="{'preview_image': 'avatar_128', 'size': [110, 110]}"/>
+                        <div class="flex-grow-1 w-100">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="badge text-bg-light border" invisible="not customer_code">
+                                    <field name="customer_code"/>
+                                </span>
+                                <field name="customer_tier"
+                                       widget="badge"
+                                       decoration-warning="customer_tier == 'vip'"
+                                       decoration-success="customer_tier == 'loyal'"
+                                       decoration-info="customer_tier == 'standard'"/>
+                                <field name="customer_lifecycle"
+                                       widget="badge"
+                                       decoration-info="customer_lifecycle == 'new'"
+                                       decoration-success="customer_lifecycle == 'returning'"/>
+                                <field name="churn_risk_level"
+                                       widget="badge"
+                                       decoration-danger="churn_risk_level == 'high'"
+                                       decoration-warning="churn_risk_level == 'medium'"
+                                       decoration-success="churn_risk_level == 'low'"/>
+                            </div>
+                            <h1 class="mb-2">
+                                <field name="name" placeholder="Tên doanh nghiệp / Khách hàng..."/>
+                            </h1>
+                            <div class="d-flex flex-wrap gap-3 text-muted small">
+                                <span><field name="is_company"/> Công ty / Tổ chức</span>
+                                <span><field name="is_it_customer"/> Khách hàng QLKH</span>
+                                <span><field name="is_vip_manual"/> Gắn VIP thủ công</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <group>
+                        <group string="Thông tin chi tiết khách hàng">
+                            <field name="customer_code"/>
+                            <field name="customer_industry"/>
+                            <field name="company_size"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="website" widget="url"/>
+                            <field name="vat" string="Mã số thuế"/>
+                            <field name="street" string="Địa chỉ"/>
+                            <field name="city" string="Tỉnh / Thành phố"/>
+                        </group>
+                        <group string="Tài chính, Chăm sóc &amp; Nguy cơ rời bỏ">
+                            <field name="account_manager_id" widget="many2one_avatar_user"/>
+                            <field name="customer_since"/>
+                            <field name="care_cycle_days"/>
+                            <field name="next_care_date"/>
+                            <field name="it_total_spent" widget="monetary" options="{'currency_field': 'it_currency_id'}"/>
+                            <field name="it_open_pipeline_revenue" widget="monetary" options="{'currency_field': 'it_currency_id'}"/>
+                            <field name="last_interaction_at"/>
+                            <field name="it_call_count"/>
+                            <field name="it_email_count"/>
+                            <field name="churn_risk_score" widget="progressbar"/>
+                            <field name="churn_risk_reasons" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Lịch sử mua hàng" name="customer_purchases">
+                            <field name="it_purchase_ids" context="{'default_partner_id': id}">
+                                <list default_order="purchase_date desc, id desc">
+                                    <field name="name"/>
+                                    <field name="purchase_date"/>
+                                    <field name="solution_type" widget="badge"/>
+                                    <field name="summary"/>
+                                    <field name="amount" widget="monetary" sum="Tổng mua"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="warranty_end_date"/>
+                                    <field name="salesperson_id" widget="many2one_avatar_user"/>
+                                    <field name="state" widget="badge" decoration-success="state in ('confirmed', 'delivered')" decoration-muted="state == 'cancelled'"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Cơ hội &amp; Lịch sử tư vấn" name="customer_opportunities_consultations">
+                            <group string="Cơ hội giải pháp CNTT"/>
+                            <field name="it_lead_ids" context="{'default_partner_id': id, 'default_type': 'opportunity'}">
+                                <list default_order="id desc">
+                                    <field name="name"/>
+                                    <field name="solution_type" widget="badge"/>
+                                    <field name="stage_id" string="Giai đoạn bán hàng"/>
+                                    <field name="consulting_state" widget="badge"/>
+                                    <field name="lead_grade" widget="badge" decoration-danger="lead_grade == 'hot'" decoration-warning="lead_grade == 'warm'" decoration-info="lead_grade == 'cold'"/>
+                                    <field name="expected_revenue" widget="monetary"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="company_currency" column_invisible="True"/>
+                                </list>
+                            </field>
+                            <group string="Lịch sử các phiên tư vấn"/>
+                            <field name="it_consultation_ids">
+                                <list default_order="consulted_at desc, id desc">
+                                    <field name="name"/>
+                                    <field name="consulted_at"/>
+                                    <field name="channel" widget="badge"/>
+                                    <field name="consultant_user_id" widget="many2one_avatar_user"/>
+                                    <field name="outcome" widget="badge"/>
+                                    <field name="purchase_outcome" widget="badge"/>
+                                    <field name="customer_rating"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Cuộc gọi, Email &amp; Cuộc hẹn" name="customer_interactions">
+                            <group string="Hoạt động chăm sóc (Cuộc gọi, Email chăm sóc, Gọi lại, Định kỳ)"/>
+                            <field name="it_care_log_ids" context="{'default_partner_id': id}">
+                                <list default_order="scheduled_at desc, id desc">
+                                    <field name="name"/>
+                                    <field name="care_type" widget="badge"/>
+                                    <field name="subject"/>
+                                    <field name="scheduled_at"/>
+                                    <field name="callback_at"/>
+                                    <field name="call_result"/>
+                                    <field name="customer_sentiment" widget="badge" decoration-success="customer_sentiment == 'positive'" decoration-danger="customer_sentiment == 'negative'"/>
+                                    <field name="owner_id" widget="many2one_avatar_user"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'in_progress'" decoration-info="state == 'planned'"/>
+                                </list>
+                            </field>
+                            <group string="Lịch cuộc hẹn gặp (Calendar)"/>
+                            <field name="meeting_ids" readonly="1">
+                                <list default_order="start desc">
+                                    <field name="name"/>
+                                    <field name="start"/>
+                                    <field name="stop"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="partner_ids" widget="many2many_tags"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Khiếu nại &amp; Phản hồi" name="customer_tickets">
+                            <field name="it_ticket_ids" context="{'default_partner_id': id}">
+                                <list default_order="id desc">
+                                    <field name="name"/>
+                                    <field name="title"/>
+                                    <field name="ticket_type" widget="badge"/>
+                                    <field name="severity" widget="badge" decoration-danger="severity in ('high', 'critical')" decoration-warning="severity == 'medium'"/>
+                                    <field name="sla_deadline"/>
+                                    <field name="owner_id" widget="many2one_avatar_user"/>
+                                    <field name="csat_score"/>
+                                    <field name="state" widget="badge" decoration-success="state in ('resolved', 'closed')" decoration-danger="state == 'new'" decoration-warning="state in ('in_progress', 'waiting_customer')"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Công việc liên quan" name="customer_tasks">
+                            <field name="it_task_ids" context="{'default_partner_id': id}">
+                                <list default_order="date_deadline asc, id desc">
+                                    <field name="name"/>
+                                    <field name="it_task_kind" widget="badge"/>
+                                    <field name="task_group_id"/>
+                                    <field name="responsible_user_id" widget="many2one_avatar_user"/>
+                                    <field name="date_deadline"/>
+                                    <field name="progress_percent" widget="progressbar"/>
+                                    <field name="kanban_board_status" widget="badge" decoration-danger="kanban_board_status == 'overdue'" decoration-warning="kanban_board_status == 'waiting_approval'" decoration-success="kanban_board_status == 'done'"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                    <field name="project_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Người liên hệ &amp; Ghi chú" name="customer_contacts_notes">
+                            <field name="child_ids" context="{'default_parent_id': id, 'default_type': 'contact'}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="function" string="Chức vụ"/>
+                                    <field name="phone"/>
+                                    <field name="email"/>
+                                </list>
+                            </field>
+                            <group string="Ghi chú nội bộ về khách hàng">
+                                <field name="comment" nolabel="1" placeholder="Thông tin đặc thù, lưu ý phục vụ, yêu cầu ưu tiên..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_it_customer_360" model="ir.actions.act_window">
+        <field name="name">Hồ sơ khách hàng 360°</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_it_customer_search"/>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_it_customer_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_it_customer_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_it_customer_360_form')})
+        ]"/>
+        <field name="domain">[('is_it_customer', '=', True)]</field>
+        <field name="context">{'default_is_it_customer': True, 'default_is_company': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có hồ sơ khách hàng QLKH</p>
+            <p>Tạo mới hồ sơ khách hàng 360° để theo dõi lịch sử mua hàng, chăm sóc, cuộc gọi, email, lịch hẹn và công việc liên quan.</p>
+        </field>
+    </record>
+</odoo>

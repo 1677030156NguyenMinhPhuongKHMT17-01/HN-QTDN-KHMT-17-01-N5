@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="it_solution_crm.TaskPerformance">
+        <div class="o_action o_it_perf_view overflow-auto h-100">
+            <div class="o_it_task_shell">
+                <div class="o_it_task_hero">
+                    <div class="o_it_task_hero_copy">
+                        <div class="o_it_task_eyebrow">
+                            <span class="o_it_task_live_dot" aria-hidden="true"/>
+                            <span>Đánh giá hiệu suất thực hiện công việc · QLCV</span>
+                        </div>
+                        <h1 class="o_it_task_title">Thống kê hiệu suất &amp; Tỷ lệ hoàn thành theo nhân viên</h1>
+                        <p class="o_it_task_sub">
+                            Tổng hợp số việc được giao, hoàn thành, quá hạn, tỷ lệ đúng hạn SLA và điểm KPI từng cá nhân &amp; nhóm
+                        </p>
+                    </div>
+                    <div class="o_it_task_hero_actions">
+                        <button type="button"
+                                class="btn o_it_btn_primary"
+                                t-on-click="() => this.openActionXmlId(this.state.data?.user?.is_manager ? 'it_solution_crm.action_it_solution_task_board_manager' : 'it_solution_crm.action_it_solution_task_board')">
+                            <i class="oi" data-icon="view_column" role="img" aria-hidden="true"/>
+                            <span>Bảng Kanban</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_task_gantt')">
+                            <i class="oi" data-icon="view_timeline" role="img" aria-hidden="true"/>
+                            <span>Biểu đồ Gantt</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_qlcv_dashboard')">
+                            <i class="oi" data-icon="grid_view" role="img" aria-hidden="true"/>
+                            <span>Tổng quan QLCV</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_btn_ghost"
+                                t-att-disabled="this.state.loading"
+                                t-on-click="this.loadPerformance"
+                                title="Làm mới thống kê"
+                                aria-label="Làm mới bảng hiệu suất">
+                            <i class="oi"
+                               t-att-class="{ 'oi-spin': this.state.loading }"
+                               data-icon="refresh"
+                               role="img"
+                               aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="this.state.error"
+                     class="alert alert-danger d-flex align-items-center justify-content-between mb-3"
+                     role="alert">
+                    <span t-out="this.state.error"/>
+                    <button type="button" class="btn btn-sm btn-outline-danger" t-on-click="this.loadPerformance">
+                        Thử lại
+                    </button>
+                </div>
+
+                <t t-if="this.state.data">
+                    <div class="o_it_perf_filters">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Kỳ đánh giá">
+                            <button type="button"
+                                    class="btn"
+                                    t-att-class="this.state.period === 'all' ? 'btn-primary' : 'btn-outline-secondary'"
+                                    t-on-click="() => this.setPeriod('all')">
+                                Toàn bộ
+                            </button>
+                            <button type="button"
+                                    class="btn"
+                                    t-att-class="this.state.period === 'month' ? 'btn-primary' : 'btn-outline-secondary'"
+                                    t-on-click="() => this.setPeriod('month')">
+                                Tháng này
+                            </button>
+                            <button type="button"
+                                    class="btn"
+                                    t-att-class="this.state.period === 'quarter' ? 'btn-primary' : 'btn-outline-secondary'"
+                                    t-on-click="() => this.setPeriod('quarter')">
+                                Quý này
+                            </button>
+                        </div>
+
+                        <select class="form-select form-select-sm o_it_perf_group_select"
+                                aria-label="Lọc theo nhóm công việc"
+                                t-model.proxy="this.state.groupId"
+                                t-on-change="this.onGroupChange">
+                            <option value="">Tất cả nhóm công việc</option>
+                            <t t-foreach="this.state.data.filters.groups" t-as="grp" t-key="grp.id">
+                                <option t-att-value="'' + grp.id" t-out="grp.name"/>
+                            </t>
+                        </select>
+                    </div>
+
+                    <div class="o_it_perf_kpi_grid">
+                        <div class="o_it_perf_kpi_card">
+                            <span class="o_it_perf_kpi_lbl">Số việc được giao</span>
+                            <strong class="o_it_perf_kpi_val" t-out="this.state.data.kpis.assigned_total"/>
+                            <span class="o_it_perf_kpi_sub">Tổng công việc trong phạm vi</span>
+                        </div>
+                        <div class="o_it_perf_kpi_card is-success">
+                            <span class="o_it_perf_kpi_lbl">Số việc hoàn thành</span>
+                            <strong class="o_it_perf_kpi_val" t-out="this.state.data.kpis.done_total"/>
+                            <span class="o_it_perf_kpi_sub">
+                                Tỷ lệ hoàn thành: <strong t-out="this.state.data.kpis.completion_rate"/>%
+                            </span>
+                        </div>
+                        <div class="o_it_perf_kpi_card is-danger">
+                            <span class="o_it_perf_kpi_lbl">Số việc quá hạn</span>
+                            <strong class="o_it_perf_kpi_val" t-out="this.state.data.kpis.overdue_total"/>
+                            <span class="o_it_perf_kpi_sub">
+                                Sắp đến hạn: <strong t-out="this.state.data.kpis.due_soon_total"/> việc
+                            </span>
+                        </div>
+                        <div class="o_it_perf_kpi_card">
+                            <span class="o_it_perf_kpi_lbl">Tỷ lệ hoàn thành</span>
+                            <strong class="o_it_perf_kpi_val"><t t-out="this.state.data.kpis.completion_rate"/>%</strong>
+                            <span class="o_it_perf_kpi_sub">Hoàn thành / Được giao</span>
+                        </div>
+                        <div class="o_it_perf_kpi_card">
+                            <span class="o_it_perf_kpi_lbl">Đúng hạn SLA</span>
+                            <strong class="o_it_perf_kpi_val"><t t-out="this.state.data.kpis.on_time_rate"/>%</strong>
+                            <span class="o_it_perf_kpi_sub">Trên tổng việc đã xong</span>
+                        </div>
+                        <div class="o_it_perf_kpi_card is-accent">
+                            <span class="o_it_perf_kpi_lbl">Điểm KPI trung bình</span>
+                            <strong class="o_it_perf_kpi_val"><t t-out="this.state.data.kpis.avg_kpi_score"/>/100</strong>
+                            <span class="o_it_perf_kpi_sub">Hoàn thành + Đúng hạn SLA</span>
+                        </div>
+                    </div>
+
+                    <div class="o_it_perf_panel mb-4">
+                        <div class="o_it_perf_panel_head">
+                            <h2>Bảng đánh giá hiệu suất theo nhân viên</h2>
+                            <span class="text-muted small">Nhấp vào từng dòng để mở danh sách công việc của nhân viên</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle o_it_perf_table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Nhân viên</th>
+                                        <th class="text-center">Được giao (Chủ trì / Phối hợp)</th>
+                                        <th class="text-center">Chưa làm / Đang làm / Chờ duyệt</th>
+                                        <th class="text-center">Hoàn thành</th>
+                                        <th class="text-center">Quá hạn</th>
+                                        <th style="width: 170px;">Tỷ lệ hoàn thành</th>
+                                        <th class="text-center">Đúng hạn SLA</th>
+                                        <th class="text-end">Giờ công</th>
+                                        <th class="text-center">KPI &amp; Xếp loại</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="this.state.data.employees" t-as="emp" t-key="emp.user_id">
+                                        <tr class="o_it_perf_row" t-on-click="() => this.openEmployeeTasks(emp)">
+                                            <td>
+                                                <div class="fw-bold text-dark" t-out="emp.name"/>
+                                                <div class="small text-muted">
+                                                    <t t-out="emp.department"/> · <t t-out="emp.position"/>
+                                                </div>
+                                            </td>
+                                            <td class="text-center">
+                                                <strong class="fs-6" t-out="emp.assigned_total"/>
+                                                <div class="small text-muted">
+                                                    Chủ trì: <t t-out="emp.owner_count"/> · Phối hợp: <t t-out="emp.collaborator_count"/>
+                                                </div>
+                                            </td>
+                                            <td class="text-center small">
+                                                <span class="badge text-bg-light border me-1" t-out="emp.todo"/>
+                                                <span class="badge text-bg-info me-1" t-out="emp.in_progress"/>
+                                                <span class="badge text-bg-warning" t-out="emp.waiting_approval"/>
+                                            </td>
+                                            <td class="text-center fw-semibold text-success" t-out="emp.done"/>
+                                            <td class="text-center">
+                                                <span t-if="emp.overdue &gt; 0"
+                                                      class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"
+                                                      t-out="emp.overdue"/>
+                                                <span t-else="" class="text-muted">0</span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex justify-content-between small mb-1">
+                                                    <strong t-out="emp.completion_rate"/>%
+                                                </div>
+                                                <div class="o_it_perf_bar_track">
+                                                    <div class="o_it_perf_bar_fill"
+                                                         t-att-style="'width: ' + emp.completion_rate + '%'"/>
+                                                </div>
+                                            </td>
+                                            <td class="text-center fw-semibold">
+                                                <t t-out="emp.on_time_rate"/>%
+                                            </td>
+                                            <td class="text-end" t-out="emp.consulting_hours"/>
+                                            <td class="text-center">
+                                                <div class="fw-bold" t-out="emp.kpi_score"/>
+                                                <span class="o_it_tier_badge"
+                                                      t-att-class="this.getTierClass(emp.tier)"
+                                                      t-out="emp.tier_label"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div t-if="this.state.data.groups.length" class="o_it_perf_panel">
+                        <div class="o_it_perf_panel_head">
+                            <h2>Tiến độ &amp; hiệu suất theo nhóm công việc</h2>
+                            <span class="text-muted small">Theo dõi khối lượng và tỷ lệ hoàn thành theo từng nhóm chuyên môn</span>
+                        </div>
+                        <div class="o_it_perf_group_grid">
+                            <t t-foreach="this.state.data.groups" t-as="grp" t-key="grp.id">
+                                <button type="button"
+                                        class="o_it_perf_group_card"
+                                        t-on-click="() => this.openGroupTasks(grp)">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="badge text-bg-light border" t-out="grp.code"/>
+                                        <span t-if="grp.overdue &gt; 0" class="badge bg-danger-subtle text-danger-emphasis">
+                                            <t t-out="grp.overdue"/> quá hạn
+                                        </span>
+                                        <span t-else="" class="badge bg-success-subtle text-success-emphasis">Đúng hạn</span>
+                                    </div>
+                                    <div class="fw-bold text-dark mb-1" t-out="grp.name"/>
+                                    <div class="small text-muted mb-2">
+                                        Trưởng nhóm: <t t-out="grp.leader_name"/> · <t t-out="grp.member_count"/> thành viên
+                                    </div>
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>Hoàn thành: <strong t-out="grp.done"/>/<strong t-out="grp.total"/></span>
+                                        <strong><t t-out="grp.completion_rate"/>%</strong>
+                                    </div>
+                                    <div class="o_it_perf_bar_track">
+                                        <div class="o_it_perf_bar_fill is-cyan"
+                                             t-att-style="'width: ' + grp.completion_rate + '%'"/>
+                                    </div>
+                                </button>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

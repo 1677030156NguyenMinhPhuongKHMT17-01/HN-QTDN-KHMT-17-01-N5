@@ -31,6 +31,10 @@ class ItOperationLog(models.Model):
 
     _MODEL_LABELS = {
         "crm.lead": "Khách hàng & Cơ hội",
+        "res.partner": "Khách hàng 360°",
+        "it.customer.purchase": "Lịch sử mua hàng",
+        "it.customer.care": "Chăm sóc khách hàng",
+        "it.customer.ticket": "Khiếu nại & Phản hồi",
         "it.consultation.session": "Phiên tư vấn",
         "project.task": "Công việc kỹ thuật",
         "project.project": "Dự án IT",
@@ -49,10 +53,13 @@ class ItOperationLog(models.Model):
         "user_id": "Kinh doanh",
         "presales_user_id": "Kỹ sư giải pháp",
         "manager_user_id": "Trưởng phòng",
+        "owner_id": "Người phụ trách",
+        "salesperson_id": "Nhân viên kinh doanh",
         "lead_id": "Cơ hội",
         "it_task_kind": "Loại công việc",
         "site_survey_at": "Lịch khảo sát",
         "expected_revenue": "Doanh thu dự kiến",
+        "amount": "Giá trị hợp đồng",
         "lead_score": "Điểm tiềm năng",
         "lead_grade": "Xếp hạng",
         "quotation_sent_at": "Gửi báo giá",
@@ -70,7 +77,23 @@ class ItOperationLog(models.Model):
         "priority": "Mức ưu tiên",
         "active": "Hiệu lực",
         "kanban_state": "Trạng thái thẻ",
+        "kanban_board_status": "Cột Kanban",
+        "task_group_id": "Nhóm thực hiện",
+        "responsible_user_id": "Người chịu trách nhiệm chính",
+        "collaborator_ids": "Người phối hợp",
+        "approver_id": "Người phê duyệt",
+        "planned_date_start": "Ngày bắt đầu",
+        "progress_percent": "Tiến độ (%)",
+        "deadline_alert_level": "Cảnh báo thời hạn",
+        "approval_note": "Ý kiến phê duyệt",
         "sequence": "Thứ tự",
+        "care_type": "Loại chăm sóc",
+        "call_result": "Kết quả cuộc gọi",
+        "callback_at": "Lịch gọi lại",
+        "customer_sentiment": "Thái độ khách hàng",
+        "ticket_type": "Loại phản hồi",
+        "severity": "Mức độ nghiêm trọng",
+        "csat_score": "Đánh giá CSAT",
     }
 
     _STATIC_VALUE_LABELS = {
@@ -83,8 +106,16 @@ class ItOperationLog(models.Model):
         "it_status": {
             "pending": "Chờ xử lý",
             "in_progress": "Đang xử lý",
+            "waiting_approval": "Chờ duyệt",
             "done": "Hoàn thành",
             "cancelled": "Đã hủy",
+        },
+        "kanban_board_status": {
+            "todo": "Chưa thực hiện",
+            "in_progress": "Đang thực hiện",
+            "waiting_approval": "Chờ duyệt",
+            "done": "Hoàn thành",
+            "overdue": "Quá hạn",
         },
         "sla_status": {
             "pending": "Trong hạn",
@@ -94,8 +125,36 @@ class ItOperationLog(models.Model):
         },
         "state": {
             "draft": "Nháp",
+            "confirmed": "Đã xác nhận",
+            "delivered": "Đã nghiệm thu",
+            "planned": "Đã lên lịch",
+            "in_progress": "Đang thực hiện",
+            "waiting_customer": "Chờ khách xác nhận",
+            "resolved": "Đã giải quyết",
+            "closed": "Đã đóng",
+            "new": "Mới tiếp nhận",
             "done": "Đã hoàn tất",
             "cancelled": "Đã hủy",
+        },
+        "care_type": {
+            "call": "Cuộc gọi",
+            "periodic_care": "Chăm sóc định kỳ",
+            "callback": "Nhắc gọi lại",
+            "email": "Email chăm sóc",
+            "meeting": "Cuộc hẹn",
+        },
+        "ticket_type": {
+            "complaint": "Khiếu nại",
+            "technical_issue": "Sự cố kỹ thuật",
+            "billing": "Báo giá / Thanh toán",
+            "feedback": "Góp ý",
+            "praise": "Khen ngợi",
+        },
+        "severity": {
+            "low": "Thấp",
+            "medium": "Trung bình",
+            "high": "Cao",
+            "critical": "Khẩn cấp",
         },
         "ai_provider_status": {
             "success": "API thành công",
@@ -118,6 +177,7 @@ class ItOperationLog(models.Model):
         parsed_by_id = {}
         user_ids = set()
         lead_ids = set()
+        partner_ids = set()
         for record in self:
             payload = False
             if record.detail:
@@ -129,12 +189,14 @@ class ItOperationLog(models.Model):
                     payload = False
             parsed_by_id[record.id] = payload
             if payload:
-                for key in ("user_id", "presales_user_id", "manager_user_id"):
+                for key in ("user_id", "presales_user_id", "manager_user_id", "owner_id", "salesperson_id"):
                     val = payload.get(key)
                     if isinstance(val, int) and val > 0:
                         user_ids.add(val)
                 if isinstance(payload.get("lead_id"), int) and payload["lead_id"] > 0:
                     lead_ids.add(payload["lead_id"])
+                if isinstance(payload.get("partner_id"), int) and payload["partner_id"] > 0:
+                    partner_ids.add(payload["partner_id"])
 
         user_names = (
             {u.id: u.name for u in self.env["res.users"].browse(sorted(user_ids)).exists()}
@@ -144,6 +206,11 @@ class ItOperationLog(models.Model):
         lead_names = (
             {l.id: l.display_name for l in self.env["crm.lead"].browse(sorted(lead_ids)).exists()}
             if lead_ids
+            else {}
+        )
+        partner_names = (
+            {p.id: p.display_name for p in self.env["res.partner"].browse(sorted(partner_ids)).exists()}
+            if partner_ids
             else {}
         )
 
@@ -195,10 +262,12 @@ class ItOperationLog(models.Model):
             items = []
             for key, value in payload.items():
                 label = self._FIELD_LABELS.get(key, key)
-                if key in ("user_id", "presales_user_id", "manager_user_id"):
+                if key in ("user_id", "presales_user_id", "manager_user_id", "owner_id", "salesperson_id"):
                     val_text = user_names.get(value, "Chưa gán" if not value else str(value))
                 elif key == "lead_id":
                     val_text = lead_names.get(value, str(value or ""))
+                elif key == "partner_id":
+                    val_text = partner_names.get(value, str(value or ""))
                 elif key in selection_maps:
                     val_text = selection_maps[key].get(value, str(value))
                 elif key == "customer_rating" and value:

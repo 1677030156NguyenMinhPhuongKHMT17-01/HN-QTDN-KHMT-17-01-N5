@@ -36,9 +36,30 @@
                         <button t-if="this.state.data and this.state.data.user.can_read_task"
                                 type="button"
                                 class="btn o_it_dashboard_btn_secondary"
-                                t-on-click="() => this.openTasksByFilter('Bảng công việc IT')">
+                                t-on-click="() => this.openActionXmlId(this.state.data.user.is_manager ? 'it_solution_crm.action_it_solution_task_board_manager' : 'it_solution_crm.action_it_solution_task_board')">
                             <i class="oi" data-icon="assignment" role="img" aria-hidden="true"/>
-                            <span>Bảng việc</span>
+                            <span>Bảng Kanban</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_task"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_task_calendar')">
+                            <i class="oi" data-icon="calendar_today" role="img" aria-hidden="true"/>
+                            <span>Lịch việc</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_task"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_task_gantt')">
+                            <i class="oi" data-icon="view_timeline" role="img" aria-hidden="true"/>
+                            <span>Gantt</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_task"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_task_performance')">
+                            <i class="oi" data-icon="leaderboard" role="img" aria-hidden="true"/>
+                            <span>Hiệu suất</span>
                         </button>
                         <button type="button"
                                 class="btn o_it_dashboard_btn_ghost"
@@ -123,7 +144,8 @@
                             </div>
                             <div class="o_it_dashboard_kpi_meta_row">
                                 <span class="o_it_dashboard_kpi_meta">
-                                    Tổng đầu việc CNTT: <strong t-out="this.formatNumber(this.state.data.kpis.total_tasks)"/>
+                                    Chờ duyệt: <strong t-out="this.formatNumber(this.state.data.kpis.waiting_approval_tasks)"/> ·
+                                    Sắp hạn: <strong t-out="this.formatNumber(this.state.data.kpis.due_soon_tasks)"/>
                                 </span>
                                 <i class="oi o_it_dashboard_kpi_chev" data-icon="chevron_forward" role="img" aria-hidden="true"/>
                             </div>

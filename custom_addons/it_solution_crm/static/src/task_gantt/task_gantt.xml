@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="it_solution_crm.TaskGantt">
+        <div class="o_action o_it_task_view overflow-auto h-100">
+            <div class="o_it_task_shell">
+                <div class="o_it_task_hero">
+                    <div class="o_it_task_hero_copy">
+                        <div class="o_it_task_eyebrow">
+                            <span class="o_it_task_live_dot" aria-hidden="true"/>
+                            <span>Lập lịch &amp; Theo dõi tiến độ QLCV</span>
+                            <span t-if="this.state.data">
+                                · <t t-out="this.state.data.range.start"/> → <t t-out="this.state.data.range.end"/>
+                            </span>
+                        </div>
+                        <h1 class="o_it_task_title">Biểu đồ Gantt &amp; Hạn hoàn thành công việc</h1>
+                        <p class="o_it_task_sub">
+                            Trực quan hóa mốc bắt đầu, deadline, tiến độ % theo ngày/tuần/tháng và cảnh báo quá hạn SLA
+                        </p>
+                    </div>
+                    <div class="o_it_task_hero_actions">
+                        <button type="button"
+                                class="btn o_it_btn_primary"
+                                t-on-click="this.createNewTask">
+                            <i class="oi" data-icon="add" role="img" aria-hidden="true"/>
+                            <span>Tạo công việc</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_btn_secondary"
+                                t-on-click="() => this.openActionXmlId(this.state.data?.user?.is_manager ? 'it_solution_crm.action_it_solution_task_board_manager' : 'it_solution_crm.action_it_solution_task_board')">
+                            <i class="oi" data-icon="view_column" role="img" aria-hidden="true"/>
+                            <span>Bảng Kanban</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_task_calendar')">
+                            <i class="oi" data-icon="calendar_today" role="img" aria-hidden="true"/>
+                            <span>Lịch</span>
+                        </button>
+                        <button type="button"
+                                class="btn o_it_btn_ghost"
+                                t-att-disabled="this.state.loading"
+                                t-on-click="this.loadGantt"
+                                title="Làm mới biểu đồ"
+                                aria-label="Làm mới biểu đồ Gantt">
+                            <i class="oi"
+                               t-att-class="{ 'oi-spin': this.state.loading }"
+                               data-icon="refresh"
+                               role="img"
+                               aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div t-if="this.state.error"
+                     class="alert alert-danger d-flex align-items-center justify-content-between mb-3"
+                     role="alert">
+                    <span t-out="this.state.error"/>
+                    <button type="button" class="btn btn-sm btn-outline-danger" t-on-click="this.loadGantt">
+                        Thử lại
+                    </button>
+                </div>
+
+                <t t-if="this.state.data">
+                    <div class="o_it_gantt_kpis">
+                        <button type="button"
+                                class="o_it_gantt_kpi_chip"
+                                t-att-class="{ 'is-active': this.state.kanbanStatus === '' }"
+                                t-on-click="() => this.filterByStatus('')">
+                            <span class="o_it_gantt_kpi_lbl">Tổng việc</span>
+                            <strong t-out="this.state.data.kpis.total"/>
+                        </button>
+                        <button type="button"
+                                class="o_it_gantt_kpi_chip is-todo"
+                                t-att-class="{ 'is-active': this.state.kanbanStatus === 'todo' }"
+                                t-on-click="() => this.filterByStatus('todo')">
+                            <span class="o_it_gantt_kpi_lbl">Chưa thực hiện</span>
+                            <strong t-out="this.state.data.kpis.todo"/>
+                        </button>
+                        <button type="button"
+                                class="o_it_gantt_kpi_chip is-progress"
+                                t-att-class="{ 'is-active': this.state.kanbanStatus === 'in_progress' }"
+                                t-on-click="() => this.filterByStatus('in_progress')">
+                            <span class="o_it_gantt_kpi_lbl">Đang thực hiện</span>
+                            <strong t-out="this.state.data.kpis.in_progress"/>
+                        </button>
+                        <button type="button"
+                                class="o_it_gantt_kpi_chip is-approval"
+                                t-att-class="{ 'is-active': this.state.kanbanStatus === 'waiting_approval' }"
+                                t-on-click="() => this.filterByStatus('waiting_approval')">
+                            <span class="o_it_gantt_kpi_lbl">Chờ duyệt</span>
+                            <strong t-out="this.state.data.kpis.waiting_approval"/>
+                        </button>
+                        <button type="button"
+                                class="o_it_gantt_kpi_chip is-overdue"
+                                t-att-class="{ 'is-active': this.state.kanbanStatus === 'overdue' }"
+                                t-on-click="() => this.filterByStatus('overdue')">
+                            <span class="o_it_gantt_kpi_lbl">Quá hạn</span>
+                            <strong t-out="this.state.data.kpis.overdue"/>
+                        </button>
+                        <div class="o_it_gantt_kpi_chip is-soon">
+                            <span class="o_it_gantt_kpi_lbl">Sắp đến hạn</span>
+                            <strong t-out="this.state.data.kpis.due_soon"/>
+                        </div>
+                        <button type="button"
+                                class="o_it_gantt_kpi_chip is-done"
+                                t-att-class="{ 'is-active': this.state.kanbanStatus === 'done' }"
+                                t-on-click="() => this.filterByStatus('done')">
+                            <span class="o_it_gantt_kpi_lbl">Hoàn thành</span>
+                            <strong t-out="this.state.data.kpis.done"/>
+                        </button>
+                    </div>
+
+                    <div class="o_it_gantt_toolbar">
+                        <div class="o_it_gantt_toolbar_group">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Chế độ xem thời gian">
+                                <button type="button"
+                                        class="btn"
+                                        t-att-class="this.state.scale === 'day' ? 'btn-primary' : 'btn-outline-secondary'"
+                                        t-on-click="() => this.setScale('day')">
+                                    Ngày
+                                </button>
+                                <button type="button"
+                                        class="btn"
+                                        t-att-class="this.state.scale === 'week' ? 'btn-primary' : 'btn-outline-secondary'"
+                                        t-on-click="() => this.setScale('week')">
+                                    Tuần
+                                </button>
+                                <button type="button"
+                                        class="btn"
+                                        t-att-class="this.state.scale === 'month' ? 'btn-primary' : 'btn-outline-secondary'"
+                                        t-on-click="() => this.setScale('month')">
+                                    Tháng
+                                </button>
+                            </div>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Điều hướng thời gian">
+                                <button type="button" class="btn btn-outline-secondary" t-on-click="() => this.shiftRange(-1)" title="Kỳ trước">
+                                    <i class="oi" data-icon="chevron_backward" role="img" aria-hidden="true"/>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" t-on-click="this.resetToday">
+                                    Hôm nay
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" t-on-click="() => this.shiftRange(1)" title="Kỳ sau">
+                                    <i class="oi" data-icon="chevron_forward" role="img" aria-hidden="true"/>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="o_it_gantt_toolbar_filters">
+                            <select class="form-select form-select-sm"
+                                    aria-label="Lọc theo nhóm"
+                                    t-model.proxy="this.state.groupId"
+                                    t-on-change="this.onFilterChange">
+                                <option value="">Tất cả nhóm</option>
+                                <t t-foreach="this.state.data.filters.groups" t-as="grp" t-key="grp.id">
+                                    <option t-att-value="'' + grp.id" t-out="grp.name"/>
+                                </t>
+                            </select>
+
+                            <select t-if="this.state.data.user.is_manager"
+                                    class="form-select form-select-sm"
+                                    aria-label="Lọc theo nhân viên"
+                                    t-model.proxy="this.state.userId"
+                                    t-on-change="this.onFilterChange">
+                                <option value="">Tất cả nhân sự</option>
+                                <t t-foreach="this.state.data.filters.users" t-as="usr" t-key="usr.id">
+                                    <option t-att-value="'' + usr.id" t-out="usr.name"/>
+                                </t>
+                            </select>
+
+                            <select class="form-select form-select-sm"
+                                    aria-label="Lọc theo trạng thái"
+                                    t-model.proxy="this.state.kanbanStatus"
+                                    t-on-change="this.onFilterChange">
+                                <option value="">Tất cả cột Kanban</option>
+                                <t t-foreach="this.state.data.filters.statuses" t-as="st" t-key="st.key">
+                                    <option t-att-value="st.key" t-out="st.label"/>
+                                </t>
+                            </select>
+
+                            <div class="input-group input-group-sm o_it_gantt_search">
+                                <input type="text"
+                                       class="form-control"
+                                       placeholder="Tìm tên việc hoặc khách hàng..."
+                                       t-model.proxy="this.state.search"
+                                       t-on-keydown="this.onSearchKeydown"/>
+                                <button type="button" class="btn btn-outline-primary" t-on-click="this.loadGantt">
+                                    Tìm
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div t-if="!this.state.data.tasks.length" class="o_it_empty_panel">
+                        Không có công việc nào khớp bộ lọc hiện tại.
+                    </div>
+
+                    <div t-else="" class="o_it_gantt_board">
+                        <div class="o_it_gantt_header_row">
+                            <div class="o_it_gantt_left_col o_it_gantt_th">
+                                Công việc &amp; Người chủ trì
+                            </div>
+                            <div class="o_it_gantt_timeline_col">
+                                <div class="o_it_gantt_scale_cols">
+                                    <t t-foreach="this.state.data.range.columns" t-as="col" t-key="col.key">
+                                        <div class="o_it_gantt_scale_cell"
+                                             t-att-class="{ 'is-today': col.is_today, 'is-weekend': col.is_weekend }">
+                                            <span class="o_it_gantt_col_lbl" t-out="col.label"/>
+                                            <span class="o_it_gantt_col_sub" t-out="col.sub"/>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="o_it_gantt_rows_wrap">
+                            <t t-foreach="this.state.data.tasks" t-as="row" t-key="row.id">
+                                <div class="o_it_gantt_row" t-on-click="() => this.openTask(row.id)">
+                                    <div class="o_it_gantt_left_col">
+                                        <div class="o_it_gantt_task_title" t-out="row.name" t-att-title="row.name"/>
+                                        <div class="o_it_gantt_task_meta">
+                                            <span t-out="row.responsible_name"/>
+                                            <span> · </span>
+                                            <span t-out="row.group_name"/>
+                                            <t t-if="row.subtask_total &gt; 0">
+                                                <span> · Việc con: </span>
+                                                <strong t-out="row.subtask_done"/>/<strong t-out="row.subtask_total"/>
+                                            </t>
+                                        </div>
+                                        <div class="o_it_gantt_task_badges">
+                                            <span class="o_it_pill" t-att-class="this.getBarClass(row.kanban_status)" t-out="row.kanban_label"/>
+                                            <span t-if="row.deadline_alert === 'due_soon'" class="o_it_pill is-soon">Sắp đến hạn</span>
+                                            <button t-if="row.can_start"
+                                                    type="button"
+                                                    class="btn btn-xs btn-outline-primary o_it_inline_btn"
+                                                    t-att-disabled="this.state.actingTaskId === row.id"
+                                                    t-on-click="(ev) => this.triggerTaskAction(row.id, 'start', ev)">
+                                                Bắt đầu
+                                            </button>
+                                            <button t-if="row.can_submit"
+                                                    type="button"
+                                                    class="btn btn-xs btn-outline-warning o_it_inline_btn"
+                                                    t-att-disabled="this.state.actingTaskId === row.id"
+                                                    t-on-click="(ev) => this.triggerTaskAction(row.id, 'submit_approval', ev)">
+                                                Gửi duyệt
+                                            </button>
+                                            <button t-if="row.can_approve"
+                                                    type="button"
+                                                    class="btn btn-xs btn-outline-success o_it_inline_btn"
+                                                    t-att-disabled="this.state.actingTaskId === row.id"
+                                                    t-on-click="(ev) => this.triggerTaskAction(row.id, 'approve', ev)">
+                                                Duyệt xong
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="o_it_gantt_timeline_col o_it_gantt_track_area">
+                                        <div class="o_it_gantt_bg_grid">
+                                            <t t-foreach="this.state.data.range.columns" t-as="col" t-key="col.key">
+                                                <div class="o_it_gantt_bg_cell"
+                                                     t-att-class="{ 'is-today': col.is_today, 'is-weekend': col.is_weekend }"/>
+                                            </t>
+                                        </div>
+
+                                        <div t-if="this.state.data.range.today_pct !== null"
+                                             class="o_it_gantt_today_line"
+                                             t-att-style="'left: ' + this.state.data.range.today_pct + '%'"
+                                             title="Hôm nay"/>
+
+                                        <div t-if="row.in_range"
+                                             class="o_it_gantt_bar"
+                                             t-att-class="this.getBarClass(row.kanban_status)"
+                                             t-att-style="'left: ' + row.left_pct + '%; width: ' + row.width_pct + '%'"
+                                             t-att-title="row.name + ' (' + row.start_date + ' → ' + row.end_date + ') · ' + row.progress_percent + '%'">
+                                            <div class="o_it_gantt_bar_progress"
+                                                 t-att-style="'width: ' + row.progress_percent + '%'"/>
+                                            <span class="o_it_gantt_bar_label">
+                                                <t t-out="row.progress_percent"/>% · <t t-out="row.end_date"/>
+                                            </span>
+                                        </div>
+                                        <div t-else="" class="o_it_gantt_out_of_range">
+                                            <t t-out="row.start_date"/> → <t t-out="row.end_date"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

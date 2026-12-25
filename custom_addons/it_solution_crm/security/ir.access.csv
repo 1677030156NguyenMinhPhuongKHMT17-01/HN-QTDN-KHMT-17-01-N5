@@ -14,3 +14,12 @@ access_crm_lead_it_user,crm.lead.it.user,crm.lead,it_solution_crm.group_it_solut
 access_crm_lead_it_manager,crm.lead.it.manager,crm.lead,it_solution_crm.group_it_solution_manager,cru,
 access_customer_doc_manager,Customer document manager,it.customer.document,it_solution_crm.group_it_solution_manager,r,"[('lead_id.company_id','in',company_ids + [False])]"
 access_customer_doc_user,Customer document owner,it.customer.document,it_solution_crm.group_it_solution_user,r,"[('lead_id.user_id','=',user.id),('lead_id.company_id','in',company_ids + [False])]"
+access_it_task_group_user,it.task.group.user,it.task.group,it_solution_crm.group_it_solution_user,r,
+access_it_task_group_presales,it.task.group.presales,it.task.group,it_solution_crm.group_it_solution_presales,r,
+access_it_task_group_manager,it.task.group.manager,it.task.group,it_solution_crm.group_it_solution_manager,crud,
+access_it_customer_purchase_user,it.customer.purchase.user,it.customer.purchase,it_solution_crm.group_it_solution_user,cru,"['|', ('salesperson_id', '=', user.id), ('partner_id.account_manager_id', '=', user.id)]"
+access_it_customer_purchase_manager,it.customer.purchase.manager,it.customer.purchase,it_solution_crm.group_it_solution_manager,crud,
+access_it_customer_care_user,it.customer.care.user,it.customer.care,it_solution_crm.group_it_solution_user,cru,"['|', ('owner_id', '=', user.id), ('partner_id.account_manager_id', '=', user.id)]"
+access_it_customer_care_manager,it.customer.care.manager,it.customer.care,it_solution_crm.group_it_solution_manager,crud,
+access_it_customer_ticket_user,it.customer.ticket.user,it.customer.ticket,it_solution_crm.group_it_solution_user,cru,"['|', ('owner_id', '=', user.id), ('partner_id.account_manager_id', '=', user.id)]"
+access_it_customer_ticket_manager,it.customer.ticket.manager,it.customer.ticket,it_solution_crm.group_it_solution_manager,crud,

@@ -15,8 +15,15 @@
     <record id="action_it_solution_task_board" model="ir.actions.act_window">
         <field name="name">Công việc của tôi</field>
         <field name="res_model">project.task</field>
-        <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
-        <field name="domain">[('it_task_kind', '!=', False), ('user_ids', 'in', [uid])]</field>
+        <field name="view_mode">kanban,list,calendar,form,graph,pivot</field>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_it_solution_task_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('project.view_task_tree2')}),
+            (0, 0, {'view_mode': 'calendar', 'view_id': ref('view_it_solution_task_calendar')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('project.view_task_form2')})
+        ]"/>
+        <field name="domain">[('it_task_kind', '!=', False), ('parent_id', '=', False), ('user_ids', 'in', [uid])]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Bạn chưa có công việc kỹ thuật nào</p>
             <p>Các công việc khảo sát, thiết kế giải pháp và bàn giao từ cơ hội QLKH sẽ tự động hiển thị tại đây.</p>
@@ -25,11 +32,35 @@
     <record id="action_it_solution_task_board_manager" model="ir.actions.act_window">
         <field name="name">Công việc và SLA</field>
         <field name="res_model">project.task</field>
-        <field name="view_mode">kanban,list,form,calendar,graph,pivot</field>
-        <field name="domain">[('it_task_kind', '!=', False)]</field>
+        <field name="view_mode">kanban,list,calendar,form,graph,pivot</field>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_it_solution_task_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('project.view_task_tree2')}),
+            (0, 0, {'view_mode': 'calendar', 'view_id': ref('view_it_solution_task_calendar')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('project.view_task_form2')})
+        ]"/>
+        <field name="domain">[('it_task_kind', '!=', False), ('parent_id', '=', False)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Chưa có công việc tư vấn IT nào</p>
             <p>Tạo hoặc xác minh cơ hội ở QLKH để hệ thống sinh tự động các đầu việc theo SLA.</p>
+        </field>
+    </record>
+    <record id="action_it_solution_task_calendar" model="ir.actions.act_window">
+        <field name="name">Lịch công việc</field>
+        <field name="res_model">project.task</field>
+        <field name="view_mode">calendar,kanban,list,form</field>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'calendar', 'view_id': ref('view_it_solution_task_calendar')}),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_it_solution_task_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('project.view_task_tree2')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('project.view_task_form2')})
+        ]"/>
+        <field name="domain">[('it_task_kind', '!=', False), ('parent_id', '=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có lịch công việc nào</p>
+            <p>Các công việc có ngày bắt đầu và hạn hoàn thành sẽ hiển thị trên lịch theo ngày, tuần và tháng.</p>
         </field>
     </record>
     <record id="view_it_ai_history_cards" model="ir.ui.view">
@@ -76,25 +107,37 @@
     <menuitem id="menu_qlkh_overview" name="Tổng quan" parent="menu_qlkh_root" action="action_it_solution_dashboard" sequence="5" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
 
     <menuitem id="menu_qlkh_business" name="Kinh doanh" parent="menu_qlkh_root" sequence="15" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
-    <menuitem id="menu_qlkh_pipeline" name="Khách hàng và cơ hội" parent="menu_qlkh_business" action="action_it_solution_customer_pipeline" sequence="10" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlkh_customers" name="Hồ sơ khách hàng 360°" parent="menu_qlkh_business" action="action_it_customer_360" sequence="5" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlkh_pipeline" name="Quy trình bán hàng" parent="menu_qlkh_business" action="action_it_solution_customer_pipeline" sequence="10" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlkh_purchases" name="Lịch sử mua hàng" parent="menu_qlkh_business" action="action_it_customer_purchase" sequence="15" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlkh_consultations" name="Các phiên tư vấn" parent="menu_qlkh_business" action="action_it_consultation_session" sequence="20" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlkh_lead_distribution" name="Phân bổ &amp; Chấm điểm" parent="menu_qlkh_business" action="action_it_lead_distribution_wizard" sequence="30" groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
+
+    <menuitem id="menu_qlkh_care_group" name="Chăm sóc khách hàng" parent="menu_qlkh_root" sequence="20" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlkh_care_activities" name="Hoạt động chăm sóc" parent="menu_qlkh_care_group" action="action_it_customer_care" sequence="10" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlkh_care_calendar" name="Lịch gọi lại &amp; Định kỳ" parent="menu_qlkh_care_group" action="action_it_customer_care_calendar" sequence="20" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlkh_tickets" name="Khiếu nại &amp; Phản hồi" parent="menu_qlkh_care_group" action="action_it_customer_ticket" sequence="30" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
 
     <menuitem id="menu_qlkh_ai_group" name="Trợ lý AI" parent="menu_qlkh_root" sequence="25" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlkh_ai" name="AI phân tích nhu cầu" parent="menu_qlkh_ai_group" action="action_it_solution_ai_assistant" sequence="10" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlkh_ai_chat" name="Trợ lý AI hỏi nhanh" parent="menu_qlkh_ai_group" action="action_it_solution_ai_chat" sequence="20" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlkh_ai_history" name="Hồ sơ AI đã xử lý" parent="menu_qlkh_ai_group" action="action_it_solution_ai_leads" sequence="30" groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
 
-    <menuitem id="menu_qlkh_reports_group" name="Báo cáo" parent="menu_qlkh_root" sequence="35" groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlkh_reports_group" name="Báo cáo" parent="menu_qlkh_root" sequence="35" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <record id="menu_qlkh_reports_group" model="ir.ui.menu">
-        <field name="group_ids" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('it_solution_crm.group_it_solution_user'), ref('it_solution_crm.group_it_solution_manager'), ref('base.group_system')])]"/>
     </record>
+    <menuitem id="menu_it_customer_analytics" name="Phân tích khách hàng" parent="menu_qlkh_reports_group" action="action_it_customer_analytics" sequence="5" groups="it_solution_crm.group_it_solution_user,it_solution_crm.group_it_solution_manager,base.group_system"/>
 
     <menuitem id="menu_qlcv_overview" name="Tổng quan" parent="menu_qlcv_root" action="action_it_solution_qlcv_dashboard" sequence="5" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlcv_projects" name="Dự án" parent="menu_qlcv_root" action="action_it_consulting_projects" sequence="15" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlcv_tasks_group" name="Công việc" parent="menu_qlcv_root" sequence="25" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
     <menuitem id="menu_qlcv_tasks" name="Công việc của tôi" parent="menu_qlcv_tasks_group" action="action_it_solution_task_board" sequence="10" groups="it_solution_crm.group_it_solution_presales"/>
     <menuitem id="menu_qlcv_tasks_manager" name="Công việc và SLA" parent="menu_qlcv_tasks_group" action="action_it_solution_task_board_manager" sequence="20" groups="it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_task_groups" name="Nhóm công việc" parent="menu_qlcv_tasks_group" action="action_it_task_group" sequence="25" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_calendar" name="Lịch công việc" parent="menu_qlcv_tasks_group" action="action_it_solution_task_calendar" sequence="30" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_gantt" name="Biểu đồ Gantt" parent="menu_qlcv_tasks_group" action="action_it_solution_task_gantt" sequence="35" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
+    <menuitem id="menu_qlcv_performance" name="Hiệu suất nhân viên" parent="menu_qlcv_tasks_group" action="action_it_solution_task_performance" sequence="40" groups="it_solution_crm.group_it_solution_presales,it_solution_crm.group_it_solution_manager,base.group_system"/>
 
     <menuitem id="menu_qlns_overview" name="Tổng quan" parent="nhan_su.menu_root" action="action_it_solution_qlns_dashboard" sequence="5"/>
     <record id="nhan_su.menu_nhan_vien" model="ir.ui.menu">

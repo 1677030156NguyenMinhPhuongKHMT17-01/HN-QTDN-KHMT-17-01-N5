@@ -36,6 +36,34 @@
                         <button t-if="this.state.data and this.state.data.user.can_read_lead"
                                 type="button"
                                 class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_customer_360')">
+                            <i class="oi" data-icon="badge" role="img" aria-hidden="true"/>
+                            <span>Hồ sơ 360°</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_lead"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_customer_care')">
+                            <i class="oi" data-icon="support_agent" role="img" aria-hidden="true"/>
+                            <span>Chăm sóc KH</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_lead"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_customer_ticket')">
+                            <i class="oi" data-icon="warning" role="img" aria-hidden="true"/>
+                            <span>Khiếu nại</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_lead"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
+                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_customer_analytics')">
+                            <i class="oi" data-icon="leaderboard" role="img" aria-hidden="true"/>
+                            <span>Phân tích KH</span>
+                        </button>
+                        <button t-if="this.state.data and this.state.data.user.can_read_lead"
+                                type="button"
+                                class="btn o_it_dashboard_btn_secondary"
                                 t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_ai_assistant')">
                             <i class="oi" data-icon="wand_stars" role="img" aria-hidden="true"/>
                             <span>AI phân tích</span>

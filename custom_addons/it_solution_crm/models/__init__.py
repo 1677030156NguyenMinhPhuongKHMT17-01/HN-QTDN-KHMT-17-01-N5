@@ -7,5 +7,10 @@ from . import consultation_session
 from . import operation_log
 from . import project_project
 from . import lead_distribution_wizard
+from . import task_group
+from . import customer_purchase
+from . import customer_care
+from . import customer_ticket
+from . import res_partner
 
 from . import customer_portal
