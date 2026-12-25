@@ -7,3 +7,5 @@ from . import consultation_session
 from . import operation_log
 from . import project_project
 from . import lead_distribution_wizard
+
+from . import customer_portal

@@ -1,0 +1,77 @@
+<odoo>
+    <record id="crm_lead_forecast_portal_form" model="ir.ui.view">
+        <field name="name">crm.lead.forecast.portal</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm_lead_view_form_it_solution"/>
+        <field name="arch" type="xml">
+            <page name="it_solution" position="after">
+                <page name="close_forecast" string="Dự báo chốt hợp đồng">
+                    <button name="action_forecast_close" type="object" string="Tính lại dự báo" class="btn-primary"/>
+                    <group invisible="not forecast_at">
+                        <field name="forecast_percent"/><field name="forecast_at"/>
+                        <field name="forecast_summary"/><field name="forecast_contact" invisible="not forecast_contact"/>
+                    </group>
+                    <p class="text-muted">Ước tính nội bộ từ các hồ sơ cùng nhóm giải pháp và tín hiệu của cơ hội hiện tại.</p>
+                </page>
+                <page name="customer_portal" string="Cổng khách hàng">
+                    <group><field name="customer_portal_enabled"/></group>
+                    <group string="Phát hành phiên bản mới" invisible="not customer_portal_enabled">
+                        <field name="document_kind"/><field name="document_content"/>
+                        <field name="document_amount" invisible="document_kind != 'quote'"/>
+                        <button name="action_publish_customer_document" type="object" string="Phát hành cho khách" class="btn-primary"/>
+                    </group>
+                    <field name="customer_document_ids" readonly="1">
+                        <list><field name="kind"/><field name="version"/><field name="partner_id"/>
+                            <field name="create_date"/><field name="viewed_at"/><field name="response"/><field name="note"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+    <template id="customer_home_link" inherit_id="portal.portal_my_home">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <a class="btn btn-outline-primary my-3" href="/my/it-consulting">Hồ sơ tư vấn IT của tôi</a>
+        </xpath>
+    </template>
+    <template id="customer_cases" name="Hồ sơ tư vấn IT">
+        <t t-call="portal.portal_layout"><main class="container my-4">
+            <h1>Hồ sơ tư vấn IT của tôi</h1>
+            <p t-if="not leads">Chưa có hồ sơ được chia sẻ với tài khoản này.</p>
+            <div class="list-group"><a t-foreach="leads" t-as="lead" class="list-group-item list-group-item-action"
+                t-attf-href="/my/it-consulting/#{lead.id}"><span t-field="lead.name"/> · <span t-field="lead.consulting_state"/></a></div>
+        </main></t>
+    </template>
+    <template id="customer_case" name="Tiến độ hồ sơ">
+        <t t-call="portal.portal_layout"><main class="container my-4">
+            <a href="/my/it-consulting">← Hồ sơ tư vấn IT</a><h1 t-field="lead.name"/>
+            <p>Tiến độ: <strong t-field="lead.consulting_state"/></p>
+            <p t-if="lead.site_survey_at">Lịch khảo sát: <span t-field="lead.site_survey_at"/></p>
+            <h2>Công việc đang xử lý</h2>
+            <t t-set="tasks" t-value="lead.it_task_ids.filtered(lambda t: t.it_task_kind and t.it_status in ('pending', 'in_progress'))"/>
+            <p t-if="not tasks">Chưa có công việc đang xử lý.</p>
+            <ul><li t-foreach="tasks" t-as="task"><span t-field="task.it_task_kind"/> · <span t-field="task.it_status"/></li></ul>
+            <h2>Tài liệu đã phát hành</h2><p t-if="not docs">Chưa có tài liệu.</p>
+            <div class="list-group"><a t-foreach="docs" t-as="doc" class="list-group-item list-group-item-action"
+                t-attf-href="/my/it-consulting/#{lead.id}/#{doc.id}"><span t-field="doc.kind"/> · v<t t-out="doc.version"/>
+                <span t-if="doc.response" t-field="doc.response" class="badge text-bg-secondary"/></a></div>
+        </main></t>
+    </template>
+    <template id="customer_document" name="Phản hồi tài liệu">
+        <t t-call="portal.portal_layout"><main class="container my-4">
+            <a t-attf-href="/my/it-consulting/#{lead.id}">← Quay lại hồ sơ</a>
+            <h1><span t-field="doc.kind"/> · v<t t-out="doc.version"/></h1>
+            <p t-if="doc.kind == 'quote'">Giá báo: <strong t-field="doc.amount"/></p>
+            <div class="mb-3" style="white-space:pre-wrap" t-out="doc.content"/>
+            <p t-if="doc.response"><strong t-field="doc.response"/> · <span t-field="doc.responded_at"/> <span t-out="doc.note"/></p>
+            <p t-if="not current">Hồ sơ đã có phiên bản mới hơn.</p>
+            <form t-if="current and not doc.response" method="post">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <label for="response_note">Ý kiến (bắt buộc khi yêu cầu chỉnh sửa)</label>
+                <textarea id="response_note" class="form-control mb-2" name="note" maxlength="4000"/>
+                <button name="decision" value="confirmed" class="btn btn-primary">Xác nhận phiên bản này</button>
+                <button name="decision" value="revision" class="btn btn-outline-secondary">Yêu cầu chỉnh sửa</button>
+            </form>
+        </main></t>
+    </template>
+</odoo>

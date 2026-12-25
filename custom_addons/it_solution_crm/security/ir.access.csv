@@ -12,3 +12,5 @@ access_project_task_it_presales,project.task.it.presales,project.task,it_solutio
 access_project_task_it_manager,project.task.it.manager,project.task,it_solution_crm.group_it_solution_manager,crud,
 access_crm_lead_it_user,crm.lead.it.user,crm.lead,it_solution_crm.group_it_solution_user,cru,"[('user_id', '=', user.id)]"
 access_crm_lead_it_manager,crm.lead.it.manager,crm.lead,it_solution_crm.group_it_solution_manager,cru,
+access_customer_doc_manager,Customer document manager,it.customer.document,it_solution_crm.group_it_solution_manager,r,"[('lead_id.company_id','in',company_ids + [False])]"
+access_customer_doc_user,Customer document owner,it.customer.document,it_solution_crm.group_it_solution_user,r,"[('lead_id.user_id','=',user.id),('lead_id.company_id','in',company_ids + [False])]"

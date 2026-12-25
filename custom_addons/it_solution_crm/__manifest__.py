@@ -5,7 +5,7 @@
     "category": "Sales/CRM",
     "author": "Nhóm sinh viên FIT-DNU",
     "license": "LGPL-3",
-    "depends": ["crm", "project", "project_todo", "mail", "calendar", "nhan_su"],
+    "depends": ["crm", "project", "project_todo", "mail", "calendar", "portal", "nhan_su"],
     "data": [
         "security/it_solution_crm_security.xml",
         "security/ir.access.csv",
@@ -18,6 +18,7 @@
         "views/ai_chat_views.xml",
         "views/consultation_session_views.xml",
         "views/crm_lead_views.xml",
+        "views/customer_portal.xml",
         "views/project_project_views.xml",
         "views/project_task_views.xml",
         "views/operation_log_views.xml",
