@@ -67,19 +67,12 @@
 .o_it_ai_chatbot_header {
     display: flex;
     flex-shrink: 0;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
     padding: 12px 16px;
     background-color: #111827;
     color: #ffffff;
-}
-
-.o_it_ai_chatbot_header_top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
 }
 
 .o_it_ai_chatbot_title_wrap {
@@ -114,38 +107,6 @@
     font-size: 14px;
     font-weight: 500;
     line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.o_it_ai_chatbot_subtitle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 11px;
-    line-height: 1.3;
-}
-
-.o_it_ai_chatbot_scope {
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-.o_it_ai_chatbot_mode_badge {
-    min-width: 0;
-    max-width: 100%;
-    padding: 2px 8px;
-    overflow: hidden;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
