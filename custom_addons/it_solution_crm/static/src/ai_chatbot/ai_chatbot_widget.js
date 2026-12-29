@@ -115,6 +115,17 @@ export class AiChatbotWidget extends Component {
         this.state.inputText = ev.target.value;
     }
 
+    onPromptsWheel(ev) {
+        const container = ev.currentTarget;
+        if (!container || container.scrollWidth <= container.clientWidth) {
+            return;
+        }
+        if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+            ev.preventDefault();
+            container.scrollLeft += ev.deltaY;
+        }
+    }
+
     onKeydown(ev) {
         if (ev.key === "Enter" && !ev.shiftKey) {
             ev.preventDefault();

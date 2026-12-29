@@ -11,53 +11,56 @@
                  aria-labelledby="o_it_ai_chatbot_heading"
                  t-on-keydown="this.onDialogKeydown">
                 <div class="o_it_ai_chatbot_header">
-                    <div class="o_it_ai_chatbot_title_wrap">
-                        <span class="o_it_ai_chatbot_avatar">
-                            <i class="oi" data-icon="forum" role="img" aria-hidden="true"/>
-                        </span>
-                        <div class="o_it_ai_chatbot_title_text">
-                            <div id="o_it_ai_chatbot_heading" class="o_it_ai_chatbot_title">Trợ lý AI nội bộ</div>
-                            <div class="o_it_ai_chatbot_subtitle">
-                                QLKH · QLCV · QLNS
-                                <span class="o_it_ai_chatbot_mode_badge"
-                                      t-out="this.state.providerBadge || (this.state.providerConfigured ? 'AI kết nối ngoài' : 'Dữ liệu trực tiếp')"/>
+                    <div class="o_it_ai_chatbot_header_top">
+                        <div class="o_it_ai_chatbot_title_wrap">
+                            <span class="o_it_ai_chatbot_avatar">
+                                <i class="oi" data-icon="forum" role="img" aria-hidden="true"/>
+                            </span>
+                            <div class="o_it_ai_chatbot_title_text">
+                                <div id="o_it_ai_chatbot_heading" class="o_it_ai_chatbot_title">Trợ lý AI nội bộ</div>
                             </div>
                         </div>
+                        <div class="o_it_ai_chatbot_header_actions">
+                            <button type="button"
+                                    class="o_it_ai_chatbot_icon_btn"
+                                    t-on-click="this.toggleExpanded"
+                                    title="Phóng to / Thu nhỏ"
+                                    aria-label="Phóng to hoặc thu nhỏ khung trò chuyện">
+                                <i class="oi"
+                                   t-att-data-icon="this.state.isExpanded ? 'close_fullscreen' : 'expand_content'"
+                                   role="img"
+                                   aria-hidden="true"/>
+                            </button>
+                            <button t-if="this.state.canOpenFullPage"
+                                    type="button"
+                                    class="o_it_ai_chatbot_icon_btn"
+                                    t-on-click="this.openFullPage"
+                                    title="Mở toàn màn hình"
+                                    aria-label="Mở màn hình Trợ lý AI đầy đủ">
+                                <i class="oi" data-icon="open_in_new" role="img" aria-hidden="true"/>
+                            </button>
+                            <button t-if="this.state.messages.length"
+                                    type="button"
+                                    class="o_it_ai_chatbot_icon_btn"
+                                    t-on-click="this.clearHistory"
+                                    title="Xóa lịch sử"
+                                    aria-label="Xóa lịch sử hội thoại">
+                                <i class="oi" data-icon="delete" role="img" aria-hidden="true"/>
+                            </button>
+                            <button type="button"
+                                    class="o_it_ai_chatbot_icon_btn"
+                                    t-on-click="() => this.closePanel(true)"
+                                    title="Đóng"
+                                    aria-label="Đóng Trợ lý AI">
+                                <i class="oi" data-icon="close" role="img" aria-hidden="true"/>
+                            </button>
+                        </div>
                     </div>
-                    <div class="o_it_ai_chatbot_header_actions">
-                        <button type="button"
-                                class="o_it_ai_chatbot_icon_btn"
-                                t-on-click="this.toggleExpanded"
-                                title="Phóng to / Thu nhỏ"
-                                aria-label="Phóng to hoặc thu nhỏ khung trò chuyện">
-                            <i class="oi"
-                               t-att-data-icon="this.state.isExpanded ? 'close_fullscreen' : 'expand_content'"
-                               role="img"
-                               aria-hidden="true"/>
-                        </button>
-                        <button t-if="this.state.canOpenFullPage"
-                                type="button"
-                                class="o_it_ai_chatbot_icon_btn"
-                                t-on-click="this.openFullPage"
-                                title="Mở toàn màn hình"
-                                aria-label="Mở màn hình Trợ lý AI đầy đủ">
-                            <i class="oi" data-icon="open_in_new" role="img" aria-hidden="true"/>
-                        </button>
-                        <button t-if="this.state.messages.length"
-                                type="button"
-                                class="o_it_ai_chatbot_icon_btn"
-                                t-on-click="this.clearHistory"
-                                title="Xóa lịch sử"
-                                aria-label="Xóa lịch sử hội thoại">
-                            <i class="oi" data-icon="delete" role="img" aria-hidden="true"/>
-                        </button>
-                        <button type="button"
-                                class="o_it_ai_chatbot_icon_btn"
-                                t-on-click="() => this.closePanel(true)"
-                                title="Đóng"
-                                aria-label="Đóng Trợ lý AI">
-                            <i class="oi" data-icon="close" role="img" aria-hidden="true"/>
-                        </button>
+                    <div class="o_it_ai_chatbot_subtitle">
+                        <span class="o_it_ai_chatbot_scope">QLKH · QLCV · QLNS</span>
+                        <span class="o_it_ai_chatbot_mode_badge"
+                              t-att-title="this.state.providerBadge || (this.state.providerConfigured ? 'AI kết nối ngoài' : 'Dữ liệu trực tiếp')"
+                              t-out="this.state.providerBadge || (this.state.providerConfigured ? 'AI kết nối ngoài' : 'Dữ liệu trực tiếp')"/>
                     </div>
                 </div>
 
@@ -69,10 +72,10 @@
                     <div t-if="!this.state.messages.length and !this.state.isLoading"
                          class="o_it_ai_chatbot_welcome">
                         <div class="o_it_ai_chatbot_welcome_title">
-                            Xin chào <t t-out="this.state.userName || 'bạn'"/>!
+                            Tra cứu dữ liệu QLKH, QLCV và QLNS
                         </div>
                         <p class="o_it_ai_chatbot_welcome_desc">
-                            Tôi có thể tra cứu nhanh cơ hội QLKH, công việc/SLA QLCV, tiến độ dự án và nhân sự theo đúng quyền hạn của bạn.
+                            Hỏi về cơ hội kinh doanh, công việc quá hạn SLA, tiến độ dự án và nhân sự theo phạm vi quyền của <t t-out="this.state.userName || 'bạn'"/>
                         </p>
                     </div>
 
@@ -124,7 +127,11 @@
                     </div>
                 </div>
 
-                <div t-if="this.state.quickPrompts.length" class="o_it_ai_chatbot_prompts">
+                <div t-if="this.state.quickPrompts.length"
+                     class="o_it_ai_chatbot_prompts"
+                     t-on-wheel="this.onPromptsWheel"
+                     role="region"
+                     aria-label="Câu hỏi gợi ý">
                     <t t-foreach="this.state.quickPrompts" t-as="prompt" t-key="prompt">
                         <button type="button"
                                 class="o_it_ai_chatbot_prompt_btn"
@@ -139,7 +146,7 @@
                               t-ref="this.inputRef"
                               rows="2"
                               aria-label="Nhập câu hỏi cho Trợ lý AI"
-                              placeholder="Hỏi về quá hạn SLA, dự án, doanh thu, nhân sự..."
+                              placeholder="Hỏi về cơ hội, SLA, dự án hoặc nhân sự"
                               t-att-disabled="this.state.isLoading"
                               t-att-value="this.state.inputText"
                               t-on-input="this.onInput"
