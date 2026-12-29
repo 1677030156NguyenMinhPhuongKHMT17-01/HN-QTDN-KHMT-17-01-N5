@@ -27,6 +27,7 @@ export class AiChatbotWidget extends Component {
             messages: [],
             quickPrompts: [],
             providerConfigured: false,
+            providerBadge: "",
             userName: user.name || "",
             errorText: "",
         });
@@ -61,6 +62,7 @@ export class AiChatbotWidget extends Component {
             this.state.messages = data.messages || [];
             this.state.quickPrompts = data.quick_prompts || [];
             this.state.providerConfigured = Boolean(data.provider_configured);
+            this.state.providerBadge = data.provider_badge || "";
             this.state.userName = data.user_name || this.state.userName;
             this.state.isLoaded = true;
             this.state.errorText = "";
@@ -155,6 +157,7 @@ export class AiChatbotWidget extends Component {
                 result.assistant_message,
             ];
             this.state.providerConfigured = Boolean(result.provider_configured);
+            this.state.providerBadge = result.provider_badge || this.state.providerBadge;
             if (result.quick_prompts) {
                 this.state.quickPrompts = result.quick_prompts;
             }
@@ -184,6 +187,8 @@ export class AiChatbotWidget extends Component {
                 rpc("/it_solution_crm/ai_chat/clear", {})
             );
             this.state.messages = data.messages || [];
+            this.state.providerConfigured = Boolean(data.provider_configured);
+            this.state.providerBadge = data.provider_badge || this.state.providerBadge;
             if (data.quick_prompts) {
                 this.state.quickPrompts = data.quick_prompts;
             }

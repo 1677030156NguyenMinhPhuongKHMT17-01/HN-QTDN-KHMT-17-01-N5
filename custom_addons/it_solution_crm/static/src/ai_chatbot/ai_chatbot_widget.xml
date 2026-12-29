@@ -20,7 +20,7 @@
                             <div class="o_it_ai_chatbot_subtitle">
                                 QLKH · QLCV · QLNS
                                 <span class="o_it_ai_chatbot_mode_badge"
-                                      t-out="this.state.providerConfigured ? 'AI kết nối ngoài' : 'Dữ liệu trực tiếp'"/>
+                                      t-out="this.state.providerBadge || (this.state.providerConfigured ? 'AI kết nối ngoài' : 'Dữ liệu trực tiếp')"/>
                             </div>
                         </div>
                     </div>

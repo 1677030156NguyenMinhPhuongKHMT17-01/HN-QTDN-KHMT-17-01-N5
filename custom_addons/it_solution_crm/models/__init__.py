@@ -1,6 +1,7 @@
 from . import crm_lead
 from . import project_task
 from . import res_config_settings
+from . import ai_client
 from . import ai_assistant
 from . import ai_chat
 from . import consultation_session

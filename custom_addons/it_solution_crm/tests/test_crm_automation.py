@@ -1,3 +1,4 @@
+import os
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -20,6 +21,21 @@ class FakeResponse:
 class TestCrmAutomation(TransactionCase):
     def setUp(self):
         super().setUp()
+        env_patch = patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "",
+                "GOOGLE_API_KEY": "",
+                "IT_AI_API_KEY": "",
+                "OPENAI_API_KEY": "",
+                "IT_AI_PROVIDER": "",
+                "IT_AI_ENDPOINT": "",
+                "IT_AI_MODEL": "",
+                "GEMINI_MODEL": "",
+            },
+        )
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
         self.env.user.write(
             {
                 "group_ids": [

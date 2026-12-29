@@ -1,4 +1,5 @@
 import json
+import logging
 import unicodedata
 
 import requests
@@ -6,6 +7,10 @@ from markupsafe import Markup, escape
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+
+from . import gemini_protocol
+
+_logger = logging.getLogger(__name__)
 
 
 class ItSolutionAiChatMessage(models.Model):
@@ -82,6 +87,7 @@ class ItSolutionAiChatMessage(models.Model):
             "quick_prompts": chat_helper._quick_prompts(),
             "user_name": self.env.user.name,
             "provider_configured": chat_helper._is_llm_configured(),
+            "provider_badge": chat_helper._get_provider_badge(),
         }
 
     @api.model
@@ -127,6 +133,7 @@ class ItSolutionAiChatMessage(models.Model):
             "user_message": created[0]._serialize_message(),
             "assistant_message": created[1]._serialize_message(),
             "provider_configured": chat_helper._is_llm_configured(),
+            "provider_badge": chat_helper._get_provider_badge(),
             "quick_prompts": chat_helper._quick_prompts(),
         }
 
@@ -170,7 +177,11 @@ class ItSolutionAiChat(models.TransientModel):
 
     @api.model
     def _is_llm_configured(self):
-        return bool(self._config_param("ai_endpoint") and self._config_param("ai_api_key"))
+        return self.env["it.solution.ai.client"]._is_configured()
+
+    @api.model
+    def _get_provider_badge(self):
+        return self.env["it.solution.ai.client"]._get_provider_badge()
 
     @api.model
     def _quick_prompts(self):
@@ -811,53 +822,29 @@ class ItSolutionAiChat(models.TransientModel):
         return self._plain_text_to_html(structured["text"])
 
     def _call_llm(self, question, context, history_messages=None):
-        endpoint = self._config_param("ai_endpoint")
-        api_key = self._config_param("ai_api_key")
-        model = self._config_param("ai_model") or "gpt-4o-mini"
-        if not endpoint or not api_key:
+        ai_client = self.env["it.solution.ai.client"]
+        if not ai_client._is_configured():
             return False
 
-        messages = [
-            {
-                "role": "system",
-                "content": (
-                    "Bạn là trợ lý quản trị phòng tư vấn giải pháp IT (QLKH - QLCV - QLNS). "
-                    "Chỉ trả lời bằng dữ liệu JSON được cung cấp, không suy đoán. Trả lời "
-                    "tiếng Việt ngắn gọn, rõ ý, nêu số liệu và tên bản ghi liên quan."
-                ),
-            }
-        ]
-        if history_messages:
-            for item in history_messages[-6:]:
-                if item.get("role") in ("user", "assistant") and item.get("content"):
-                    messages.append(
-                        {"role": item["role"], "content": item["content"]}
-                    )
-        messages.append(
-            {
-                "role": "user",
-                "content": "Câu hỏi: %s\nDữ liệu nghiệp vụ: %s"
-                % (question, json.dumps(context, ensure_ascii=False)),
-            }
+        system_prompt = (
+            "Bạn là trợ lý quản trị phòng tư vấn giải pháp IT (QLKH - QLCV - QLNS). "
+            "Chỉ trả lời bằng dữ liệu JSON được cung cấp, không suy đoán. Trả lời "
+            "tiếng Việt ngắn gọn, rõ ý, nêu số liệu và tên bản ghi liên quan."
         )
-
-        payload = {
-            "model": model,
-            "temperature": 0.1,
-            "messages": messages,
-        }
-        response = requests.post(
-            endpoint,
-            headers={
-                "Authorization": "Bearer %s" % api_key,
-                "Content-Type": "application/json",
-            },
-            json=payload,
+        user_prompt = "Câu hỏi: %s\nDữ liệu nghiệp vụ: %s" % (
+            question,
+            json.dumps(context, ensure_ascii=False),
+        )
+        text, raw_data = ai_client._call_chat(
+            system_prompt,
+            user_prompt,
+            history_messages=history_messages,
             timeout=25,
+            post_fn=requests.post,
         )
-        response.raise_for_status()
-        data = response.json()
-        return data.get("choices", [{}])[0].get("message", {}).get("content")
+        if not raw_data:
+            return False
+        return text
 
     @staticmethod
     def _plain_text_to_html(text):
@@ -892,7 +879,13 @@ class ItSolutionAiChat(models.TransientModel):
             if llm_answer:
                 text = llm_answer.strip()
                 provider_status = "success"
-        except Exception:
+        except Exception as error:
+            cfg = self.env["it.solution.ai.client"]._get_ai_config()
+            _logger.warning(
+                "AI chat external provider failed (%s), falling back to local data: %s",
+                cfg.get("mode"),
+                gemini_protocol.format_ai_error(error, api_key=cfg.get("api_key")),
+            )
             provider_status = "failed"
         return {
             "text": text,

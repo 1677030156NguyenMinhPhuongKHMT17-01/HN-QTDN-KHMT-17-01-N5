@@ -8,12 +8,50 @@
             <xpath expr="//form" position="inside">
                 <app data-string="Giải pháp CNTT" string="Giải pháp CNTT" name="it_solution_crm">
                     <block title="Giải pháp CNTT - Tích hợp AI và dịch vụ ngoài">
-                        <setting string="Trí tuệ nhân tạo phân tích nhu cầu"
-                                 help="Địa chỉ kết nối tương thích chuẩn OpenAI hoặc cổng AI nội bộ.">
+                        <setting string="Trí tuệ nhân tạo (Google Gemini / OpenAI)"
+                                 help="Mặc định kết nối Google Gemini Developer API (gemini-3-flash-preview hoặc gemini-3.1-flash-lite). Cũng tương thích cổng OpenAI /chat/completions.">
                             <div class="content-group">
-                                <field name="it_ai_endpoint" placeholder="https://api.example.com/v1/chat/completions"/>
-                                <field name="it_ai_api_key" password="True"/>
-                                <field name="it_ai_model"/>
+                                <field name="it_ai_env_key_detected" invisible="1"/>
+                                <div class="row mt8">
+                                    <label for="it_ai_provider" class="col-lg-4 o_light_label"/>
+                                    <field name="it_ai_provider" class="col-lg-8"/>
+                                </div>
+                                <div class="row mt8">
+                                    <label for="it_ai_api_key" class="col-lg-4 o_light_label"/>
+                                    <field name="it_ai_api_key"
+                                           password="True"
+                                           placeholder="AIza... (hoặc đặt biến môi trường GEMINI_API_KEY)"
+                                           class="col-lg-8"/>
+                                </div>
+                                <div class="row mt8">
+                                    <label for="it_ai_model" class="col-lg-4 o_light_label"/>
+                                    <field name="it_ai_model"
+                                           placeholder="gemini-3-flash-preview hoặc gemini-3.1-flash-lite"
+                                           class="col-lg-8"/>
+                                </div>
+                                <div class="row mt8">
+                                    <label for="it_ai_endpoint" class="col-lg-4 o_light_label"/>
+                                    <field name="it_ai_endpoint"
+                                           placeholder="https://generativelanguage.googleapis.com/v1beta/models"
+                                           class="col-lg-8"/>
+                                </div>
+                                <div class="text-info mt8" invisible="not it_ai_env_key_detected">
+                                    Đã phát hiện khóa API trong biến môi trường máy chủ (`GEMINI_API_KEY`). Ô Khóa API có thể để trống nếu dùng khóa môi trường.
+                                </div>
+                                <div class="mt12 d-flex flex-wrap gap-2">
+                                    <button name="action_preset_gemini_3_flash"
+                                            type="object"
+                                            string="Dùng Gemini 3 Flash"
+                                            class="btn-secondary"/>
+                                    <button name="action_preset_gemini_31_flash_lite"
+                                            type="object"
+                                            string="Dùng Gemini 3.1 Flash-Lite"
+                                            class="btn-secondary"/>
+                                    <button name="action_test_ai_connection"
+                                            type="object"
+                                            string="Kiểm tra kết nối AI"
+                                            class="btn-primary"/>
+                                </div>
                             </div>
                         </setting>
                         <setting string="Đồng bộ lịch khảo sát Google Calendar"

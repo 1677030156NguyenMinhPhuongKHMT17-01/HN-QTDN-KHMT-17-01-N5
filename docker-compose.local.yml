@@ -23,6 +23,11 @@ services:
       db:
         condition: service_healthy
     restart: on-failure
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3-flash-preview}
+      IT_AI_PROVIDER: ${IT_AI_PROVIDER:-gemini}
+      IT_AI_ENDPOINT: ${IT_AI_ENDPOINT:-}
     ports:
       - "8069:8069"
     volumes:

@@ -6,6 +6,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.mail import html2plaintext
 
+from . import gemini_protocol
+
 
 class CrmLead(models.Model):
     _inherit = "crm.lead"
@@ -592,47 +594,27 @@ class CrmLead(models.Model):
         }
 
     def _call_ai_analysis_api(self, text):
-        endpoint = self._config_param("ai_endpoint")
-        api_key = self._config_param("ai_api_key")
-        model = self._config_param("ai_model") or "gpt-4o-mini"
-        if not endpoint or not api_key:
+        ai_client = self.env["it.solution.ai.client"]
+        cfg = ai_client._get_ai_config()
+        if not cfg["configured"]:
             return self._fallback_ai_analysis(text), "fallback", False
 
-        payload = {
-            "model": model,
-            "temperature": 0.2,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "Extract an IT solution CRM requirement as JSON with keys: "
-                        "solution_type, requirements_summary, site_survey_required, "
-                        "solution_summary, confidence. Write requirements_summary and "
-                        "solution_summary in Vietnamese. solution_type must be one of "
-                        "network,camera,server,device,maintenance,other."
-                    ),
-                },
-                {"role": "user", "content": text},
-            ],
-        }
-        response = requests.post(
-            endpoint,
-            headers={
-                "Authorization": "Bearer %s" % api_key,
-                "Content-Type": "application/json",
-            },
-            json=payload,
-            timeout=20,
+        system_prompt = (
+            "Extract an IT solution CRM requirement as JSON with keys: "
+            "solution_type, requirements_summary, site_survey_required, "
+            "solution_summary, confidence. Write requirements_summary and "
+            "solution_summary in Vietnamese. solution_type must be one of "
+            "network,camera,server,device,maintenance,other."
         )
-        response.raise_for_status()
-        data = response.json()
-        content = (
-            data.get("choices", [{}])[0]
-            .get("message", {})
-            .get("content", "{}")
+        analysis, raw_data = ai_client._call_json(
+            system_prompt,
+            text,
+            timeout=25,
+            post_fn=requests.post,
         )
-        return json.loads(content), "success", data
+        if not raw_data:
+            return self._fallback_ai_analysis(text), "fallback", False
+        return analysis, "success", raw_data
 
     def action_ai_analyze_requirement(self):
         valid_types = dict(self._fields["solution_type"].selection)
@@ -670,6 +652,7 @@ class CrmLead(models.Model):
                     )
             except Exception as error:
                 fallback = lead._fallback_ai_analysis(source_text)
+                cfg = self.env["it.solution.ai.client"]._get_ai_config()
                 lead.write(
                     {
                         "solution_type": fallback["solution_type"],
@@ -682,7 +665,9 @@ class CrmLead(models.Model):
                         "ai_provider_status": "failed",
                         "ai_confidence": fallback["confidence"],
                         "ai_last_analyzed_at": fields.Datetime.now(),
-                        "ai_error_message": str(error),
+                        "ai_error_message": gemini_protocol.format_ai_error(
+                            error, api_key=cfg.get("api_key")
+                        ),
                     }
                 )
         return True
