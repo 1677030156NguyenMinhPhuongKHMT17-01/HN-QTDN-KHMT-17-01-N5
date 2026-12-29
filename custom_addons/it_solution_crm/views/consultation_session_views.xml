@@ -18,7 +18,7 @@
                         </h3>
                         <div class="it_session_topic" t-if="record.partner_id.raw_value"><field name="lead_id"/></div>
                         <div class="it_session_meta">
-                            <span><i class="oi me-1" data-icon="calendar_today" aria-hidden="true"/><field name="consulted_at"/></span>
+                            <span><i class="oi me-1" data-icon="calendar_today" role="img" aria-hidden="true"/><field name="consulted_at"/></span>
                             <span><field name="channel"/> · <field name="duration_minutes"/> phút</span>
                         </div>
                         <div class="it_session_outcome" t-att-data-outcome="record.outcome.raw_value">
@@ -30,7 +30,8 @@
                         <footer class="it_session_footer">
                             <field name="consultant_user_id" widget="many2one_avatar_user"/>
                             <span t-if="record.customer_rating.raw_value" class="it_session_rating" title="Đánh giá của khách">
-                                <span aria-hidden="true">★</span> <field name="customer_rating"/>
+                                <i class="oi" data-icon="star" role="img" aria-hidden="true"/>
+                                <field name="customer_rating"/>
                             </span>
                         </footer>
                     </t>

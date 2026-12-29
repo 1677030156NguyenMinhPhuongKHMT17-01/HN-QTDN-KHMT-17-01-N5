@@ -7,14 +7,14 @@
                     <div class="o_it_task_hero_copy">
                         <div class="o_it_task_eyebrow">
                             <span class="o_it_task_live_dot" aria-hidden="true"/>
-                            <span>Lập lịch &amp; Theo dõi tiến độ QLCV</span>
+                            <span>Lập lịch &amp; Tiến độ QLCV</span>
                             <span t-if="this.state.data">
                                 · <t t-out="this.state.data.range.start"/> → <t t-out="this.state.data.range.end"/>
                             </span>
                         </div>
                         <h1 class="o_it_task_title">Biểu đồ Gantt &amp; Hạn hoàn thành công việc</h1>
                         <p class="o_it_task_sub">
-                            Trực quan hóa mốc bắt đầu, deadline, tiến độ % theo ngày/tuần/tháng và cảnh báo quá hạn SLA
+                            Mốc bắt đầu, hạn hoàn thành, tiến độ theo ngày/tuần/tháng và cảnh báo quá hạn SLA
                         </p>
                     </div>
                     <div class="o_it_task_hero_actions">
@@ -29,12 +29,6 @@
                                 t-on-click="() => this.openActionXmlId(this.state.data?.user?.is_manager ? 'it_solution_crm.action_it_solution_task_board_manager' : 'it_solution_crm.action_it_solution_task_board')">
                             <i class="oi" data-icon="view_column" role="img" aria-hidden="true"/>
                             <span>Bảng Kanban</span>
-                        </button>
-                        <button type="button"
-                                class="btn o_it_btn_secondary"
-                                t-on-click="() => this.openActionXmlId('it_solution_crm.action_it_solution_task_calendar')">
-                            <i class="oi" data-icon="calendar_today" role="img" aria-hidden="true"/>
-                            <span>Lịch</span>
                         </button>
                         <button type="button"
                                 class="btn o_it_btn_ghost"
@@ -180,7 +174,7 @@
                             <div class="input-group input-group-sm o_it_gantt_search">
                                 <input type="text"
                                        class="form-control"
-                                       placeholder="Tìm tên việc hoặc khách hàng..."
+                                       placeholder="Tìm công việc"
                                        t-model.proxy="this.state.search"
                                        t-on-keydown="this.onSearchKeydown"/>
                                 <button type="button" class="btn btn-outline-primary" t-on-click="this.loadGantt">
@@ -191,7 +185,7 @@
                     </div>
 
                     <div t-if="!this.state.data.tasks.length" class="o_it_empty_panel">
-                        Không có công việc nào khớp bộ lọc hiện tại.
+                        Không có công việc khớp bộ lọc hiện tại
                     </div>
 
                     <div t-else="" class="o_it_gantt_board">
@@ -222,8 +216,8 @@
                                             <span> · </span>
                                             <span t-out="row.group_name"/>
                                             <t t-if="row.subtask_total &gt; 0">
-                                                <span> · Việc con: </span>
-                                                <strong t-out="row.subtask_done"/>/<strong t-out="row.subtask_total"/>
+                                                <span> · Việc con </span>
+                                                <t t-out="row.subtask_done"/>/<t t-out="row.subtask_total"/>
                                             </t>
                                         </div>
                                         <div class="o_it_gantt_task_badges">
